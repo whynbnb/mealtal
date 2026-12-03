@@ -1,0 +1,266 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/models.dart';
+import '../../theme/steel_theme.dart';
+import '../../util/format.dart';
+import 'steel_image.dart';
+import 'steel_widgets.dart';
+
+class RecipeCard extends StatelessWidget {
+  const RecipeCard({
+    super.key,
+    required this.recipe,
+    this.onTap,
+    this.imageHeight = 138,
+  });
+
+  final Recipe recipe;
+  final VoidCallback? onTap;
+  final double imageHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = recipe.summary.isNotEmpty
+        ? recipe.summary
+        : '${recipe.ingredients.length} 种材料 · ${recipe.steps.length} 个步骤';
+    return HoverPanel(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: imageHeight,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(5),
+              ),
+              child: SteelImage(name: recipe.cover, icon: Icons.local_dining_rounded),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    recipe.title,
+                    style: T.h3,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    meta,
+                    style: T.tiny,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      if (recipe.minutes > 0) ...[
+                        const Icon(
+                          Icons.timer_outlined,
+                          size: 12,
+                          color: Steel.faint,
+                        ),
+                        const SizedBox(width: 3),
+                        Text('${recipe.minutes} 分钟', style: T.tiny),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: Text(
+                          recipe.tags.take(2).join(' · '),
+                          style: T.tiny.copyWith(
+                            color: Steel.a(Steel.steel, 0.8),
+                          ),
+                          maxLines: 1,
+                          textAlign: TextAlign.right,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (recipe.rating > 0) ...[
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 12,
+                          color: Steel.gold,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(recipe.rating.toStringAsFixed(1), style: T.tiny),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class TakeoutTile extends StatelessWidget {
+  const TakeoutTile({super.key, required this.takeout, this.onTap});
+
+  final Takeout takeout;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverPanel(
+      onTap: onTap,
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 52,
+            height: 52,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SteelImage(
+                name: takeout.image,
+                icon: Icons.takeout_dining_rounded,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (takeout.favorite) ...[
+                      const Icon(
+                        Icons.favorite_rounded,
+                        size: 12,
+                        color: Steel.ember,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(
+                      child: Text(
+                        takeout.shopName.isEmpty ? '未命名小店' : takeout.shopName,
+                        style: T.h3,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (takeout.platform.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      TagBadge(text: takeout.platform),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  takeout.dishes.isEmpty ? '未记录菜品' : takeout.dishes,
+                  style: T.tiny,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                fmtMoney(takeout.price),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Steel.text,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(fmtDate(takeout.orderedAt), style: T.tiny),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ShopCard extends StatelessWidget {
+  const ShopCard({super.key, required this.shop, this.onTap});
+
+  final Shop shop;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverPanel(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 118,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(5),
+              ),
+              child: SteelImage(
+                name: shop.cover,
+                icon: Icons.storefront_rounded,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (shop.favorite) ...[
+                        const Icon(
+                          Icons.favorite_rounded,
+                          size: 12,
+                          color: Steel.ember,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Expanded(
+                        child: Text(
+                          shop.name.isEmpty ? '未命名小店' : shop.name,
+                          style: T.h3,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (shop.category.isNotEmpty)
+                        TagBadge(text: shop.category, color: Steel.steel),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      RatingStars(value: shop.rating, size: 12),
+                      const Spacer(),
+                      Text('${shop.dishes.length} 道菜', style: T.tiny),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    shop.address.isEmpty ? '未记录地址' : shop.address,
+                    style: T.tiny,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

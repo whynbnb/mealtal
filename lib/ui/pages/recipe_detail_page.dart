@@ -1,0 +1,345 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../data/models.dart';
+import '../../state/app_state.dart';
+import '../../theme/steel_theme.dart';
+import '../../util/format.dart';
+import '../widgets/steel_image.dart';
+import '../widgets/steel_widgets.dart';
+import 'recipe_edit_page.dart';
+
+class RecipeDetailPage extends StatelessWidget {
+  const RecipeDetailPage({super.key, required this.recipeId});
+
+  final String recipeId;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final recipe = app.recipe(recipeId);
+
+    if (recipe == null) {
+      return Scaffold(
+        backgroundColor: Steel.bg,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('这道菜谱已经不在了', style: T.h2),
+              const SizedBox(height: 16),
+              SteelButton(
+                label: '返回',
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Steel.bg,
+      body: Column(
+        children: [
+          SteelTopBar(
+            kicker: 'RECIPE / 菜谱',
+            title: recipe.title,
+            onBack: () => Navigator.of(context).maybePop(),
+            actions: [
+              SteelButton(
+                label: '编辑',
+                icon: Icons.edit_rounded,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => RecipeEditPage(recipe: recipe),
+                  ),
+                ),
+              ),
+              SteelButton(
+                label: '删除',
+                icon: Icons.delete_outline_rounded,
+                kind: SteelButtonKind.danger,
+                dense: true,
+                onTap: () async {
+                  final ok = await confirmAction(
+                    context,
+                    title: '删除这道菜谱？',
+                    message: '「${recipe.title}」的材料、步骤和图片记录都会被移除，无法恢复。',
+                    confirmLabel: '删除',
+                    danger: true,
+                  );
+                  if (!ok || !context.mounted) return;
+                  await app.deleteRecipe(recipe.id);
+                  if (context.mounted) Navigator.of(context).maybePop();
+                },
+              ),
+            ],
+          ),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        height: 320,
+                        width: double.infinity,
+                        child: SteelImage(
+                          name: recipe.cover,
+                          icon: Icons.local_dining_rounded,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: Text(recipe.title, style: T.h1)),
+                        if (recipe.rating > 0) ...[
+                          const SizedBox(width: 12),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: RatingStars(value: recipe.rating, size: 17),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (recipe.summary.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(recipe.summary, style: T.body),
+                    ],
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (recipe.minutes > 0)
+                          _Meta(
+                            icon: Icons.timer_outlined,
+                            text: '${recipe.minutes} 分钟',
+                          ),
+                        if (recipe.servings > 0)
+                          _Meta(
+                            icon: Icons.people_outline_rounded,
+                            text: '${recipe.servings} 人份',
+                          ),
+                        _Meta(
+                          icon: Icons.format_list_numbered_rounded,
+                          text: '${recipe.steps.length} 个步骤',
+                        ),
+                        _Meta(
+                          icon: Icons.egg_alt_outlined,
+                          text: '${recipe.ingredients.length} 种材料',
+                        ),
+                        for (final tag in recipe.tags) TagBadge(text: tag),
+                      ],
+                    ),
+                    const SizedBox(height: 30),
+                    SectionLabel(text: '材料 · INGREDIENTS'),
+                    const SizedBox(height: 12),
+                    if (recipe.ingredients.isEmpty)
+                      Text('还没有记录材料。', style: T.small)
+                    else
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final item in recipe.ingredients)
+                            SizedBox(
+                              width: 252,
+                              child: _IngredientTile(item: item),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: 30),
+                    SectionLabel(text: '步骤 · STEPS'),
+                    const SizedBox(height: 12),
+                    if (recipe.steps.isEmpty)
+                      Text('还没有记录步骤。', style: T.small)
+                    else
+                      for (var i = 0; i < recipe.steps.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _StepTile(
+                            index: i + 1,
+                            step: recipe.steps[i],
+                          ),
+                        ),
+                    const SizedBox(height: 26),
+                    Text(
+                      '创建于 ${fmtDate(recipe.createdAt)} · 更新于 ${fmtRelative(recipe.updatedAt)}',
+                      style: T.tiny,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Meta extends StatelessWidget {
+  const _Meta({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: Steel.panel,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: Steel.line),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: Steel.faint),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: T.tiny.copyWith(color: Steel.dim, fontSize: 11.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IngredientTile extends StatelessWidget {
+  const _IngredientTile({required this.item});
+
+  final Ingredient item;
+
+  @override
+  Widget build(BuildContext context) {
+    return SteelPanel(
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (item.image != null) ...[
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SteelImage(name: item.image, icon: Icons.egg_alt_outlined),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.name.isEmpty ? '未命名材料' : item.name,
+                        style: T.bodyStrong,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (item.amount.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        item.amount,
+                        style: T.small.copyWith(
+                          color: Steel.steel,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (item.note.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(item.note, style: T.tiny),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepTile extends StatelessWidget {
+  const _StepTile({required this.index, required this.step});
+
+  final int index;
+  final RecipeStep step;
+
+  @override
+  Widget build(BuildContext context) {
+    return SteelPanel(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Steel.a(Steel.ember, 0.08),
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(color: Steel.a(Steel.ember, 0.5)),
+                ),
+                child: Text(
+                  '$index',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: Steel.ember,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  step.title.isEmpty ? '步骤 $index' : step.title,
+                  style: T.h3,
+                ),
+              ),
+              if (step.minutes > 0)
+                TagBadge(text: '${step.minutes} 分钟', color: Steel.steel),
+            ],
+          ),
+          if (step.description.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(step.description, style: T.bodyStrong),
+          ],
+          if (step.image != null) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: SteelImage(name: step.image),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

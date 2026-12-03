@@ -1,0 +1,281 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../data/db.dart';
+import '../../data/image_store.dart';
+import '../../state/app_state.dart';
+import '../../theme/steel_theme.dart';
+import '../../util/format.dart';
+import '../widgets/steel_widgets.dart';
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  Future<void> _export(BuildContext context) async {
+    final app = context.read<AppState>();
+    final encoder = const JsonEncoder.withIndent('  ');
+    final bytes = Uint8List.fromList(
+      utf8.encode(encoder.convert(app.exportMap())),
+    );
+    try {
+      final uri = await FilePicker.saveFile(
+        fileName: 'mealtal-${fmtFileStamp(DateTime.now())}.json',
+        bytes: bytes,
+        mimeType: 'application/json',
+        dialogTitle: '导出备份',
+      );
+      if (!context.mounted) return;
+      if (uri != null) toast(context, '备份已导出');
+    } catch (e) {
+      if (!context.mounted) return;
+      toast(context, '导出失败：$e');
+    }
+  }
+
+  Future<void> _clear(BuildContext context) async {
+    final ok = await confirmAction(
+      context,
+      title: '清空所有数据？',
+      message: '菜谱、外卖、小店的记录和已保存的图片都会从本机删除，无法恢复。建议先导出备份。',
+      confirmLabel: '全部清空',
+      danger: true,
+    );
+    if (!ok || !context.mounted) return;
+    await context.read<AppState>().clearAll();
+    await ImageStore.clearAll();
+    if (!context.mounted) return;
+    toast(context, '已清空全部数据');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final root = AppDb.root;
+    final media = ImageStore.basePath;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 64),
+          children: [
+            const PageHeader(
+              kicker: 'SYSTEM / 设置',
+              title: '设置',
+              subtitle: '数据只存在这台设备上，不上传、不联网。',
+            ),
+            const SizedBox(height: 28),
+            SectionLabel(text: '数据 · DATA'),
+            const SizedBox(height: 12),
+            SteelPanel(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _Count(
+                      label: '菜谱',
+                      value: '${app.recipeCount}',
+                      unit: '道',
+                    ),
+                  ),
+                  Expanded(
+                    child: _Count(
+                      label: '外卖',
+                      value: '${app.takeoutCount}',
+                      unit: '单',
+                    ),
+                  ),
+                  Expanded(
+                    child: _Count(
+                      label: '小店',
+                      value: '${app.shopCount}',
+                      unit: '家',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            SectionLabel(text: '备份 · EXPORT'),
+            const SizedBox(height: 12),
+            SteelPanel(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '把菜谱、外卖和小店导出成一个 JSON 文件。图片保存在应用数据目录里，'
+                    '换设备时请连同整个数据目录一起拷贝。',
+                    style: T.small,
+                  ),
+                  const SizedBox(height: 14),
+                  SteelButton(
+                    label: '导出全部数据',
+                    icon: Icons.file_download_outlined,
+                    onTap: () => _export(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            SectionLabel(text: '存储位置 · STORAGE'),
+            const SizedBox(height: 12),
+            SteelPanel(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('数据目录', style: T.kicker),
+                      const Spacer(),
+                      SteelButton(
+                        label: '复制路径',
+                        icon: Icons.copy_rounded,
+                        kind: SteelButtonKind.ghost,
+                        dense: true,
+                        onTap: () async {
+                          await Clipboard.setData(ClipboardData(text: root));
+                          if (!context.mounted) return;
+                          toast(context, '路径已复制');
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    root.isEmpty ? '（尚未初始化）' : root,
+                    style: T.mono.copyWith(
+                      color: Steel.steel,
+                      fontSize: 11.5,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '图片目录：${media.isEmpty ? '—' : media}',
+                    style: T.tiny,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            SectionLabel(text: '危险操作 · DANGER'),
+            const SizedBox(height: 12),
+            SteelPanel(
+              padding: const EdgeInsets.all(18),
+              borderColor: Steel.a(Steel.red, 0.28),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '清空本机上的全部记录。这个操作不可撤销。',
+                      style: T.small,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SteelButton(
+                    label: '清空数据',
+                    icon: Icons.delete_forever_outlined,
+                    kind: SteelButtonKind.danger,
+                    onTap: () => _clear(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            SectionLabel(text: '关于 · ABOUT'),
+            const SizedBox(height: 12),
+            SteelPanel(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(width: 6, height: 26, color: Steel.ember),
+                      const SizedBox(width: 10),
+                      const Text(
+                        '钢与铁',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2.4,
+                          color: Steel.text,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text('MEALTAL · v1.0.0', style: T.mono),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Meal + Metal。给吃饭这件事做一本钢铁质感的本地账本：'
+                    '菜谱按步骤拆解，材料和步骤都能配图；外卖记账；小店存档。',
+                    style: T.small,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: const [
+                      TagBadge(text: 'Android'),
+                      TagBadge(text: 'macOS'),
+                      TagBadge(text: 'Windows'),
+                      TagBadge(text: 'iOS'),
+                      TagBadge(text: 'Linux'),
+                      TagBadge(text: 'OFFLINE'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count({
+    required this.label,
+    required this.value,
+    required this.unit,
+  });
+
+  final String label;
+  final String value;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: T.kicker.copyWith(letterSpacing: 1.6)),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              value,
+              style: T.number.copyWith(fontSize: 26),
+            ),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text(unit, style: T.tiny),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

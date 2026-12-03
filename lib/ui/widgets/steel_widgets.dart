@@ -1,0 +1,775 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/steel_theme.dart';
+
+/// 一块钢板：细边、方角、无阴影。
+class SteelPanel extends StatelessWidget {
+  const SteelPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.color = Steel.panel,
+    this.borderColor = Steel.line,
+    this.radius = 6,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  final Color borderColor;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// 可点击的钢板，带悬停高亮。
+class HoverPanel extends StatefulWidget {
+  const HoverPanel({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = EdgeInsets.zero,
+    this.radius = 6,
+    this.selected = false,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final bool selected;
+
+  @override
+  State<HoverPanel> createState() => _HoverPanelState();
+}
+
+class _HoverPanelState extends State<HoverPanel> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _hover || widget.selected;
+    return MouseRegion(
+      cursor: widget.onTap == null
+          ? MouseCursor.defer
+          : SystemMouseCursors.click,
+      onEnter: (_) {
+        if (widget.onTap != null) setState(() => _hover = true);
+      },
+      onExit: (_) {
+        if (_hover) setState(() => _hover = false);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 130),
+          curve: Curves.easeOut,
+          padding: widget.padding,
+          decoration: BoxDecoration(
+            color: active ? Steel.panelAlt : Steel.panel,
+            borderRadius: BorderRadius.circular(widget.radius),
+            border: Border.all(
+              color: active ? Steel.a(Steel.ember, 0.55) : Steel.line,
+            ),
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+enum SteelButtonKind { primary, ghost, danger }
+
+class SteelButton extends StatefulWidget {
+  const SteelButton({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.icon,
+    this.kind = SteelButtonKind.primary,
+    this.dense = false,
+    this.expand = false,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final SteelButtonKind kind;
+  final bool dense;
+  final bool expand;
+
+  @override
+  State<SteelButton> createState() => _SteelButtonState();
+}
+
+class _SteelButtonState extends State<SteelButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    final (bg, fg, border) = switch (widget.kind) {
+      SteelButtonKind.primary => (
+        enabled
+            ? (_hover ? const Color(0xFFFF7F47) : Steel.ember)
+            : Steel.a(Steel.ember, 0.35),
+        const Color(0xFF1A0B04),
+        Colors.transparent,
+      ),
+      SteelButtonKind.ghost => (
+        _hover && enabled ? Steel.panelAlt : Colors.transparent,
+        enabled ? Steel.text : Steel.faint,
+        _hover && enabled ? Steel.a(Steel.ember, 0.5) : Steel.line,
+      ),
+      SteelButtonKind.danger => (
+        _hover && enabled ? Steel.a(Steel.red, 0.12) : Colors.transparent,
+        enabled ? Steel.red : Steel.a(Steel.red, 0.4),
+        Steel.a(Steel.red, _hover && enabled ? 0.7 : 0.4),
+      ),
+    };
+
+    final content = Row(
+      mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (widget.icon != null) ...[
+          Icon(widget.icon, size: widget.dense ? 14 : 16, color: fg),
+          const SizedBox(width: 7),
+        ],
+        Flexible(
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: widget.dense ? 12 : 13,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+              color: fg,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: (_) {
+        if (enabled) setState(() => _hover = true);
+      },
+      onExit: (_) {
+        if (_hover) setState(() => _hover = false);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: widget.dense ? 32 : 38,
+          padding: EdgeInsets.symmetric(horizontal: widget.dense ? 12 : 15),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: border),
+          ),
+          child: content,
+        ),
+      ),
+    );
+  }
+}
+
+class SteelIconButton extends StatelessWidget {
+  const SteelIconButton({
+    super.key,
+    required this.icon,
+    this.onTap,
+    this.tooltip,
+    this.color = Steel.dim,
+    this.size = 30,
+  });
+
+  final IconData icon;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = IconButton(
+      onPressed: onTap,
+      iconSize: size * 0.55,
+      padding: EdgeInsets.zero,
+      constraints: BoxConstraints.tightFor(width: size, height: size),
+      splashRadius: size * 0.5,
+      color: color,
+      hoverColor: Steel.panelAlt,
+      icon: Icon(icon),
+    );
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
+  }
+}
+
+/// 输入框。刻意不用全局 InputDecorationTheme，样式全部在这里。
+class SteelField extends StatelessWidget {
+  const SteelField({
+    super.key,
+    this.controller,
+    this.label,
+    this.hint,
+    this.helper,
+    this.maxLines = 1,
+    this.minLines,
+    this.keyboardType,
+    this.onChanged,
+    this.onSubmitted,
+    this.prefixText,
+    this.suffixIcon,
+    this.autofocus = false,
+    this.dense = false,
+    this.focusNode,
+    this.textInputAction,
+  });
+
+  final TextEditingController? controller;
+  final String? label;
+  final String? hint;
+  final String? helper;
+  final int maxLines;
+  final int? minLines;
+  final TextInputType? keyboardType;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final String? prefixText;
+  final Widget? suffixIcon;
+  final bool autofocus;
+  final bool dense;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final field = TextField(
+      controller: controller,
+      focusNode: focusNode,
+      maxLines: maxLines,
+      minLines: minLines,
+      keyboardType: keyboardType,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      autofocus: autofocus,
+      textInputAction: textInputAction,
+      cursorColor: Steel.ember,
+      cursorWidth: 1.4,
+      style: TextStyle(
+        fontSize: dense ? 13 : 14,
+        color: Steel.text,
+        height: 1.45,
+      ),
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: Steel.bgDeep,
+        hintText: hint,
+        hintStyle: TextStyle(
+          color: Steel.a(Steel.faint, 0.9),
+          fontSize: dense ? 12.5 : 13.5,
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: dense ? 10 : 12,
+          vertical: dense ? 10 : 13,
+        ),
+        prefixText: prefixText,
+        prefixStyle: const TextStyle(
+          color: Steel.faint,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+        suffixIcon: suffixIcon == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: suffixIcon,
+              ),
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 28,
+          minHeight: 28,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Steel.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Steel.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Steel.ember, width: 1.2),
+        ),
+      ),
+    );
+
+    if (label == null && helper == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Text(label!, style: T.kicker),
+          ),
+        field,
+        if (helper != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(helper!, style: T.tiny),
+          ),
+      ],
+    );
+  }
+}
+
+class SteelChip extends StatelessWidget {
+  const SteelChip({
+    super.key,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+    this.icon,
+    this.dense = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          padding: EdgeInsets.symmetric(
+            horizontal: dense ? 10 : 12,
+            vertical: dense ? 6 : 8,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? Steel.a(Steel.ember, 0.13) : Steel.panel,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: selected ? Steel.a(Steel.ember, 0.6) : Steel.line,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: dense ? 12 : 13,
+                  color: selected ? Steel.ember : Steel.dim,
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: dense ? 11.5 : 12.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: selected ? Steel.ember : Steel.dim,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SectionLabel extends StatelessWidget {
+  const SectionLabel({super.key, required this.text, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(width: 3, height: 12, color: Steel.ember),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: T.kicker.copyWith(letterSpacing: 1.6, color: Steel.dim),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+class TagBadge extends StatelessWidget {
+  const TagBadge({super.key, required this.text, this.color = Steel.steel});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: Steel.a(color, 0.08),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: Steel.a(color, 0.35)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class RatingStars extends StatelessWidget {
+  const RatingStars({
+    super.key,
+    this.value = 0,
+    this.onChanged,
+    this.size = 16,
+    this.color = Steel.gold,
+  });
+
+  final double value;
+  final ValueChanged<double>? onChanged;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 5; i++)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onChanged == null
+                ? null
+                : () => onChanged!(value == i + 1 ? 0 : i + 1.0),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 2),
+              child: Icon(
+                value >= i + 0.75
+                    ? Icons.star_rounded
+                    : (value >= i + 0.25
+                          ? Icons.star_half_rounded
+                          : Icons.star_outline_rounded),
+                size: size,
+                color: value >= i + 0.25 ? color : Steel.a(Steel.dim, 0.35),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class PageHeader extends StatelessWidget {
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.kicker,
+    this.subtitle,
+    this.actions = const <Widget>[],
+  });
+
+  final String title;
+  final String? kicker;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 600;
+        final titleBlock = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (kicker != null) ...[
+              Text(kicker!, style: T.kickerEmber),
+              const SizedBox(height: 9),
+            ],
+            Text(title, style: T.h1),
+            if (subtitle != null) ...[
+              const SizedBox(height: 8),
+              Text(subtitle!, style: T.body),
+            ],
+          ],
+        );
+        if (narrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              titleBlock,
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Wrap(spacing: 10, runSpacing: 10, children: actions),
+              ],
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: titleBlock),
+            if (actions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < actions.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      actions[i],
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 子页面顶栏：返回 + 标题 + 操作。
+class SteelTopBar extends StatelessWidget {
+  const SteelTopBar({
+    super.key,
+    required this.title,
+    this.kicker,
+    this.onBack,
+    this.actions = const <Widget>[],
+  });
+
+  final String title;
+  final String? kicker;
+  final VoidCallback? onBack;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: const BoxDecoration(
+        color: Steel.bgDeep,
+        border: Border(bottom: BorderSide(color: Steel.line)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 62,
+          child: Row(
+            children: [
+              if (onBack != null)
+                SteelIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: '返回',
+                  size: 36,
+                  onTap: onBack,
+                ),
+              if (onBack != null) const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (kicker != null) Text(kicker!, style: T.kickerEmber),
+                    if (kicker != null) const SizedBox(height: 3),
+                    Text(
+                      title,
+                      style: T.h3.copyWith(fontSize: 15),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (actions.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < actions.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      actions[i],
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.hint,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String hint;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 52, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: Steel.panel,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Steel.line),
+              ),
+              child: Icon(icon, size: 24, color: Steel.faint),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: T.h3),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Text(hint, style: T.small, textAlign: TextAlign.center),
+            ),
+            if (action != null) ...[const SizedBox(height: 18), action!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = '确认',
+  bool danger = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierColor: Steel.a(Colors.black, 0.62),
+    builder: (ctx) => Dialog(
+      backgroundColor: Steel.panel,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: const BorderSide(color: Steel.lineHi),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: T.h2),
+              const SizedBox(height: 10),
+              Text(message, style: T.body),
+              const SizedBox(height: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  SteelButton(
+                    label: '取消',
+                    kind: SteelButtonKind.ghost,
+                    onTap: () => Navigator.of(ctx).pop(false),
+                  ),
+                  const SizedBox(width: 10),
+                  SteelButton(
+                    label: confirmLabel,
+                    kind: danger
+                        ? SteelButtonKind.danger
+                        : SteelButtonKind.primary,
+                    onTap: () => Navigator.of(ctx).pop(true),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  return result ?? false;
+}
+
+void toast(BuildContext context, String message) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        message,
+        style: const TextStyle(fontSize: 13, color: Steel.text),
+      ),
+      backgroundColor: Steel.panelHi,
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: Steel.lineHi),
+      ),
+      duration: const Duration(seconds: 2),
+    ),
+  );
+}
