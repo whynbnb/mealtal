@@ -381,3 +381,98 @@ class BrandCard extends StatelessWidget {
     );
   }
 }
+
+
+/// 店铺列表里的一行，品牌详情、同类店铺共用。
+class ShopRow extends StatelessWidget {
+  const ShopRow({
+    super.key,
+    required this.shop,
+    this.brandName,
+    this.dishCount = 0,
+    this.onTap,
+  });
+
+  final Shop shop;
+  final String? brandName;
+  final int dishCount;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bits = <String>[
+      if (brandName != null && brandName!.isNotEmpty) brandName!,
+      '$dishCount 道在售',
+      if (shop.address.isNotEmpty) shop.address,
+    ];
+    return HoverPanel(
+      onTap: onTap,
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 46,
+            height: 46,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SteelImage(
+                name: shop.cover,
+                icon: Icons.storefront_rounded,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        shop.name.isEmpty ? '未命名店铺' : shop.name,
+                        style: T.bodyStrong.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TagBadge(text: shop.channelLabel, color: Steel.dim),
+                    if (shop.rating > 0) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 11,
+                        color: Steel.gold,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        shop.rating.toStringAsFixed(1),
+                        style: T.tiny,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  bits.join(' · '),
+                  style: T.tiny,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: Steel.faint,
+          ),
+        ],
+      ),
+    );
+  }
+}

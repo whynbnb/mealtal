@@ -283,7 +283,8 @@ class _ShopEditPageState extends State<ShopEditPage> {
                     SteelField(
                       label: '类型',
                       controller: _category,
-                      hint: '中餐 / 面馆 / 咖啡……',
+                      hint: '中餐 / 面馆 / 汉堡……',
+                      helper: '同类型的店铺会在详情页的「同类店铺」里互相推荐',
                     ),
                     const SizedBox(height: 8),
                     Wrap(

@@ -56,6 +56,33 @@ class AppState extends ChangeNotifier {
   List<MenuEntry> menuForShop(Shop shop) =>
       buildMenu(shop, brand(shop.brandId));
 
+  /// 店铺的分类；没填就退回品牌的分类。
+  String categoryOf(Shop shop) {
+    final own = shop.category.trim();
+    if (own.isNotEmpty) return own;
+    return brand(shop.brandId)?.category.trim() ?? '';
+  }
+
+  /// 同类店铺：同分类的其他店，按评分、最近更新排序。
+  List<Shop> similarShops(Shop shop, {int limit = 6}) {
+    final category = categoryOf(shop);
+    if (category.isEmpty) return const <Shop>[];
+    final key = category.toLowerCase();
+    final list =
+        shops
+            .where(
+              (item) =>
+                  item.id != shop.id &&
+                  categoryOf(item).toLowerCase() == key,
+            )
+            .toList()
+          ..sort((a, b) {
+            final byRating = b.rating.compareTo(a.rating);
+            return byRating != 0 ? byRating : b.updatedAt.compareTo(a.updatedAt);
+          });
+    return list.take(limit).toList();
+  }
+
   Shop? shop(String id) {
     for (final item in shops) {
       if (item.id == id) return item;

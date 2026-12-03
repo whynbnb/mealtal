@@ -45,6 +45,7 @@ class ShopDetailPage extends StatelessWidget {
     final spend = meals.fold<double>(0, (sum, item) => sum + item.total);
     final brand = app.brand(shop.brandId);
     final menu = app.menuForShop(shop);
+    final similar = app.similarShops(shop);
     final brandMenu = menu.where((item) => item.fromBrand).toList();
     final ownMenu = menu.where((item) => !item.fromBrand).toList();
 
@@ -300,6 +301,32 @@ class ShopDetailPage extends StatelessWidget {
                             ),
                           ),
                         ),
+                    if (similar.isNotEmpty) ...[
+                      const SizedBox(height: 30),
+                      SectionLabel(
+                        text: '同类店铺 · SAME CATEGORY',
+                        trailing: Text(
+                          '${app.categoryOf(shop)} · ${similar.length} 家',
+                          style: T.tiny,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (final item in similar)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: ShopRow(
+                            shop: item,
+                            brandName: app.brand(item.brandId)?.name,
+                            dishCount: app.menuForShop(item).length,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ShopDetailPage(shopId: item.id),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                     if (shop.images.length > 1) ...[
                       const SizedBox(height: 30),
                       SectionLabel(text: '照片 · PHOTOS'),

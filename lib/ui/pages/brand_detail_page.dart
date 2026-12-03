@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../widgets/cards.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 import 'brand_edit_page.dart';
@@ -185,7 +186,7 @@ class BrandDetailPage extends StatelessWidget {
                       for (final shop in shops)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: _ShopRow(
+                          child: ShopRow(
                             shop: shop,
                             dishCount: app.menuForShop(shop).length,
                             onTap: () => Navigator.of(context).push(
@@ -273,80 +274,6 @@ class _BrandDishTile extends StatelessWidget {
                 ],
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ShopRow extends StatelessWidget {
-  const _ShopRow({
-    required this.shop,
-    required this.dishCount,
-    required this.onTap,
-  });
-
-  final Shop shop;
-  final int dishCount;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return HoverPanel(
-      onTap: onTap,
-      padding: const EdgeInsets.all(10),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 46,
-            height: 46,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SteelImage(
-                name: shop.cover,
-                icon: Icons.storefront_rounded,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        shop.name.isEmpty ? '未命名店铺' : shop.name,
-                        style: T.bodyStrong.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TagBadge(text: shop.channelLabel, color: Steel.dim),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  shop.address.isEmpty
-                      ? '$dishCount 道在售'
-                      : '$dishCount 道在售 · ${shop.address}',
-                  style: T.tiny,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: Steel.faint,
           ),
         ],
       ),

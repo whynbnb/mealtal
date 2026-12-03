@@ -4,6 +4,7 @@ import 'package:mealtal/app.dart';
 import 'package:mealtal/data/models.dart';
 import 'package:mealtal/data/repository.dart';
 import 'package:mealtal/state/app_state.dart';
+import 'package:mealtal/ui/pages/shop_detail_page.dart';
 import 'package:mealtal/ui/widgets/cards.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -121,6 +122,16 @@ Future<AppState> _seed() async {
       dishes: [ShopDish(name: '限定蛋挞', price: 6)],
     ),
   );
+  await repo.saveShop(
+    Shop(
+      name: 'KFC（中山路店）',
+      category: '快餐',
+      address: '中山路 12 号',
+      brandId: kfc.id,
+      delivery: true,
+      dineIn: false,
+    ),
+  );
 
   final now = DateTime.now();
   for (var i = 0; i < 6; i++) {
@@ -217,6 +228,29 @@ void main() {
     await _tapTab(tester, 3);
     expect(find.byType(ShopCard), findsWidgets);
     expect(tester.takeException(), isNull);
+
+    // 同类店铺：学府路店的详情页会推荐同分类的中山路店
+    final kfc = find.text('KFC（学府路店）');
+    await tester.ensureVisible(kfc);
+    await tester.pumpAndSettle();
+    await tester.tap(kfc);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('同类店铺 · SAME CATEGORY'),
+      400,
+      scrollable: find
+          .descendant(
+            of: find.byType(ShopDetailPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('同类店铺 · SAME CATEGORY'), findsOneWidget);
+    expect(find.text('KFC（中山路店）'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await _back(tester);
+
     await tester.tap(find.byType(ShopCard).first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
