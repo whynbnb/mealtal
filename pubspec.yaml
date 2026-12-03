@@ -1,7 +1,7 @@
 name: mealtal
 description: "钢与铁 · Mealtal — 记录菜谱、外卖与小店的本地美食档案。"
 publish_to: 'none'
-version: 1.2.0+3
+version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0

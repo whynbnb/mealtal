@@ -79,21 +79,19 @@ Meal ── MealItem[]              // 菜名 / 单价 / 数量快照
   按评分、最近更新排序，取前 6 家。
 - 用餐记录里保存了菜名与价格的**快照**，之后改菜单或改品牌价都不会篡改历史。
 - 每条记录都在 SQLite 里存 JSON（`data` 列），同时保留 `created_at` / `updated_at` / `eaten_at` / `shop_id` 便于排序与级联。
-- 数据库版本：
-  - v1 → v2：旧 `takeouts` 自动迁移成「店铺 + 用餐」，同名店合并。
-  - v2 → v3：新增 `brands` 表；旧店铺的 JSON 没有品牌字段，读取时默认「独立店铺」。
+- 数据库只有当前这一版表结构（recipes / shops / meals / brands），首次启动直接建表。
 
 ## 目录结构
 
 ```
 lib/
-  main.dart                 启动：初始化图片目录 → 打开/迁移数据库 → 载入状态
+  main.dart                 启动：初始化图片目录 → 打开数据库 → 载入状态
   app.dart                  MaterialApp / 主题 / 中文本地化
   app_info.dart             名称、版本号（与 pubspec 对齐）
   theme/steel_theme.dart    配色与字体层级（钢板 + 熔铁橙）
   data/
     models.dart             Recipe / Brand / Shop / Meal 及 buildMenu
-    db.dart                 SQLite 打开、建表与 v1→v2→v3 迁移
+    db.dart                 SQLite 打开与建表
     repository.dart         数据访问（JSON + 关联列）
     image_store.dart        图片落盘与解析
   state/app_state.dart      全局状态、统计、导出、删品牌时的菜单落地
@@ -105,7 +103,6 @@ lib/
                             + 各自的编辑页与详情页
 test/
   widget_test.dart          模型往返、门店渠道、品牌覆盖价、用餐组合
-  migration_test.dart       v1 外卖 → v2 店铺+用餐；v2 → v3 brands
   app_smoke_test.dart       宽屏/窄屏全页面渲染（详情、记一顿、品牌选店弹窗）
 ```
 
