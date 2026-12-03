@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_info.dart';
 import '../theme/steel_theme.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/meals_page.dart';
@@ -129,7 +130,7 @@ class _Sidebar extends StatelessWidget {
               children: [
                 Container(height: 1, color: Steel.line),
                 const SizedBox(height: 12),
-                Text('LOCAL ARCHIVE · v1.0.0', style: T.mono),
+                Text('LOCAL ARCHIVE · ${AppInfo.versionLabel}', style: T.mono),
                 const SizedBox(height: 4),
                 Text('数据只留在这台设备', style: T.tiny),
               ],

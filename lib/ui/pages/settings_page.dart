@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../app_info.dart';
 import '../../data/db.dart';
 import '../../data/image_store.dart';
 import '../../state/app_state.dart';
@@ -202,7 +203,7 @@ class SettingsPage extends StatelessWidget {
                       Container(width: 6, height: 26, color: Steel.ember),
                       const SizedBox(width: 10),
                       const Text(
-                        '钢与铁',
+                        AppInfo.name,
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -211,7 +212,7 @@ class SettingsPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text('MEALTAL · v1.0.0', style: T.mono),
+                      Text('MEALTAL · ${AppInfo.versionLabel}', style: T.mono),
                     ],
                   ),
                   const SizedBox(height: 12),
