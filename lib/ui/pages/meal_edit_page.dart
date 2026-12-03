@@ -548,11 +548,10 @@ class _MealEditPageState extends State<MealEditPage> {
                               children: [
                                 Text('小票 / 餐品照片', style: T.kicker),
                                 const SizedBox(height: 6),
-                                Text(
-                                  _image == null
+                                InfoHint(
+                                  message: _image == null
                                       ? '拍张小票或菜品，方便以后回忆价格和分量。'
                                       : '已添加图片，点击图片可替换。',
-                                  style: T.tiny,
                                 ),
                               ],
                             ),
@@ -651,7 +650,7 @@ class _MealEditPageState extends State<MealEditPage> {
                     color: Steel.text,
                   )),
                   SizedBox(height: 3),
-                  Text('先选一家店铺，再从它的菜单里点菜', style: T.tiny),
+                  InfoHint(message: '先选一家店铺，再从它的菜单里点菜'),
                 ],
               ),
             ),

@@ -254,10 +254,7 @@ class _RandomPageState extends State<RandomPage> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            '勾选几个模式，就只在这些模式里决定方式。',
-            style: T.tiny,
-          ),
+          const InfoHint(message: '勾选几个模式，就只在这些模式里决定方式。'),
           if (shownMode != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -339,16 +336,15 @@ class _RandomPageState extends State<RandomPage> {
           ),
           if (_budgetValue > 0 && _modes.contains(DiceMode.cook)) ...[
             const SizedBox(height: 6),
-            Text(
-              '设了价格目标时，做饭会优先摇有价格的菜谱；没设价的菜谱不影响预算。',
-              style: T.tiny,
+            const InfoHint(
+              message: '设了价格目标时，做饭会优先摇有价格的菜谱；没设价的菜谱不影响预算。',
             ),
           ],
           const SizedBox(height: 18),
           Text('标签', style: T.kicker),
           const SizedBox(height: 8),
           if (app.allTags.isEmpty)
-            Text('还没有标签。给菜谱、店铺或品牌加上标签，就能按标签随机。', style: T.tiny)
+            const InfoHint(message: '还没有标签。给菜谱、店铺或品牌加上标签，就能按标签随机。')
           else
             Wrap(
               spacing: 8,
@@ -596,9 +592,8 @@ class _RandomPageState extends State<RandomPage> {
                   ),
                 if (pick.priceInfo.configured) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    '按店铺价格设定估算 · ${fmtPriceInfo(pick.priceInfo)}',
-                    style: T.tiny,
+                  InfoHint(
+                    message: '按店铺价格设定估算 · ${fmtPriceInfo(pick.priceInfo)}',
                   ),
                 ],
                 const Padding(

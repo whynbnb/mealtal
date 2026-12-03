@@ -504,11 +504,10 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  draft.image == null
+                child: InfoHint(
+                  message: draft.image == null
                       ? '给这一步配张图，下次照着做更稳。'
                       : '已添加图片，点击图片可替换。',
-                  style: T.tiny,
                 ),
               ),
             ],

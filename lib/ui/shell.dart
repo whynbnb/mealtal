@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_info.dart';
 import '../theme/steel_theme.dart';
 import 'pages/brands_page.dart';
 import 'pages/dashboard_page.dart';
@@ -130,19 +129,6 @@ class _Sidebar extends StatelessWidget {
               onTap: () => onSelect(i),
             ),
           const Spacer(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(height: 1, color: Steel.line),
-                const SizedBox(height: 12),
-                Text('LOCAL ARCHIVE · ${AppInfo.versionLabel}', style: T.mono),
-                const SizedBox(height: 4),
-                Text('数据只留在这台设备', style: T.tiny),
-              ],
-            ),
-          ),
         ],
       ),
     );

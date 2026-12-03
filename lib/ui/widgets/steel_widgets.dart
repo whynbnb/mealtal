@@ -225,6 +225,33 @@ class SteelIconButton extends StatelessWidget {
   }
 }
 
+/// 说明文字默认收起，鼠标悬浮或长按时才显示。
+class InfoHint extends StatelessWidget {
+  const InfoHint({super.key, required this.message, this.color});
+
+  final String message;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: message,
+      preferBelow: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.help,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Icon(
+            Icons.info_outline_rounded,
+            size: 13,
+            color: color ?? Steel.faint,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 输入框。刻意不用全局 InputDecorationTheme，样式全部在这里。
 class SteelField extends StatelessWidget {
   const SteelField({
@@ -329,17 +356,18 @@ class SteelField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (label != null)
+        if (label != null || helper != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 7),
-            child: Text(label!, style: T.kicker),
+            child: Row(
+              children: [
+                if (label != null) Text(label!, style: T.kicker),
+                const Spacer(),
+                if (helper != null) InfoHint(message: helper!),
+              ],
+            ),
           ),
         field,
-        if (helper != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(helper!, style: T.tiny),
-          ),
       ],
     );
   }

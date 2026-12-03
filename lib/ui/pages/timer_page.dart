@@ -183,10 +183,8 @@ class _TimerPageState extends State<TimerPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      '这一步原本写了 ${widget.minutes} 分钟。计时在应用内运行，切到别的页面也不会停。',
-                      style: T.tiny,
-                      textAlign: TextAlign.center,
+                    InfoHint(
+                      message: '这一步原本写了 ${widget.minutes} 分钟。计时在应用内运行，切到别的页面也不会停。',
                     ),
                   ],
                 ),

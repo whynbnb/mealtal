@@ -104,7 +104,7 @@ class StatsPage extends StatelessWidget {
             const SizedBox(height: 30),
             SectionLabel(
               text: '月度趋势 · LAST 6 MONTHS',
-              trailing: Text('花销 / 顿数 / 均价', style: T.tiny),
+              trailing: const InfoHint(message: '花销 / 顿数 / 均价'),
             ),
             const SizedBox(height: 12),
             SteelPanel(
@@ -127,7 +127,7 @@ class StatsPage extends StatelessWidget {
             const SizedBox(height: 26),
             SectionLabel(
               text: '店铺排行 · TOP SHOPS',
-              trailing: Text('按累计花销', style: T.tiny),
+              trailing: const InfoHint(message: '按累计花销'),
             ),
             const SizedBox(height: 12),
             SteelPanel(
@@ -167,7 +167,7 @@ class StatsPage extends StatelessWidget {
               const SizedBox(height: 26),
               SectionLabel(
                 text: '标签花销 · MEAL TAGS',
-                trailing: Text('一顿可以计入多个标签', style: T.tiny),
+                trailing: const InfoHint(message: '一顿可以计入多个标签'),
               ),
               const SizedBox(height: 12),
               SteelPanel(

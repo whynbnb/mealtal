@@ -159,11 +159,13 @@ class _PriceEditorState extends State<PriceEditor> {
               ],
             ),
           const SizedBox(height: 8),
-          Text(
-            _mode == PriceMode.fixed
-                ? widget.hint
-                : '随机时会在最低价与最高价之间取值，并尽量靠近典型值；典型值留空就取中间价。',
-            style: T.tiny,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InfoHint(
+              message: _mode == PriceMode.fixed
+                  ? widget.hint
+                  : '随机时会在最低价与最高价之间取值，并尽量靠近典型值；典型值留空就取中间价。',
+            ),
           ),
         ],
       ),

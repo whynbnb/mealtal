@@ -506,12 +506,11 @@ class _ShopEditPageState extends State<ShopEditPage> {
                       const SizedBox(height: 26),
                       SectionLabel(
                         text: '品牌共享菜单 · 本店价格',
-                        trailing: Text('留空 = 跟随品牌', style: T.tiny),
+                        trailing: const InfoHint(message: '留空 = 跟随品牌'),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        '改价只影响本店；清空输入框就回到品牌默认价。',
-                        style: T.tiny,
+                      const InfoHint(
+                        message: '改价只影响本店；清空输入框就回到品牌默认价。',
                       ),
                       const SizedBox(height: 10),
                       for (final dish in _brand!.dishes)
