@@ -81,7 +81,7 @@ void main() {
     final app = await _state();
     final engine = DiceEngine(app, random: Random(7));
     final pick = engine.roll(
-      const DiceRequest(mode: DiceMode.delivery, tags: {'自助餐'}),
+      const DiceRequest(modes: {DiceMode.delivery}, tags: {'自助餐'}),
     );
 
     expect(pick, isNotNull);
@@ -96,7 +96,7 @@ void main() {
     final engine = DiceEngine(app, random: Random(11));
     for (var i = 0; i < 20; i++) {
       final pick = engine.roll(
-        const DiceRequest(mode: DiceMode.delivery, budget: 30),
+        const DiceRequest(modes: {DiceMode.delivery}, budget: 30),
       );
       expect(pick, isNotNull);
       expect(pick!.total, lessThanOrEqualTo(30.001));
@@ -109,7 +109,7 @@ void main() {
     final app = await _state();
     final engine = DiceEngine(app, random: Random(5));
     final pick = engine.roll(
-      const DiceRequest(mode: DiceMode.delivery, budget: 1),
+      const DiceRequest(modes: {DiceMode.delivery}, budget: 1),
     );
 
     expect(pick, isNotNull);
@@ -121,7 +121,7 @@ void main() {
     final app = await _state();
     final engine = DiceEngine(app, random: Random(2));
     final pick = engine.roll(
-      const DiceRequest(mode: DiceMode.cook, tags: {'快手'}),
+      const DiceRequest(modes: {DiceMode.cook}, tags: {'快手'}),
     );
 
     expect(pick, isNotNull);
@@ -130,22 +130,51 @@ void main() {
     expect(pick.dishes, isEmpty);
   });
 
-  test('设了预算时随缘不会摇到做饭', () async {
+  test('多选模式时只从选中的模式里摇', () async {
     final app = await _state();
     final engine = DiceEngine(app, random: Random(9));
     for (var i = 0; i < 30; i++) {
-      final pick = engine.roll(const DiceRequest(budget: 40));
+      final pick = engine.roll(
+        const DiceRequest(
+          modes: {DiceMode.delivery, DiceMode.dineIn},
+          budget: 40,
+        ),
+      );
       expect(pick, isNotNull);
       expect(pick!.mode, isNot(DiceMode.cook));
+      expect(pick.mode, isIn([DiceMode.delivery, DiceMode.dineIn]));
+    }
+  });
+
+  test('预算只和做饭一起选时，仍然按做饭摇', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(6));
+    final pick = engine.roll(
+      const DiceRequest(modes: {DiceMode.cook}, budget: 40),
+    );
+    expect(pick, isNotNull);
+    expect(pick!.mode, DiceMode.cook);
+  });
+
+  test('只选做饭时一定出菜谱', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(8));
+    for (var i = 0; i < 10; i++) {
+      final pick = engine.roll(
+        const DiceRequest(modes: {DiceMode.cook}),
+      );
+      expect(pick, isNotNull);
+      expect(pick!.mode, DiceMode.cook);
+      expect(pick.recipe, isNotNull);
     }
   });
 
   test('再来一次会给不同的结果', () async {
     final app = await _state();
     final engine = DiceEngine(app, random: Random(4));
-    final first = engine.roll(const DiceRequest(mode: DiceMode.cook));
+    final first = engine.roll(const DiceRequest(modes: {DiceMode.cook}));
     final second = engine.roll(
-      const DiceRequest(mode: DiceMode.cook),
+      const DiceRequest(modes: {DiceMode.cook}),
       avoid: first!.fingerprint,
     );
 

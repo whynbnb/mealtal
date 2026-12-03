@@ -353,6 +353,7 @@ class SteelChip extends StatelessWidget {
     this.onTap,
     this.icon,
     this.dense = false,
+    this.animate = true,
   });
 
   final String label;
@@ -360,6 +361,9 @@ class SteelChip extends StatelessWidget {
   final VoidCallback? onTap;
   final IconData? icon;
   final bool dense;
+
+  /// 关掉选中态的颜色过渡，用于需要瞬间切换、不想要闪烁的场景。
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
@@ -369,7 +373,9 @@ class SteelChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: animate
+              ? const Duration(milliseconds: 120)
+              : Duration.zero,
           padding: EdgeInsets.symmetric(
             horizontal: dense ? 10 : 12,
             vertical: dense ? 6 : 8,

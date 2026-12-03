@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -23,8 +25,10 @@ class RandomPage extends StatefulWidget {
 class _RandomPageState extends State<RandomPage> {
   static const List<double> _presetBudgets = [15, 25, 35, 50, 80];
 
-  DiceMode _mode = DiceMode.surprise;
+  final Set<DiceMode> _modes = {...DiceMode.values};
   final TextEditingController _budget = TextEditingController();
+  DiceMode? _locked;
+  bool _rollingMode = false;
   final Set<String> _tags = <String>{};
 
   DicePick? _pick;
@@ -38,7 +42,7 @@ class _RandomPageState extends State<RandomPage> {
       if (!mounted || _started) return;
       _started = true;
       final app = context.read<AppState>();
-      if (DiceEngine(app).candidateCount(_mode, _tags) > 0) _roll();
+      if (DiceEngine(app).candidateCount(_modes, _tags) > 0) _roll();
     });
   }
 
@@ -53,34 +57,52 @@ class _RandomPageState extends State<RandomPage> {
     return value < 0 ? 0 : value;
   }
 
+  bool get _budgetApplies =>
+      _modes.contains(DiceMode.delivery) || _modes.contains(DiceMode.dineIn);
+
   DiceRequest get _request => DiceRequest(
-    mode: _mode,
-    budget: _mode == DiceMode.cook ? 0 : _budgetValue,
+    modes: _locked == null
+        ? Set<DiceMode>.unmodifiable(_modes)
+        : {_locked!},
+    budget: _budgetApplies ? _budgetValue : 0,
     tags: _tags,
   );
 
+  /// 先帮我决定方式：从勾选的模式里随机一个，不立刻摇内容。
+  Future<void> _decideMode() async {
+    if (_rolling || _rollingMode) return;
+    final modes = _modes.toList();
+    if (modes.isEmpty) return;
+    final target = modes[Random().nextInt(modes.length)];
+    setState(() => _rollingMode = true);
+    for (var step = 0; step < 7; step++) {
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      if (!mounted) return;
+      setState(() => _locked = modes[step % modes.length]);
+    }
+    if (!mounted) return;
+    setState(() {
+      _locked = target;
+      _rollingMode = false;
+    });
+  }
+
   Future<void> _roll() async {
-    if (_rolling) return;
+    if (_rolling || _rollingMode) return;
     final engine = DiceEngine(context.read<AppState>());
     final request = _request;
-    final first = engine.roll(request, avoid: _pick?.fingerprint);
-    if (first == null) {
+    final pick = engine.roll(request, avoid: _pick?.fingerprint);
+    if (pick == null) {
       toast(context, _emptyHint());
       return;
     }
 
+    // 摇的时候只转进度，不预先切换结果卡：不同结果图片高度不同，预切换会闪。
     setState(() => _rolling = true);
-    var preview = first;
-    for (var i = 0; i < 5; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 65));
-      if (!mounted) return;
-      final next = engine.roll(request, avoid: preview.fingerprint);
-      if (next != null) preview = next;
-      setState(() => _pick = preview);
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 460));
     if (!mounted) return;
     setState(() {
-      _pick = preview;
+      _pick = pick;
       _rolling = false;
     });
   }
@@ -89,22 +111,33 @@ class _RandomPageState extends State<RandomPage> {
     final tags = _tags.isEmpty ? '' : '标签 ${_tags.map((t) => '#$t').join(' ')}';
     final budget = _budgetValue > 0 ? '预算 ¥${fmtMoneyShort(_budgetValue)}' : '';
     final filters = [tags, budget].where((e) => e.isNotEmpty).join('、');
-    switch (_mode) {
-      case DiceMode.cook:
-        return filters.isEmpty
-            ? '菜谱库还是空的，先记一道拿手菜'
-            : '没有符合 $filters 的菜谱，换个标签试试';
-      case DiceMode.delivery:
-        return filters.isEmpty
-            ? '没有可点外卖的店，先去添加一家'
-            : '没有符合 $filters 的外卖店，放宽一点试试';
-      case DiceMode.dineIn:
-        return filters.isEmpty
-            ? '没有可以下馆子的店，先去添加一家'
-            : '没有符合 $filters 的堂食店，放宽一点试试';
-      case DiceMode.surprise:
-        return filters.isEmpty ? '菜谱和店铺都还是空的' : '没有符合 $filters 的候选，放宽一点试试';
+    final modes = _modes.map((mode) => mode.label).join(' / ');
+    return filters.isEmpty
+        ? '$modes 里还没有可摇的内容，先去添加菜谱或店铺'
+        : '$modes 里没有符合 $filters 的候选，放宽一点试试';
+  }
+
+  void _selectAllModes() => setState(() {
+    _modes
+      ..clear()
+      ..addAll(DiceMode.values);
+    _locked = null;
+  });
+
+  void _toggleMode(DiceMode mode) {
+    if (_modes.contains(mode) && _modes.length == 1) {
+      toast(context, '至少保留一个模式');
+      return;
     }
+    setState(() {
+      if (_modes.contains(mode)) {
+        _modes.remove(mode);
+      } else {
+        _modes.add(mode);
+      }
+      // 候选变了，之前定的方式作废，下次重新随机。
+      _locked = null;
+    });
   }
 
   void _pickTag(String tag) {
@@ -127,6 +160,7 @@ class _RandomPageState extends State<RandomPage> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final pick = _pick;
+    final shownMode = _locked ?? pick?.mode;
 
     return Scaffold(
       backgroundColor: Steel.bg,
@@ -152,18 +186,27 @@ class _RandomPageState extends State<RandomPage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
                   children: [
-                    _controls(app),
+                    _controls(app, shownMode),
                     const SizedBox(height: 24),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 140),
-                      child: pick == null
-                          ? _placeholder()
-                          : (pick.isCook
-                                ? _cookCard(pick, key: ValueKey(pick.fingerprint))
-                                : _shopCard(
-                                    pick,
-                                    key: ValueKey(pick.fingerprint),
-                                  )),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      alignment: Alignment.topCenter,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 160),
+                        child: _rolling
+                            ? _rollingCard()
+                            : pick == null
+                            ? _placeholder()
+                            : (pick.isCook
+                                  ? _cookCard(
+                                      pick,
+                                      key: ValueKey(pick.fingerprint),
+                                    )
+                                  : _shopCard(
+                                      pick,
+                                      key: ValueKey(pick.fingerprint),
+                                    )),
+                      ),
                     ),
                   ],
                 ),
@@ -175,13 +218,25 @@ class _RandomPageState extends State<RandomPage> {
     );
   }
 
-  Widget _controls(AppState app) {
+  Widget _controls(AppState app, DiceMode? shownMode) {
     return SteelPanel(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('模式', style: T.kicker),
+          Row(
+            children: [
+              Text('模式 · 可多选', style: T.kicker),
+              const Spacer(),
+              SteelChip(
+                label: '全选',
+                icon: Icons.done_all_rounded,
+                dense: true,
+                selected: false,
+                onTap: _selectAllModes,
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -191,16 +246,64 @@ class _RandomPageState extends State<RandomPage> {
                 SteelChip(
                   label: mode.label,
                   icon: switch (mode) {
-                    DiceMode.surprise => Icons.casino_rounded,
                     DiceMode.delivery => Icons.delivery_dining_rounded,
                     DiceMode.dineIn => Icons.storefront_rounded,
                     DiceMode.cook => Icons.soup_kitchen_rounded,
                   },
-                  selected: _mode == mode,
-                  onTap: () => setState(() => _mode = mode),
+                  selected: _modes.contains(mode),
+                  animate: false,
+                  onTap: () => _toggleMode(mode),
                 ),
             ],
           ),
+          const SizedBox(height: 8),
+          Text(
+            '勾选几个模式，就只在这些模式里决定方式。',
+            style: T.tiny,
+          ),
+          if (shownMode != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: Steel.a(Steel.gold, 0.06),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: Steel.a(Steel.gold, 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Text('这次方式', style: T.kicker),
+                  const SizedBox(width: 8),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 90),
+                    child: TagBadge(
+                      key: ValueKey(shownMode.name),
+                      text: shownMode.label,
+                      color: Steel.gold,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _rollingMode
+                          ? '正在换一个方式…'
+                          : _locked != null
+                          ? '方式定了，点「摇一次」摇具体吃什么'
+                          : '上次摇到了 ${shownMode.label}，再摇一次会重新随机方式',
+                      style: T.tiny,
+                    ),
+                  ),
+                  SteelButton(
+                    label: '换方式',
+                    icon: Icons.casino_rounded,
+                    kind: SteelButtonKind.ghost,
+                    dense: true,
+                    onTap: _rolling || _rollingMode ? null : _decideMode,
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           Text('价格目标', style: T.kicker),
           const SizedBox(height: 8),
@@ -237,9 +340,12 @@ class _RandomPageState extends State<RandomPage> {
                 ),
             ],
           ),
-          if (_mode == DiceMode.cook) ...[
+          if (!_budgetApplies) ...[
             const SizedBox(height: 6),
-            Text('做饭模式不计价格，预算只在摇外卖或下馆子时生效。', style: T.tiny),
+            Text('做饭模式不计价格，预算只在选外卖或下馆子时生效。', style: T.tiny),
+          ] else if (_budgetValue > 0 && _modes.contains(DiceMode.cook)) ...[
+            const SizedBox(height: 6),
+            Text('设了价格目标时，做饭暂时不参与这次随机。', style: T.tiny),
           ],
           const SizedBox(height: 18),
           Text('标签', style: T.kicker),
@@ -268,23 +374,57 @@ class _RandomPageState extends State<RandomPage> {
             ),
           ],
           const SizedBox(height: 20),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SteelButton(
-                label: _rolling ? '正在摇…' : '摇一次',
+                label: _rollingMode ? '正在选…' : '随缘 · 帮我决定方式',
                 icon: Icons.casino_rounded,
-                onTap: _rolling ? null : _roll,
+                kind: SteelButtonKind.ghost,
+                onTap: _rolling || _rollingMode ? null : _decideMode,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '随缘会先随机挑模式（外卖 / 下馆子 / 做饭）。设了预算时，只摇外卖和下馆子。',
-                  style: T.tiny,
-                ),
+              SteelButton(
+                label: _rolling
+                    ? '正在摇…'
+                    : _locked == null
+                    ? '摇一次'
+                    : '摇一次 · ${_locked!.label}',
+                icon: Icons.dinner_dining_rounded,
+                onTap: _rolling || _rollingMode ? null : _roll,
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _rollingCard() {
+    final labels = _modes.map((mode) => mode.label).join(' / ');
+    return SteelPanel(
+      key: const ValueKey('rolling'),
+      padding: const EdgeInsets.all(16),
+      child: SizedBox(
+        height: 180,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Steel.ember,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('正在摇 · $labels', style: T.small),
+            ],
+          ),
+        ),
       ),
     );
   }

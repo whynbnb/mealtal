@@ -5,7 +5,6 @@ import 'app_state.dart';
 
 /// 随机决定吃什么：先挑模式（外卖 / 下馆子 / 做饭），再从对应池子里抽。
 enum DiceMode {
-  surprise('随缘'),
   delivery('外卖'),
   dineIn('下馆子'),
   cook('做饭');
@@ -17,12 +16,17 @@ enum DiceMode {
 
 class DiceRequest {
   const DiceRequest({
-    this.mode = DiceMode.surprise,
+    this.modes = const {
+      DiceMode.delivery,
+      DiceMode.dineIn,
+      DiceMode.cook,
+    },
     this.budget = 0,
     this.tags = const <String>{},
   });
 
-  final DiceMode mode;
+  /// 参与随机的模式，可以多选；摇一次会从这些模式里随机一个。
+  final Set<DiceMode> modes;
 
   /// 价格目标，0 表示不限。只对外卖和下馆子生效。
   final double budget;
@@ -127,29 +131,29 @@ class DiceEngine {
         .toList();
   }
 
-  /// 某个模式下有多少个候选，用来提示「今天没有符合条件的店」。
-  int candidateCount(DiceMode mode, Set<String> tags) {
-    if (mode == DiceMode.cook) return _recipes(tags).length;
-    if (mode == DiceMode.surprise) {
-      return _shops(DiceMode.delivery, tags).length +
-          _shops(DiceMode.dineIn, tags).length +
-          _recipes(tags).length;
+  /// 选中的模式里有多少个候选，用来提示「今天没有符合条件的店」。
+  int candidateCount(Set<DiceMode> modes, Set<String> tags) {
+    var total = 0;
+    for (final mode in modes) {
+      total += mode == DiceMode.cook
+          ? _recipes(tags).length
+          : _shops(mode, tags).length;
     }
-    return _shops(mode, tags).length;
+    return total;
   }
 
   List<DiceMode> _modes(DiceRequest request) {
-    if (request.mode != DiceMode.surprise) return [request.mode];
     final modes = <DiceMode>[];
-    if (_shops(DiceMode.delivery, request.tags).isNotEmpty) {
-      modes.add(DiceMode.delivery);
+    for (final mode in request.modes) {
+      if (mode == DiceMode.cook
+          ? _recipes(request.tags).isNotEmpty
+          : _shops(mode, request.tags).isNotEmpty) {
+        modes.add(mode);
+      }
     }
-    if (_shops(DiceMode.dineIn, request.tags).isNotEmpty) {
-      modes.add(DiceMode.dineIn);
-    }
-    // 设了价格目标就是出来吃的，不再摇到做饭。
-    if (request.budget <= 0 && _recipes(request.tags).isNotEmpty) {
-      modes.add(DiceMode.cook);
+    // 设了价格目标就是出来吃的，做饭暂时不参与；只选了做饭时仍按做饭摇。
+    if (request.budget > 0 && modes.length > 1) {
+      modes.remove(DiceMode.cook);
     }
     return modes;
   }
