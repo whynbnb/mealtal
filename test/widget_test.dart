@@ -61,6 +61,27 @@ void main() {
     expect(restored.priceOverrides, isEmpty);
   });
 
+  test('歇业状态能往返，且不影响品牌与覆盖价', () {
+    final shop = Shop(
+      name: '老店',
+      closed: true,
+      brandId: 'b1',
+      priceOverrides: {'d1': 9},
+      delivery: true,
+      dineIn: false,
+    );
+
+    final restored = Shop.fromJson(shop.toJson());
+    expect(restored.closed, isTrue);
+    expect(restored.brandId, 'b1');
+    expect(restored.priceOverrides['d1'], 9);
+
+    final reopened = restored.withState(closed: false);
+    expect(reopened.closed, isFalse);
+    expect(reopened.brandId, 'b1');
+    expect(reopened.priceOverrides['d1'], 9);
+  });
+
   test('品牌共享菜单 + 门店覆盖价', () {
     final brand = Brand(
       name: 'KFC',

@@ -41,7 +41,11 @@ class BrandDetailPage extends StatelessWidget {
       );
     }
 
-    final shops = app.shopsOfBrand(brand.id);
+    final allShops = app.shopsOfBrand(brand.id);
+    final shops = [
+      ...allShops.where((item) => !item.closed),
+      ...allShops.where((item) => item.closed),
+    ];
 
     return Scaffold(
       backgroundColor: Steel.bg,

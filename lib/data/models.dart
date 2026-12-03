@@ -252,6 +252,7 @@ class Shop {
     List<String>? images,
     List<ShopDish>? dishes,
     this.favorite = false,
+    this.closed = false,
     this.delivery = true,
     this.dineIn = true,
     this.brandId = '',
@@ -278,6 +279,7 @@ class Shop {
       images: _strList(m['images']),
       dishes: [for (final e in _mapList(m['dishes'])) ShopDish.fromJson(e)],
       favorite: m['favorite'] == true,
+      closed: m['closed'] == true,
       // 旧数据没有这两个字段，默认两边都做。
       delivery: m['delivery'] != false,
       dineIn: m['dineIn'] != false,
@@ -298,6 +300,9 @@ class Shop {
   final List<String> images;
   final List<ShopDish> dishes;
   final bool favorite;
+
+  /// 已歇业 / 关闭：保留历史和菜单，但不再参与推荐，也不能记新的用餐。
+  final bool closed;
   final bool delivery;
   final bool dineIn;
 
@@ -331,7 +336,9 @@ class Shop {
   bool supports(MealChannel channel) =>
       channel == MealChannel.delivery ? delivery : dineIn;
 
-  Shop withFavorite(bool value) => Shop(
+  Shop withFavorite(bool value) => withState(favorite: value);
+
+  Shop withState({bool? favorite, bool? closed, DateTime? updatedAt}) => Shop(
     id: id,
     name: name,
     category: category,
@@ -341,11 +348,14 @@ class Shop {
     note: note,
     images: images,
     dishes: dishes,
-    favorite: value,
+    favorite: favorite ?? this.favorite,
+    closed: closed ?? this.closed,
     delivery: delivery,
     dineIn: dineIn,
+    brandId: brandId,
+    priceOverrides: priceOverrides,
     createdAt: createdAt,
-    updatedAt: updatedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -359,6 +369,7 @@ class Shop {
     'images': images,
     'dishes': [for (final e in dishes) e.toJson()],
     'favorite': favorite,
+    'closed': closed,
     'delivery': delivery,
     'dineIn': dineIn,
     'brandId': brandId,

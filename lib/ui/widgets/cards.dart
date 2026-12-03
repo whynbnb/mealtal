@@ -165,6 +165,11 @@ class ShopCard extends StatelessWidget {
                   const SizedBox(height: 5),
                   Row(
                     children: [
+                      if (shop.closed)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 5),
+                          child: TagBadge(text: '已歇业', color: Steel.red),
+                        ),
                       for (final channel in shop.channels)
                         Padding(
                           padding: const EdgeInsets.only(right: 5),
@@ -438,6 +443,10 @@ class ShopRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (shop.closed) ...[
+                      const SizedBox(width: 6),
+                      const TagBadge(text: '已歇业', color: Steel.red),
+                    ],
                     const SizedBox(width: 8),
                     TagBadge(text: shop.channelLabel, color: Steel.dim),
                     if (shop.rating > 0) ...[

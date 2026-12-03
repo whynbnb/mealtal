@@ -135,14 +135,18 @@ class _MealEditPageState extends State<MealEditPage> {
 
   Future<void> _pickShop() async {
     final app = context.read<AppState>();
-    if (app.shops.isEmpty) {
-      toast(context, '还没有店铺，先去添加一家');
+    final openShops = app.shops.where((shop) => !shop.closed).toList();
+    if (openShops.isEmpty) {
+      toast(
+        context,
+        app.shops.isEmpty ? '还没有店铺，先去添加一家' : '没有营业中的店铺',
+      );
       return;
     }
     final picked = await showDialog<Shop>(
       context: context,
       barrierColor: Steel.a(Colors.black, 0.66),
-      builder: (_) => _ShopPickerDialog(shops: app.shops),
+      builder: (_) => _ShopPickerDialog(shops: openShops),
     );
     if (picked == null || !mounted) return;
     setState(() {

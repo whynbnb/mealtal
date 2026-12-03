@@ -73,6 +73,7 @@ class AppState extends ChangeNotifier {
             .where(
               (item) =>
                   item.id != shop.id &&
+                  !item.closed &&
                   categoryOf(item).toLowerCase() == key,
             )
             .toList()
@@ -258,6 +259,8 @@ class AppState extends ChangeNotifier {
   int get recipeCount => recipes.length;
   int get brandCount => brands.length;
   int get shopCount => shops.length;
+  int get closedShopCount => shops.where((item) => item.closed).length;
+  int get openShopCount => shopCount - closedShopCount;
   int get mealCount => meals.length;
 
   int get deliveryShopCount => shops.where((item) => item.delivery).length;

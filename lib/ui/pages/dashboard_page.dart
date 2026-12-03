@@ -115,7 +115,7 @@ class _Stats extends StatelessWidget {
                 unit: '家',
                 accent: Steel.steel,
                 hint:
-                    '品牌 ${app.brandCount} · 外卖 ${app.deliveryShopCount} · 堂食 ${app.dineInShopCount}',
+                    '营业 ${app.openShopCount} · 歇业 ${app.closedShopCount}',
               ),
             ),
             SizedBox(
@@ -374,7 +374,7 @@ class _RecentShops extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = app.shops.take(8).toList();
+    final items = app.shops.where((shop) => !shop.closed).take(8).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -93,6 +93,7 @@ Future<AppState> _seed() async {
     category: '烧烤',
     rating: 4,
     favorite: true,
+    closed: true,
     delivery: false,
     dineIn: true,
     dishes: [ShopDish(name: '烤鸡翅', price: 8)],
@@ -228,6 +229,23 @@ void main() {
     await _tapTab(tester, 3);
     expect(find.byType(ShopCard), findsWidgets);
     expect(tester.takeException(), isNull);
+
+    // 歇业店铺默认隐藏，打开筛选后可见
+    expect(find.text('深夜烧烤摊'), findsNothing);
+    await tester.tap(find.textContaining('含歇业'));
+    await tester.pumpAndSettle();
+    expect(find.text('深夜烧烤摊'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // 歇业详情有提示，且不能记新的一顿
+    final bbqTile = find.text('深夜烧烤摊').first;
+    await tester.ensureVisible(bbqTile);
+    await tester.pumpAndSettle();
+    await tester.tap(bbqTile);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已标记歇业'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _back(tester);
 
     // 同类店铺：学府路店的详情页会推荐同分类的中山路店
     final kfc = find.text('KFC（学府路店）');

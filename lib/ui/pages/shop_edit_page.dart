@@ -47,6 +47,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
 
   double _rating = 0;
   bool _favorite = false;
+  bool _closed = false;
   bool _delivery = true;
   bool _dineIn = true;
   String _brandId = '';
@@ -69,6 +70,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
     _note = TextEditingController(text: shop?.note ?? '');
     _rating = shop?.rating ?? 0;
     _favorite = shop?.favorite ?? false;
+    _closed = shop?.closed ?? false;
     _delivery = shop?.delivery ?? true;
     _dineIn = shop?.dineIn ?? true;
     _images = [...?shop?.images];
@@ -210,6 +212,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
           if (draft.name.text.trim().isNotEmpty) draft.toModel(),
       ],
       favorite: _favorite,
+      closed: _closed,
       delivery: _delivery,
       dineIn: _dineIn,
       brandId: _brandId,
@@ -412,7 +415,13 @@ class _ShopEditPageState extends State<ShopEditPage> {
                           _rating == 0 ? '未评分' : _rating.toStringAsFixed(1),
                           style: T.tiny,
                         ),
-                        const Spacer(),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
                         SteelChip(
                           label: '收藏',
                           icon: Icons.favorite_rounded,
@@ -420,6 +429,13 @@ class _ShopEditPageState extends State<ShopEditPage> {
                           selected: _favorite,
                           onTap: () =>
                               setState(() => _favorite = !_favorite),
+                        ),
+                        SteelChip(
+                          label: '已歇业',
+                          icon: Icons.do_not_disturb_on_outlined,
+                          dense: true,
+                          selected: _closed,
+                          onTap: () => setState(() => _closed = !_closed),
                         ),
                       ],
                     ),

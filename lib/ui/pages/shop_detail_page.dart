@@ -62,11 +62,13 @@ class ShopDetailPage extends StatelessWidget {
                 label: '记一顿',
                 icon: Icons.receipt_long_rounded,
                 dense: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => MealEditPage(shop: shop),
-                  ),
-                ),
+                onTap: shop.closed
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MealEditPage(shop: shop),
+                        ),
+                      ),
               ),
               SteelButton(
                 label: '编辑',
@@ -108,6 +110,47 @@ class ShopDetailPage extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
                   children: [
+                    if (shop.closed) ...[
+                      SteelPanel(
+                        padding: const EdgeInsets.all(14),
+                        color: Steel.a(Steel.red, 0.06),
+                        borderColor: Steel.a(Steel.red, 0.35),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.do_not_disturb_on_outlined,
+                              size: 18,
+                              color: Steel.red,
+                            ),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text(
+                                '这家店已标记歇业。历史与菜单都保留，但不会再出现在同类推荐里，也不能记新的用餐。',
+                                style: T.small,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            SteelButton(
+                              label: '重新营业',
+                              kind: SteelButtonKind.ghost,
+                              dense: true,
+                              onTap: () async {
+                                await app.saveShop(
+                                  shop.withState(
+                                    closed: false,
+                                    updatedAt: DateTime.now(),
+                                  ),
+                                );
+                                if (context.mounted) {
+                                  toast(context, '已重新营业');
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: SizedBox(

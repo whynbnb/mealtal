@@ -22,6 +22,7 @@ class _ShopsPageState extends State<ShopsPage> {
   String _category = '全部';
   MealChannel? _channel;
   bool _onlyFavorite = false;
+  bool _includeClosed = false;
 
   @override
   void dispose() {
@@ -43,6 +44,7 @@ class _ShopsPageState extends State<ShopsPage> {
     final query = _query.trim().toLowerCase();
 
     final list = app.shops.where((shop) {
+      if (!_includeClosed && shop.closed) return false;
       if (_onlyFavorite && !shop.favorite) return false;
       if (_channel != null && !shop.supports(_channel!)) return false;
       if (activeCategory != '全部' && shop.category != activeCategory) {
@@ -54,6 +56,12 @@ class _ShopsPageState extends State<ShopsPage> {
           shop.note.toLowerCase().contains(query) ||
           shop.dishes.any((dish) => dish.name.toLowerCase().contains(query));
     }).toList();
+
+    // 营业中的排前面，歇业的沉底。
+    final ordered = [
+      ...list.where((shop) => !shop.closed),
+      ...list.where((shop) => shop.closed),
+    ];
 
     return Center(
       child: ConstrainedBox(
@@ -67,8 +75,9 @@ class _ShopsPageState extends State<ShopsPage> {
                   kicker: 'PLACES / 店铺',
                   title: '常去的小店',
                   subtitle:
-                      '共 ${app.shopCount} 家 · 外卖 ${app.deliveryShopCount} 家 · '
-                      '堂食 ${app.dineInShopCount} 家 · 菜单与用餐记录共用同一份店铺数据',
+                      '共 ${app.shopCount} 家 · 营业 ${app.openShopCount} · '
+                      '歇业 ${app.closedShopCount} · 外卖 ${app.deliveryShopCount} · '
+                      '堂食 ${app.dineInShopCount}',
                   actions: [
                     SteelButton(
                       label: '添加店铺',
@@ -142,6 +151,16 @@ class _ShopsPageState extends State<ShopsPage> {
                             () => _onlyFavorite = !_onlyFavorite,
                           ),
                         ),
+                        if (app.closedShopCount > 0)
+                          SteelChip(
+                            label: '含歇业 (${app.closedShopCount})',
+                            icon: Icons.do_not_disturb_on_outlined,
+                            dense: true,
+                            selected: _includeClosed,
+                            onTap: () => setState(
+                              () => _includeClosed = !_includeClosed,
+                            ),
+                          ),
                       ],
                     ),
                     if (categories.isNotEmpty) ...[
@@ -173,7 +192,7 @@ class _ShopsPageState extends State<ShopsPage> {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 52),
-              sliver: list.isEmpty
+              sliver: ordered.isEmpty
                   ? SliverToBoxAdapter(
                       child: app.shops.isEmpty
                           ? EmptyState(
@@ -184,6 +203,19 @@ class _ShopsPageState extends State<ShopsPage> {
                                 label: '添加第一家',
                                 icon: Icons.add_rounded,
                                 onTap: _openEditor,
+                              ),
+                            )
+                          : app.openShopCount == 0 && !_includeClosed
+                          ? EmptyState(
+                              icon: Icons.do_not_disturb_on_outlined,
+                              title: '没有营业中的店铺',
+                              hint: '所有店铺都被标记为歇业了。打开「含歇业」可以查看它们和保留的菜单。',
+                              action: SteelButton(
+                                label: '含歇业 (${app.closedShopCount})',
+                                icon: Icons.visibility_outlined,
+                                onTap: () => setState(
+                                  () => _includeClosed = true,
+                                ),
                               ),
                             )
                           : const EmptyState(
@@ -201,7 +233,7 @@ class _ShopsPageState extends State<ShopsPage> {
                             mainAxisSpacing: 14,
                           ),
                       delegate: SliverChildBuilderDelegate((context, index) {
-                        final shop = list[index];
+                        final shop = ordered[index];
                         return ShopCard(
                           shop: shop,
                           brandName: app.brand(shop.brandId)?.name,
@@ -211,7 +243,7 @@ class _ShopsPageState extends State<ShopsPage> {
                             ),
                           ),
                         );
-                      }, childCount: list.length),
+                      }, childCount: ordered.length),
                     ),
             ),
           ],
