@@ -57,14 +57,11 @@ class _RandomPageState extends State<RandomPage> {
     return value < 0 ? 0 : value;
   }
 
-  bool get _budgetApplies =>
-      _modes.contains(DiceMode.delivery) || _modes.contains(DiceMode.dineIn);
-
   DiceRequest get _request => DiceRequest(
     modes: _locked == null
         ? Set<DiceMode>.unmodifiable(_modes)
         : {_locked!},
-    budget: _budgetApplies ? _budgetValue : 0,
+    budget: _budgetValue,
     tags: _tags,
   );
 
@@ -340,12 +337,12 @@ class _RandomPageState extends State<RandomPage> {
                 ),
             ],
           ),
-          if (!_budgetApplies) ...[
+          if (_budgetValue > 0 && _modes.contains(DiceMode.cook)) ...[
             const SizedBox(height: 6),
-            Text('做饭模式不计价格，预算只在选外卖或下馆子时生效。', style: T.tiny),
-          ] else if (_budgetValue > 0 && _modes.contains(DiceMode.cook)) ...[
-            const SizedBox(height: 6),
-            Text('设了价格目标时，做饭暂时不参与这次随机。', style: T.tiny),
+            Text(
+              '设了价格目标时，做饭会优先摇有价格的菜谱；没设价的菜谱不影响预算。',
+              style: T.tiny,
+            ),
           ],
           const SizedBox(height: 18),
           Text('标签', style: T.kicker),
@@ -478,6 +475,26 @@ class _RandomPageState extends State<RandomPage> {
               children: [for (final tag in recipe.tags) TagBadge(text: tag)],
             ),
           ],
+          if (pick.total > 0) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  pick.priceInfo.mode == PriceMode.ranged
+                      ? Icons.trending_up_rounded
+                      : Icons.attach_money_rounded,
+                  size: 13,
+                  color: Steel.faint,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '预计花费 ¥${fmtMoneyShort(pick.total)}'
+                  '${pick.priceInfo.mode == PriceMode.ranged ? ' · ${fmtPriceInfo(pick.priceInfo)}' : ''}',
+                  style: T.tiny,
+                ),
+              ],
+            ),
+          ],
           if (pick.tagsHit.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text('命中 ${pick.tagsHit.map((t) => '#$t').join(' ')}', style: T.tiny),
@@ -577,13 +594,23 @@ class _RandomPageState extends State<RandomPage> {
                       ],
                     ),
                   ),
+                if (pick.priceInfo.configured) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '按店铺价格设定估算 · ${fmtPriceInfo(pick.priceInfo)}',
+                    style: T.tiny,
+                  ),
+                ],
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),
                   child: Divider(height: 1, color: Steel.line),
                 ),
                 Row(
                   children: [
-                    Text('合计', style: T.kicker),
+                    Text(
+                      pick.priceInfo.configured ? '预计花费' : '合计',
+                      style: T.kicker,
+                    ),
                     const Spacer(),
                     Text(
                       '¥${fmtMoneyShort(pick.total)}',
@@ -607,8 +634,10 @@ class _RandomPageState extends State<RandomPage> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  pick.overBudget
-                      ? '目标 ¥${fmtMoneyShort(pick.budget)} · 这份最低也要 ¥${fmtMoneyShort(pick.total)}，超了 ¥${fmtMoneyShort(pick.total - pick.budget)}'
+                  pick.total <= 0
+                      ? '目标 ¥${fmtMoneyShort(pick.budget)} · 这道菜没设价格，不计入预算'
+                      : pick.overBudget
+                      ? '目标 ¥${fmtMoneyShort(pick.budget)} · 这份要 ¥${fmtMoneyShort(pick.total)}，超了 ¥${fmtMoneyShort(pick.total - pick.budget)}'
                       : '目标 ¥${fmtMoneyShort(pick.budget)} · 还差 ¥${fmtMoneyShort(pick.budget - pick.total)}',
                   style: T.tiny.copyWith(
                     color: pick.overBudget ? Steel.red : Steel.faint,

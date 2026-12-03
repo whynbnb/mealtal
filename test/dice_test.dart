@@ -236,6 +236,58 @@ void main() {
     expect(hits, greaterThan(20));
   });
 
+  test('动态价格在范围内取值，菜谱价格参与随机', () async {
+    final app = await _state();
+    app.recipes = [
+      Recipe(
+        title: '动态价盖饭',
+        tags: const ['盖饭'],
+        price: const PriceInfo(
+          mode: PriceMode.ranged,
+          min: 20,
+          max: 40,
+          typical: 30,
+        ),
+      ),
+    ];
+    final engine = DiceEngine(app, random: Random(12));
+    for (var i = 0; i < 30; i++) {
+      final pick = engine.roll(
+        const DiceRequest(modes: {DiceMode.cook}),
+      );
+      expect(pick, isNotNull);
+      expect(pick!.total, inInclusiveRange(20, 40));
+      expect(pick.priceInfo.mode, PriceMode.ranged);
+    }
+  });
+
+  test('店铺动态价格会替代菜品小计', () async {
+    final app = await _state();
+    app.shops = [
+      Shop(
+        name: '人均不定',
+        delivery: true,
+        dineIn: true,
+        price: const PriceInfo(
+          mode: PriceMode.ranged,
+          min: 50,
+          max: 90,
+          typical: 70,
+        ),
+        dishes: [ShopDish(name: '套餐', price: 1)],
+      ),
+    ];
+    final engine = DiceEngine(app, random: Random(15));
+    for (var i = 0; i < 20; i++) {
+      final pick = engine.roll(
+        const DiceRequest(modes: {DiceMode.delivery}, budget: 80),
+      );
+      expect(pick, isNotNull);
+      expect(pick!.total, inInclusiveRange(50, 90));
+      expect(pick.total, isNot(1));
+    }
+  });
+
   test('标签输入会拆分、去重并忽略空白', () {
     expect(
       splitTags(' 自助餐, 深夜营业，自助餐  聚餐、 '),

@@ -229,6 +229,12 @@ class ShopDetailPage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    if (shop.price.configured)
+                      _InfoRow(
+                        icon: Icons.attach_money_rounded,
+                        label: '参考价',
+                        value: fmtPriceInfo(shop.price),
+                      ),
                     if (shop.address.isNotEmpty)
                       _InfoRow(
                         icon: Icons.location_on_outlined,

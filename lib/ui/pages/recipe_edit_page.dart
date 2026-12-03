@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../widgets/steel_image.dart';
+import '../widgets/price_editor.dart';
 import '../widgets/steel_widgets.dart';
 
 class RecipeEditPage extends StatefulWidget {
@@ -29,6 +30,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
 
   String? _cover;
   double _rating = 0;
+  PriceInfo _price = const PriceInfo();
   bool _saving = false;
 
   @override
@@ -46,6 +48,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
     _tags = TextEditingController(text: recipe?.tags.join(' ') ?? '');
     _cover = recipe?.cover;
     _rating = recipe?.rating ?? 0;
+    _price = recipe?.price ?? const PriceInfo();
     _ingredients = [
       for (final item in recipe?.ingredients ?? const <Ingredient>[])
         _IngredientDraft.from(item),
@@ -119,6 +122,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
       minutes: int.tryParse(_minutes.text.trim()) ?? 0,
       servings: int.tryParse(_servings.text.trim()) ?? 0,
       rating: _rating,
+      price: _price,
       tags: _tags.text
           .split(RegExp(r'[,，、\s]+'))
           .where((item) => item.isNotEmpty)
@@ -213,6 +217,12 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                       controller: _tags,
                       hint: '空格或逗号分隔，例如：快手 川菜 下饭',
                       helper: '标签会出现在筛选栏里',
+                    ),
+                    const SizedBox(height: 16),
+                    PriceEditor(
+                      initial: _price,
+                      onChanged: (price) => _price = price,
+                      hint: '这道菜的参考价；0 表示没设，随机时不影响价格目标',
                     ),
                     const SizedBox(height: 16),
                     Row(

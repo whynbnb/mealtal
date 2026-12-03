@@ -169,6 +169,10 @@ class RecipeDetailPage extends StatelessWidget {
                           icon: Icons.egg_alt_outlined,
                           text: '${recipe.ingredients.length} 种材料',
                         ),
+                        _Meta(
+                          icon: Icons.attach_money_rounded,
+                          text: fmtPriceInfo(recipe.price),
+                        ),
                         for (final tag in recipe.tags) TagBadge(text: tag),
                       ],
                     ),

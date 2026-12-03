@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../widgets/steel_image.dart';
+import '../widgets/price_editor.dart';
 import '../widgets/steel_widgets.dart';
 
 class ShopEditPage extends StatefulWidget {
@@ -47,6 +48,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
       <String, TextEditingController>{};
 
   double _rating = 0;
+  PriceInfo _price = const PriceInfo();
   bool _favorite = false;
   bool _closed = false;
   bool _delivery = true;
@@ -71,6 +73,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
     _phone = TextEditingController(text: shop?.phone ?? '');
     _note = TextEditingController(text: shop?.note ?? '');
     _rating = shop?.rating ?? 0;
+    _price = shop?.price ?? const PriceInfo();
     _favorite = shop?.favorite ?? false;
     _closed = shop?.closed ?? false;
     _delivery = shop?.delivery ?? true;
@@ -210,6 +213,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
       phone: _phone.text.trim(),
       rating: _rating,
       note: _note.text.trim(),
+      price: _price,
       images: _images,
       dishes: [
         for (final draft in _dishes)
@@ -313,6 +317,12 @@ class _ShopEditPageState extends State<ShopEditPage> {
                       controller: _tags,
                       hint: '自助餐 深夜营业 适合聚餐',
                       helper: '空格或逗号分隔。随机决定和按标签筛选都会用到，比如选「自助餐」只摇这类店。',
+                    ),
+                    const SizedBox(height: 18),
+                    PriceEditor(
+                      initial: _price,
+                      onChanged: (price) => _price = price,
+                      hint: '这一顿的参考价；留 0 就按随机到的菜品小计计算',
                     ),
                     const SizedBox(height: 18),
                     Text('所属品牌', style: T.kicker),

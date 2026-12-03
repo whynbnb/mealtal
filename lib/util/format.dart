@@ -1,3 +1,5 @@
+import '../data/models.dart';
+
 const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
 String two(int n) => n.toString().padLeft(2, '0');
@@ -31,6 +33,15 @@ String fmtMoney(double v) {
 String fmtMoneyShort(double v) {
   if (v <= 0) return '0';
   return _trimZero(v);
+}
+
+String fmtPriceInfo(PriceInfo price) {
+  if (!price.configured) return '未设价格';
+  if (price.mode == PriceMode.fixed) return '¥${fmtMoneyShort(price.value)}';
+  final typical = price.typical > 0
+      ? ' · 典型 ¥${fmtMoneyShort(price.typical)}'
+      : '';
+  return '¥${fmtMoneyShort(price.min)}~¥${fmtMoneyShort(price.max)}$typical';
 }
 
 String fmtRelative(DateTime d) {

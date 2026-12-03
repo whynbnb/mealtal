@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealtal/data/models.dart';
 
@@ -98,6 +100,48 @@ void main() {
 
     final brand = Brand(name: '连锁品牌', tags: const ['连锁']);
     expect(Brand.fromJson(brand.toJson()).tags, ['连锁']);
+  });
+
+  test('静态与动态价格能往返，动态值偏向典型值', () {
+    final fixed = PriceInfo(value: 25);
+    final restoredFixed = PriceInfo.fromJson(fixed.toJson());
+    expect(restoredFixed.mode, PriceMode.fixed);
+    expect(restoredFixed.value, 25);
+
+    final ranged = PriceInfo(
+      mode: PriceMode.ranged,
+      min: 20,
+      max: 40,
+      typical: 30,
+    );
+    final restored = PriceInfo.fromJson(ranged.toJson());
+    expect(restored.mode, PriceMode.ranged);
+    expect(restored.effective, 30);
+
+    final random = Random(4);
+    var nearTypical = 0;
+    for (var i = 0; i < 200; i++) {
+      final value = restored.roll(random);
+      expect(value, inInclusiveRange(20, 40));
+      if ((value - 30).abs() <= 5) nearTypical++;
+    }
+    expect(nearTypical, greaterThan(100));
+  });
+
+  test('菜谱和店铺的价格字段能往返', () {
+    final recipe = Recipe(
+      title: '菜',
+      price: const PriceInfo(mode: PriceMode.ranged, min: 8, max: 18, typical: 12),
+    );
+    final shop = Shop(
+      name: '店',
+      price: const PriceInfo(value: 30),
+      delivery: true,
+      dineIn: true,
+    );
+    expect(Recipe.fromJson(recipe.toJson()).price.mode, PriceMode.ranged);
+    expect(Shop.fromJson(shop.toJson()).price.value, 30);
+    expect(shop.withState(closed: true).price.value, 30);
   });
 
   test('用餐标签能往返', () {

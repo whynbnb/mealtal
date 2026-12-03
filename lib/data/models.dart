@@ -1,6 +1,84 @@
-import 'dart:math';
+import 'dart:math' as math;
 
-final Random _rnd = Random();
+/// 价格可以是固定值，也可以是一个范围 + 典型值，随机时偏向典型值取值。
+enum PriceMode {
+  fixed('fixed', '静态'),
+  ranged('ranged', '动态');
+
+  const PriceMode(this.code, this.label);
+
+  final String code;
+  final String label;
+
+  static PriceMode parse(Object? value) {
+    final text = value?.toString() ?? '';
+    for (final mode in values) {
+      if (mode.code == text || mode.label == text) return mode;
+    }
+    return PriceMode.fixed;
+  }
+}
+
+class PriceInfo {
+  const PriceInfo({
+    this.mode = PriceMode.fixed,
+    this.value = 0,
+    this.min = 0,
+    this.max = 0,
+    this.typical = 0,
+  });
+
+  factory PriceInfo.fromJson(Object? raw) {
+    if (raw is! Map) return const PriceInfo();
+    final m = Map<String, dynamic>.from(raw);
+    return PriceInfo(
+      mode: PriceMode.parse(m['mode']),
+      value: _dbl(m['value']),
+      min: _dbl(m['min']),
+      max: _dbl(m['max']),
+      typical: _dbl(m['typical']),
+    );
+  }
+
+  final PriceMode mode;
+  final double value;
+  final double min;
+  final double max;
+  final double typical;
+
+  /// 默认（静态 0）表示没设价格，随机时退回用菜品小计。
+  bool get configured => mode == PriceMode.fixed ? value > 0 : max > 0;
+
+  double get effective {
+    if (mode == PriceMode.fixed) return value;
+    if (max <= 0) return 0;
+    return typical > 0 ? typical : (min + max) / 2;
+  }
+
+  /// 动态价格在 [min, max] 里取一个值，用三角分布偏向典型值。
+  double roll(math.Random random) {
+    if (mode == PriceMode.fixed) return value;
+    final low = min < 0 ? 0.0 : min;
+    final high = max <= low ? low : max;
+    if (high <= 0) return 0;
+    final center = typical <= 0
+        ? (low + high) / 2
+        : typical.clamp(low, high).toDouble();
+    final u = random.nextDouble();
+    if (u < 0.5) return low + (center - low) * math.sqrt(2 * u);
+    return high - (high - center) * math.sqrt(2 * (1 - u));
+  }
+
+  Map<String, dynamic> toJson() => {
+    'mode': mode.code,
+    'value': value,
+    'min': min,
+    'max': max,
+    'typical': typical,
+  };
+}
+
+final math.Random _rnd = math.Random();
 
 /// 本地短 ID，足够一个人用一辈子。
 String newId() {
@@ -157,12 +235,14 @@ class Recipe {
     this.minutes = 0,
     this.servings = 0,
     this.rating = 0,
+    PriceInfo? price,
     List<String>? tags,
     List<Ingredient>? ingredients,
     List<RecipeStep>? steps,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : id = id ?? newId(),
+       price = price ?? const PriceInfo(),
        tags = tags ?? <String>[],
        ingredients = ingredients ?? <Ingredient>[],
        steps = steps ?? <RecipeStep>[],
@@ -177,6 +257,7 @@ class Recipe {
     minutes: _int(m['minutes']),
     servings: _int(m['servings']),
     rating: _dbl(m['rating']),
+    price: PriceInfo.fromJson(m['price']),
     tags: _strList(m['tags']),
     ingredients: [
       for (final e in _mapList(m['ingredients'])) Ingredient.fromJson(e),
@@ -193,6 +274,9 @@ class Recipe {
   final int minutes;
   final int servings;
   final double rating;
+
+  /// 做这道菜的价格：可以是固定值，也可以是范围 + 典型值。
+  final PriceInfo price;
   final List<String> tags;
   final List<Ingredient> ingredients;
   final List<RecipeStep> steps;
@@ -207,6 +291,7 @@ class Recipe {
     'minutes': minutes,
     'servings': servings,
     'rating': rating,
+    'price': price.toJson(),
     'tags': tags,
     'ingredients': [for (final e in ingredients) e.toJson()],
     'steps': [for (final e in steps) e.toJson()],
@@ -261,6 +346,7 @@ class Shop {
     this.phone = '',
     this.rating = 0,
     this.note = '',
+    PriceInfo? price,
     List<String>? tags,
     List<String>? images,
     List<ShopDish>? dishes,
@@ -273,6 +359,7 @@ class Shop {
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : id = id ?? newId(),
+       price = price ?? const PriceInfo(),
        tags = tags ?? <String>[],
        images = images ?? <String>[],
        dishes = dishes ?? <ShopDish>[],
@@ -290,6 +377,7 @@ class Shop {
       phone: _str(m['phone']),
       rating: _dbl(m['rating']),
       note: _str(m['note']),
+      price: PriceInfo.fromJson(m['price']),
       tags: _strList(m['tags']),
       images: _strList(m['images']),
       dishes: [for (final e in _mapList(m['dishes'])) ShopDish.fromJson(e)],
@@ -312,6 +400,9 @@ class Shop {
   final String phone;
   final double rating;
   final String note;
+
+  /// 这一顿的价格；没设时随机用菜单小计。
+  final PriceInfo price;
 
   /// 自由标签，用来筛选和随机，例如「自助餐」「深夜营业」。
   final List<String> tags;
@@ -364,6 +455,7 @@ class Shop {
     phone: phone,
     rating: rating,
     note: note,
+    price: price,
     tags: tags,
     images: images,
     dishes: dishes,
@@ -385,6 +477,7 @@ class Shop {
     'phone': phone,
     'rating': rating,
     'note': note,
+    'price': price.toJson(),
     'tags': tags,
     'images': images,
     'dishes': [for (final e in dishes) e.toJson()],

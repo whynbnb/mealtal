@@ -60,6 +60,7 @@ class DicePick {
     this.total = 0,
     this.budget = 0,
     this.tagsHit = const <String>[],
+    this.priceInfo = const PriceInfo(),
   });
 
   final DiceMode mode;
@@ -68,6 +69,9 @@ class DicePick {
   final List<DiceDish> dishes;
   final double total;
   final double budget;
+
+  /// 价格来源：菜谱或店铺的价格设定；没设时 total 是菜品小计。
+  final PriceInfo priceInfo;
 
   /// 这次结果命中的标签，用来在界面上解释为什么是它。
   final List<String> tagsHit;
@@ -172,10 +176,6 @@ class DiceEngine {
         modes.add(mode);
       }
     }
-    // 设了价格目标就是出来吃的，做饭暂时不参与；只选了做饭时仍按做饭摇。
-    if (request.budget > 0 && modes.length > 1) {
-      modes.remove(DiceMode.cook);
-    }
     return modes;
   }
 
@@ -199,12 +199,33 @@ class DiceEngine {
   }
 
   DicePick? _rollRecipe(DiceRequest request) {
-    final recipes = _recipes(request.tags);
-    if (recipes.isEmpty) return null;
-    final recipe = recipes[_random.nextInt(recipes.length)];
+    var pool = _recipes(request.tags);
+    if (pool.isEmpty) return null;
+
+    if (request.budget > 0) {
+      // 设了价格目标时优先挑有价格、且贴近目标的菜谱。
+      final priced = pool.where((recipe) => recipe.price.configured).toList();
+      if (priced.isNotEmpty) {
+        priced.sort((a, b) {
+          final byGap = (a.price.effective - request.budget).abs().compareTo(
+            (b.price.effective - request.budget).abs(),
+          );
+          return byGap != 0 ? byGap : a.title.compareTo(b.title);
+        });
+        pool = priced.take(min(4, priced.length)).toList();
+      }
+    }
+
+    final recipe = pool[_random.nextInt(pool.length)];
+    final price = recipe.price.configured
+        ? recipe.price.roll(_random)
+        : 0.0;
     return DicePick(
       mode: DiceMode.cook,
       recipe: recipe,
+      total: price,
+      budget: request.budget,
+      priceInfo: recipe.price,
       tagsHit: _hits(request.tags, recipe.tags),
     );
   }
@@ -220,14 +241,24 @@ class DiceEngine {
         for (final item in app.favoriteDishesForShop(shop))
           item.name.toLowerCase(),
       };
+      // 店铺设了价格时，菜品只是点单参考，价格由店铺设定决定。
       final dishes = _compose(
         app.menuForShop(shop),
-        request.budget,
+        shop.price.configured ? 0 : request.budget,
         frequent,
         recentDishes,
       );
       if (dishes == null || dishes.isEmpty) continue;
-      combos.add(_Combo(shop, dishes));
+      combos.add(
+        _Combo(
+          shop,
+          dishes,
+          shop.price.configured
+              ? shop.price.roll(_random)
+              : dishes.fold(0.0, (sum, dish) => sum + dish.subtotal),
+          shop.price,
+        ),
+      );
     }
     if (combos.isEmpty) return null;
 
@@ -256,6 +287,7 @@ class DiceEngine {
       dishes: chosen.dishes,
       total: chosen.total,
       budget: request.budget,
+      priceInfo: chosen.priceInfo,
       tagsHit: _hits(request.tags, shopTags),
     );
   }
@@ -351,10 +383,10 @@ class DiceEngine {
 }
 
 class _Combo {
-  _Combo(this.shop, this.dishes);
+  _Combo(this.shop, this.dishes, this.total, this.priceInfo);
 
   final Shop shop;
   final List<DiceDish> dishes;
-
-  double get total => dishes.fold(0, (sum, dish) => sum + dish.subtotal);
+  final double total;
+  final PriceInfo priceInfo;
 }
