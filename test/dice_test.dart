@@ -1,0 +1,162 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mealtal/data/models.dart';
+import 'package:mealtal/data/repository.dart';
+import 'package:mealtal/state/app_state.dart';
+import 'package:mealtal/state/dice.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+Future<AppState> _state() async {
+  final db = await databaseFactory.openDatabase(
+    inMemoryDatabasePath,
+    options: OpenDatabaseOptions(version: 1, singleInstance: false),
+  );
+
+  final brand = Brand(
+    name: '某牌',
+    category: '快餐',
+    tags: const ['连锁'],
+    dishes: [BrandDish(name: '招牌套餐', price: 25)],
+  );
+  final buffet = Shop(
+    name: '海鲜自助',
+    category: '自助餐',
+    tags: const ['自助餐', '聚餐'],
+    delivery: true,
+    dineIn: true,
+    dishes: [ShopDish(name: '自助餐券', price: 128)],
+  );
+  final noodle = Shop(
+    name: '面馆',
+    category: '面馆',
+    delivery: true,
+    dineIn: true,
+    dishes: [
+      ShopDish(name: '牛肉面', price: 22),
+      ShopDish(name: '卤蛋', price: 3),
+      ShopDish(name: '小菜', price: 8),
+    ],
+  );
+  final brandShop = Shop(
+    name: '某牌门店',
+    brandId: brand.id,
+    tags: const ['自助餐'],
+    delivery: true,
+    dineIn: false,
+  );
+  final closed = Shop(
+    name: '关门的自助',
+    category: '自助餐',
+    tags: const ['自助餐'],
+    closed: true,
+    delivery: true,
+    dineIn: true,
+    dishes: [ShopDish(name: '旧菜', price: 9)],
+  );
+
+  final app = AppState(Repository(db));
+  app.brands = [brand];
+  app.shops = [buffet, noodle, brandShop, closed];
+  app.recipes = [
+    Recipe(title: '快手蛋炒饭', tags: const ['快手']),
+    Recipe(title: '周末炖牛肉', tags: const ['周末']),
+  ];
+  return app;
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  test('标签会从店铺、分类和品牌继承', () async {
+    final app = await _state();
+    final shop = app.shops.firstWhere((item) => item.name == '某牌门店');
+    expect(app.tagsOfShop(shop), containsAll(['自助餐', '快餐', '连锁']));
+  });
+
+  test('按标签随机外卖，且跳过歇业店', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(7));
+    final pick = engine.roll(
+      const DiceRequest(mode: DiceMode.delivery, tags: {'自助餐'}),
+    );
+
+    expect(pick, isNotNull);
+    expect(pick!.shop!.closed, isFalse);
+    expect(pick.shop!.name, isNot('关门的自助'));
+    expect(pick.mode, DiceMode.delivery);
+    expect(pick.tagsHit, contains('自助餐'));
+  });
+
+  test('价格目标内的组合不会超预算', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(11));
+    for (var i = 0; i < 20; i++) {
+      final pick = engine.roll(
+        const DiceRequest(mode: DiceMode.delivery, budget: 30),
+      );
+      expect(pick, isNotNull);
+      expect(pick!.total, lessThanOrEqualTo(30.001));
+      expect(pick.overBudget, isFalse);
+      expect(pick.dishes, isNotEmpty);
+    }
+  });
+
+  test('预算太低时回退到最便宜的一道，并标记超预算', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(5));
+    final pick = engine.roll(
+      const DiceRequest(mode: DiceMode.delivery, budget: 1),
+    );
+
+    expect(pick, isNotNull);
+    expect(pick!.total, 3);
+    expect(pick.overBudget, isTrue);
+  });
+
+  test('做饭只出菜谱，且按标签过滤', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(2));
+    final pick = engine.roll(
+      const DiceRequest(mode: DiceMode.cook, tags: {'快手'}),
+    );
+
+    expect(pick, isNotNull);
+    expect(pick!.mode, DiceMode.cook);
+    expect(pick.recipe!.title, '快手蛋炒饭');
+    expect(pick.dishes, isEmpty);
+  });
+
+  test('设了预算时随缘不会摇到做饭', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(9));
+    for (var i = 0; i < 30; i++) {
+      final pick = engine.roll(const DiceRequest(budget: 40));
+      expect(pick, isNotNull);
+      expect(pick!.mode, isNot(DiceMode.cook));
+    }
+  });
+
+  test('再来一次会给不同的结果', () async {
+    final app = await _state();
+    final engine = DiceEngine(app, random: Random(4));
+    final first = engine.roll(const DiceRequest(mode: DiceMode.cook));
+    final second = engine.roll(
+      const DiceRequest(mode: DiceMode.cook),
+      avoid: first!.fingerprint,
+    );
+
+    expect(second, isNotNull);
+    expect(second!.fingerprint, isNot(first.fingerprint));
+  });
+
+  test('标签输入会拆分、去重并忽略空白', () {
+    expect(
+      splitTags(' 自助餐, 深夜营业，自助餐  聚餐、 '),
+      ['自助餐', '深夜营业', '聚餐'],
+    );
+  });
+}

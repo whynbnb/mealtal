@@ -82,6 +82,24 @@ void main() {
     expect(reopened.priceOverrides['d1'], 9);
   });
 
+  test('标签能往返，withState 不会丢标签', () {
+    final shop = Shop(
+      name: '自助餐厅',
+      tags: const ['自助餐', '聚餐'],
+      delivery: true,
+      dineIn: true,
+    );
+    final restored = Shop.fromJson(shop.toJson());
+    expect(restored.tags, ['自助餐', '聚餐']);
+
+    final reopened = restored.withState(closed: true);
+    expect(reopened.closed, isTrue);
+    expect(reopened.tags, ['自助餐', '聚餐']);
+
+    final brand = Brand(name: '连锁品牌', tags: const ['连锁']);
+    expect(Brand.fromJson(brand.toJson()).tags, ['连锁']);
+  });
+
   test('品牌共享菜单 + 门店覆盖价', () {
     final brand = Brand(
       name: 'KFC',

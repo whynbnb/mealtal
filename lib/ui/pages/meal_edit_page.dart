@@ -13,12 +13,24 @@ import 'shop_edit_page.dart';
 
 /// 一顿 = 一家店 + 若干道菜的组合。
 class MealEditPage extends StatefulWidget {
-  const MealEditPage({super.key, this.meal, this.shop});
+  const MealEditPage({
+    super.key,
+    this.meal,
+    this.shop,
+    this.initialItems,
+    this.initialChannel,
+  });
 
   final Meal? meal;
 
-  /// 从店铺详情进来时预选的店。
+  /// 从店铺详情或随机结果进来时预选的店。
   final Shop? shop;
+
+  /// 随机决定的菜品，进来时先勾上。
+  final List<MealItem>? initialItems;
+
+  /// 随机决定的是外卖还是堂食。
+  final MealChannel? initialChannel;
 
   @override
   State<MealEditPage> createState() => _MealEditPageState();
@@ -55,7 +67,7 @@ class _MealEditPageState extends State<MealEditPage> {
     _rating = meal?.rating ?? 0;
     _favorite = meal?.favorite ?? false;
     _image = meal?.image;
-    _channel = meal?.channel ?? MealChannel.delivery;
+    _channel = meal?.channel ?? widget.initialChannel ?? MealChannel.delivery;
     _platform = meal?.platform ?? '';
 
     final shop = _shop;
@@ -64,8 +76,9 @@ class _MealEditPageState extends State<MealEditPage> {
       for (final entry in menu) {
         _qty[entry.dishId] = 0;
       }
-      if (meal != null) {
-        for (final item in meal.items) {
+      final preset = meal?.items ?? widget.initialItems;
+      if (preset != null) {
+        for (final item in preset) {
           MenuEntry? matched;
           for (final entry in menu) {
             if (entry.dishId == item.dishId) {

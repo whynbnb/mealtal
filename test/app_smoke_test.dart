@@ -293,6 +293,17 @@ void main() {
     await _tapTab(tester, 0);
     expect(tester.takeException(), isNull);
 
+    // 随机决定：进入随机页，自动摇一次，再摇一次
+    await tester.tap(find.text('摇一次').first);
+    await tester.pumpAndSettle();
+    expect(find.text('DICE / 随机决定'), findsOneWidget);
+    expect(find.text('#快手'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('摇一次').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _back(tester);
+
     // 空状态的新建用餐页（还没选店）
     await tester.tap(find.text('记一顿').first);
     await tester.pumpAndSettle();

@@ -21,6 +21,7 @@ class _ShopsPageState extends State<ShopsPage> {
   String _query = '';
   String _category = '全部';
   MealChannel? _channel;
+  String? _tag;
   bool _onlyFavorite = false;
   bool _includeClosed = false;
 
@@ -47,6 +48,12 @@ class _ShopsPageState extends State<ShopsPage> {
       if (!_includeClosed && shop.closed) return false;
       if (_onlyFavorite && !shop.favorite) return false;
       if (_channel != null && !shop.supports(_channel!)) return false;
+      if (_tag != null &&
+          !app
+              .tagsOfShop(shop)
+              .any((tag) => tag.toLowerCase() == _tag!.toLowerCase())) {
+        return false;
+      }
       if (activeCategory != '全部' && shop.category != activeCategory) {
         return false;
       }
@@ -54,6 +61,9 @@ class _ShopsPageState extends State<ShopsPage> {
       return shop.name.toLowerCase().contains(query) ||
           shop.address.toLowerCase().contains(query) ||
           shop.note.toLowerCase().contains(query) ||
+          app.tagsOfShop(shop).any(
+            (tag) => tag.toLowerCase().contains(query),
+          ) ||
           shop.dishes.any((dish) => dish.name.toLowerCase().contains(query));
     }).toList();
 
@@ -182,6 +192,24 @@ class _ShopsPageState extends State<ShopsPage> {
                               selected: activeCategory == category,
                               onTap: () =>
                                   setState(() => _category = category),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (app.allShopTags.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final tag in app.allShopTags)
+                            SteelChip(
+                              label: '#$tag',
+                              dense: true,
+                              selected: _tag == tag,
+                              onTap: () => setState(
+                                () => _tag = _tag == tag ? null : tag,
+                              ),
                             ),
                         ],
                       ),

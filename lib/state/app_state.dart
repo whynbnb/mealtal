@@ -101,20 +101,59 @@ class AppState extends ChangeNotifier {
   List<Meal> mealsForShop(String shopId) =>
       meals.where((item) => item.shopId == shopId).toList();
 
-  /// 菜谱里出现过的所有标签，按使用次数排序。
-  List<String> get allTags {
-    final counts = <String, int>{};
-    for (final recipe in recipes) {
-      for (final tag in recipe.tags) {
-        counts[tag] = (counts[tag] ?? 0) + 1;
+  /// 店铺继承的标签：店铺标签 + 分类 + 品牌标签与分类，去重后返回。
+  List<String> tagsOfShop(Shop shop) {
+    final brand = this.brand(shop.brandId);
+    final merged = <String>[];
+    final seen = <String>{};
+    void add(Iterable<String> values) {
+      for (final value in values) {
+        final tag = value.trim();
+        if (tag.isEmpty) continue;
+        if (seen.add(tag.toLowerCase())) merged.add(tag);
       }
     }
-    final tags = counts.keys.toList()
+
+    add(shop.tags);
+    add([shop.category]);
+    if (brand != null) {
+      add(brand.tags);
+      add([brand.category]);
+    }
+    return merged;
+  }
+
+  /// 菜谱标签，菜谱页用来筛选。
+  List<String> get allRecipeTags =>
+      _rank(recipes.expand((recipe) => recipe.tags));
+
+  /// 店铺标签（含分类与品牌继承），店铺页用来筛选。
+  List<String> get allShopTags =>
+      _rank(shops.expand(tagsOfShop));
+
+  /// 全应用出现过的标签：菜谱 + 店铺 + 品牌，按使用次数排序，随机器用这个。
+  List<String> get allTags => _rank([
+    for (final recipe in recipes) ...recipe.tags,
+    for (final shop in shops) ...tagsOfShop(shop),
+    for (final brand in brands) ...brand.tags,
+  ]);
+
+  List<String> _rank(Iterable<String> values) {
+    final counts = <String, int>{};
+    final names = <String, String>{};
+    for (final value in values) {
+      final tag = value.trim();
+      if (tag.isEmpty) continue;
+      final key = tag.toLowerCase();
+      counts[key] = (counts[key] ?? 0) + 1;
+      names.putIfAbsent(key, () => tag);
+    }
+    final keys = counts.keys.toList()
       ..sort((a, b) {
         final byCount = counts[b]!.compareTo(counts[a]!);
         return byCount != 0 ? byCount : a.compareTo(b);
       });
-    return tags;
+    return [for (final key in keys) names[key]!];
   }
 
   List<String> get allCategories {
@@ -196,6 +235,7 @@ class AppState extends ChangeNotifier {
         phone: shop.phone,
         rating: shop.rating,
         note: shop.note,
+        tags: shop.tags,
         images: shop.images,
         dishes: [
           for (final dish in target.dishes)
@@ -208,6 +248,7 @@ class AppState extends ChangeNotifier {
           ...shop.dishes,
         ],
         favorite: shop.favorite,
+        closed: shop.closed,
         delivery: shop.delivery,
         dineIn: shop.dineIn,
         createdAt: shop.createdAt,

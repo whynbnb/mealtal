@@ -67,7 +67,7 @@ class _RecipesPageState extends State<RecipesPage> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final tags = app.allTags;
+    final tags = app.allRecipeTags;
     final activeTag = tags.contains(_tag) ? _tag : '全部';
     final list = _filter(app.recipes, activeTag);
 

@@ -36,6 +36,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
 
   late final TextEditingController _name;
   late final TextEditingController _category;
+  late final TextEditingController _tags;
   late final TextEditingController _address;
   late final TextEditingController _phone;
   late final TextEditingController _note;
@@ -65,6 +66,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
     final shop = widget.shop;
     _name = TextEditingController(text: shop?.name ?? '');
     _category = TextEditingController(text: shop?.category ?? '');
+    _tags = TextEditingController(text: shop?.tags.join(' ') ?? '');
     _address = TextEditingController(text: shop?.address ?? '');
     _phone = TextEditingController(text: shop?.phone ?? '');
     _note = TextEditingController(text: shop?.note ?? '');
@@ -144,6 +146,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
   void dispose() {
     _name.dispose();
     _category.dispose();
+    _tags.dispose();
     _address.dispose();
     _phone.dispose();
     _note.dispose();
@@ -202,6 +205,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
       id: widget.shop?.id,
       name: name,
       category: _category.text.trim(),
+      tags: splitTags(_tags.text),
       address: _address.text.trim(),
       phone: _phone.text.trim(),
       rating: _rating,
@@ -302,6 +306,13 @@ class _ShopEditPageState extends State<ShopEditPage> {
                             onTap: () => setState(() => _category.text = item),
                           ),
                       ],
+                    ),
+                    const SizedBox(height: 18),
+                    SteelField(
+                      label: '标签',
+                      controller: _tags,
+                      hint: '自助餐 深夜营业 适合聚餐',
+                      helper: '空格或逗号分隔。随机决定和按标签筛选都会用到，比如选「自助餐」只摇这类店。',
                     ),
                     const SizedBox(height: 18),
                     Text('所属品牌', style: T.kicker),

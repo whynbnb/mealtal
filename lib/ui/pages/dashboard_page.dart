@@ -1,16 +1,13 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../widgets/cards.dart';
-import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 import 'meal_edit_page.dart';
+import 'random_page.dart';
 import 'recipe_detail_page.dart';
 import 'recipe_edit_page.dart';
 import 'shop_detail_page.dart';
@@ -418,16 +415,9 @@ class _RecentShops extends StatelessWidget {
 class _DicePanel extends StatelessWidget {
   const _DicePanel();
 
-  Future<void> _roll(BuildContext context) async {
-    final app = context.read<AppState>();
-    if (app.recipes.isEmpty) {
-      toast(context, '菜谱库还是空的，先记一道拿手菜');
-      return;
-    }
-    await showDialog<void>(
-      context: context,
-      barrierColor: Steel.a(Colors.black, 0.66),
-      builder: (_) => _RandomRecipeDialog(recipes: app.recipes),
+  void _roll(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const RandomPage()),
     );
   }
 
@@ -466,136 +456,21 @@ class _DicePanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text('从菜谱库里随机抽一道，摇到哪道做哪道。', style: T.tiny),
+                Text(
+                  '随缘 / 外卖 / 下馆子 / 做饭，可设价格目标，也能按标签摇。',
+                  style: T.tiny,
+                ),
               ],
             ),
           ),
           const SizedBox(width: 12),
           SteelButton(
-            label: '随机一道',
+            label: '摇一次',
             icon: Icons.casino_rounded,
             dense: true,
             onTap: () => _roll(context),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _RandomRecipeDialog extends StatefulWidget {
-  const _RandomRecipeDialog({required this.recipes});
-
-  final List<Recipe> recipes;
-
-  @override
-  State<_RandomRecipeDialog> createState() => _RandomRecipeDialogState();
-}
-
-class _RandomRecipeDialogState extends State<_RandomRecipeDialog> {
-  final Random _random = Random();
-  late Recipe _pick;
-
-  @override
-  void initState() {
-    super.initState();
-    _pick = widget.recipes[_random.nextInt(widget.recipes.length)];
-  }
-
-  void _reroll() {
-    if (widget.recipes.length <= 1) return;
-    var next = _pick;
-    while (next.id == _pick.id) {
-      next = widget.recipes[_random.nextInt(widget.recipes.length)];
-    }
-    setState(() => _pick = next);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Steel.panel,
-      insetPadding: const EdgeInsets.all(20),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Steel.lineHi),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(7),
-              ),
-              child: SizedBox(
-                height: 168,
-                child: SteelImage(
-                  name: _pick.cover,
-                  icon: Icons.local_dining_rounded,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('今晚就吃这个', style: T.kickerEmber),
-                  const SizedBox(height: 8),
-                  Text(_pick.title, style: T.h2),
-                  const SizedBox(height: 6),
-                  Text(
-                    _pick.summary.isEmpty
-                        ? '${_pick.ingredients.length} 种材料 · ${_pick.steps.length} 个步骤'
-                        : _pick.summary,
-                    style: T.small,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 18),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.end,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SteelButton(
-                        label: '再来一个',
-                        icon: Icons.casino_rounded,
-                        kind: SteelButtonKind.ghost,
-                        dense: true,
-                        onTap: _reroll,
-                      ),
-                      SteelButton(
-                        label: '关掉',
-                        kind: SteelButtonKind.ghost,
-                        dense: true,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                      SteelButton(
-                        label: '看菜谱',
-                        dense: true,
-                        onTap: () {
-                          final navigator = Navigator.of(context);
-                          final id = _pick.id;
-                          navigator.pop();
-                          navigator.push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => RecipeDetailPage(recipeId: id),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

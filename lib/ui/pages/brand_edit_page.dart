@@ -32,6 +32,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
 
   late final TextEditingController _name;
   late final TextEditingController _category;
+  late final TextEditingController _tags;
   late final TextEditingController _note;
   late final List<_BrandDishDraft> _dishes;
 
@@ -44,6 +45,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
     final brand = widget.brand;
     _name = TextEditingController(text: brand?.name ?? '');
     _category = TextEditingController(text: brand?.category ?? '');
+    _tags = TextEditingController(text: brand?.tags.join(' ') ?? '');
     _note = TextEditingController(text: brand?.note ?? '');
     _cover = brand?.cover;
     _dishes = [
@@ -57,6 +59,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
   void dispose() {
     _name.dispose();
     _category.dispose();
+    _tags.dispose();
     _note.dispose();
     for (final dish in _dishes) {
       dish.dispose();
@@ -90,6 +93,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
       id: widget.brand?.id,
       name: name,
       category: _category.text.trim(),
+      tags: splitTags(_tags.text),
       note: _note.text.trim(),
       cover: _cover,
       dishes: [
@@ -213,6 +217,13 @@ class _BrandEditPageState extends State<BrandEditPage> {
                             onTap: () => setState(() => _category.text = item),
                           ),
                       ],
+                    ),
+                    const SizedBox(height: 14),
+                    SteelField(
+                      label: '标签',
+                      controller: _tags,
+                      hint: '快餐 自助餐 24 小时',
+                      helper: '旗下门店会继承这些标签，随机决定时可以直接按它们筛。',
                     ),
                     const SizedBox(height: 14),
                     SteelField(

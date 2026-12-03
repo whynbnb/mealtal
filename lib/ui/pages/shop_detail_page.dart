@@ -218,6 +218,9 @@ class ShopDetailPage extends StatelessWidget {
                           ),
                         if (shop.category.isNotEmpty)
                           TagBadge(text: shop.category),
+                        for (final tag in app.tagsOfShop(shop))
+                          if (tag != shop.category && tag != brand?.category)
+                            TagBadge(text: '#$tag', color: Steel.ember),
                         Text(
                           '${menu.length} 道在售 · 吃过 ${meals.length} 顿',
                           style: T.tiny,

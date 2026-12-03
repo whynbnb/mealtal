@@ -128,6 +128,9 @@ class BrandDetailPage extends StatelessWidget {
                       children: [
                         if (brand.category.isNotEmpty)
                           TagBadge(text: brand.category),
+                        for (final tag in brand.tags)
+                          if (tag != brand.category)
+                            TagBadge(text: '#$tag', color: Steel.ember),
                         Text(
                           '${shops.length} 家店 · ${brand.dishes.length} 道共享菜',
                           style: T.tiny,

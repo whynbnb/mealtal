@@ -31,6 +31,18 @@ DateTime _date(Object? v) {
   return DateTime.tryParse(_str(v)) ?? DateTime.now();
 }
 
+/// 把「自助餐 深夜营业」这类输入拆成去重后的标签。逗号、顿号、空白都算分隔符。
+List<String> splitTags(String text) {
+  final seen = <String>{};
+  final tags = <String>[];
+  for (final part in text.split(RegExp(r'[\s,，、]+'))) {
+    final tag = part.trim();
+    if (tag.isEmpty) continue;
+    if (seen.add(tag.toLowerCase())) tags.add(tag);
+  }
+  return tags;
+}
+
 List<String> _strList(Object? v) {
   if (v is List) {
     return [
@@ -249,6 +261,7 @@ class Shop {
     this.phone = '',
     this.rating = 0,
     this.note = '',
+    List<String>? tags,
     List<String>? images,
     List<ShopDish>? dishes,
     this.favorite = false,
@@ -260,6 +273,7 @@ class Shop {
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : id = id ?? newId(),
+       tags = tags ?? <String>[],
        images = images ?? <String>[],
        dishes = dishes ?? <ShopDish>[],
        priceOverrides = priceOverrides ?? <String, double>{},
@@ -276,6 +290,7 @@ class Shop {
       phone: _str(m['phone']),
       rating: _dbl(m['rating']),
       note: _str(m['note']),
+      tags: _strList(m['tags']),
       images: _strList(m['images']),
       dishes: [for (final e in _mapList(m['dishes'])) ShopDish.fromJson(e)],
       favorite: m['favorite'] == true,
@@ -297,6 +312,9 @@ class Shop {
   final String phone;
   final double rating;
   final String note;
+
+  /// 自由标签，用来筛选和随机，例如「自助餐」「深夜营业」。
+  final List<String> tags;
   final List<String> images;
   final List<ShopDish> dishes;
   final bool favorite;
@@ -346,6 +364,7 @@ class Shop {
     phone: phone,
     rating: rating,
     note: note,
+    tags: tags,
     images: images,
     dishes: dishes,
     favorite: favorite ?? this.favorite,
@@ -366,6 +385,7 @@ class Shop {
     'phone': phone,
     'rating': rating,
     'note': note,
+    'tags': tags,
     'images': images,
     'dishes': [for (final e in dishes) e.toJson()],
     'favorite': favorite,
@@ -582,10 +602,12 @@ class Brand {
     this.category = '',
     this.note = '',
     this.cover,
+    List<String>? tags,
     List<BrandDish>? dishes,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : id = id ?? newId(),
+       tags = tags ?? <String>[],
        dishes = dishes ?? <BrandDish>[],
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now();
@@ -598,6 +620,7 @@ class Brand {
       category: _str(m['category']),
       note: _str(m['note']),
       cover: _optStr(m['cover']),
+      tags: _strList(m['tags']),
       dishes: [for (final e in _mapList(m['dishes'])) BrandDish.fromJson(e)],
       createdAt: created,
       updatedAt: m['updatedAt'] == null ? created : _date(m['updatedAt']),
@@ -610,6 +633,9 @@ class Brand {
   final String note;
   final String? cover;
 
+  /// 品牌标签，旗下门店会一起继承，例如「快餐」「自助餐」。
+  final List<String> tags;
+
   /// 所有门店共享的菜单与默认价格。
   final List<BrandDish> dishes;
   final DateTime createdAt;
@@ -621,6 +647,7 @@ class Brand {
     'category': category,
     'note': note,
     'cover': cover,
+    'tags': tags,
     'dishes': [for (final e in dishes) e.toJson()],
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
