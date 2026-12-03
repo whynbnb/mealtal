@@ -40,6 +40,8 @@ class _ShopEditPageState extends State<ShopEditPage> {
 
   double _rating = 0;
   bool _favorite = false;
+  bool _delivery = true;
+  bool _dineIn = true;
   bool _saving = false;
 
   @override
@@ -53,6 +55,8 @@ class _ShopEditPageState extends State<ShopEditPage> {
     _note = TextEditingController(text: shop?.note ?? '');
     _rating = shop?.rating ?? 0;
     _favorite = shop?.favorite ?? false;
+    _delivery = shop?.delivery ?? true;
+    _dineIn = shop?.dineIn ?? true;
     _images = [...?shop?.images];
     _dishes = [
       for (final dish in shop?.dishes ?? const <ShopDish>[])
@@ -106,6 +110,10 @@ class _ShopEditPageState extends State<ShopEditPage> {
       toast(context, '先写一下店名');
       return;
     }
+    if (!_delivery && !_dineIn) {
+      toast(context, '至少选一种经营方式：外卖或堂食');
+      return;
+    }
     setState(() => _saving = true);
     final shop = Shop(
       id: widget.shop?.id,
@@ -121,7 +129,10 @@ class _ShopEditPageState extends State<ShopEditPage> {
           if (draft.name.text.trim().isNotEmpty) draft.toModel(),
       ],
       favorite: _favorite,
+      delivery: _delivery,
+      dineIn: _dineIn,
       createdAt: widget.shop?.createdAt ?? DateTime.now(),
+      updatedAt: DateTime.now(),
     );
     await context.read<AppState>().saveShop(shop);
     if (!mounted) return;
@@ -133,8 +144,8 @@ class _ShopEditPageState extends State<ShopEditPage> {
     if (shop == null) return;
     final ok = await confirmAction(
       context,
-      title: '删除这家小店？',
-      message: '「${shop.name}」的记录会被移除，无法恢复。',
+      title: '删除这家店铺？',
+      message: '「${shop.name}」的菜单、照片和用餐记录都会被移除，无法恢复。',
       confirmLabel: '删除',
       danger: true,
     );
@@ -152,8 +163,8 @@ class _ShopEditPageState extends State<ShopEditPage> {
       body: Column(
         children: [
           SteelTopBar(
-            kicker: editing ? 'EDIT / 编辑小店' : 'NEW / 添加小店',
-            title: editing ? '编辑小店' : '添加小店',
+            kicker: editing ? 'EDIT / 编辑店铺' : 'NEW / 添加店铺',
+            title: editing ? '编辑店铺' : '添加店铺',
             onBack: () => Navigator.of(context).maybePop(),
             actions: [
               if (editing)
@@ -203,6 +214,30 @@ class _ShopEditPageState extends State<ShopEditPage> {
                             selected: _category.text.trim() == item,
                             onTap: () => setState(() => _category.text = item),
                           ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text('经营方式', style: T.kicker),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SteelChip(
+                          label: '支持外卖',
+                          icon: Icons.delivery_dining_rounded,
+                          dense: true,
+                          selected: _delivery,
+                          onTap: () =>
+                              setState(() => _delivery = !_delivery),
+                        ),
+                        SteelChip(
+                          label: '支持堂食',
+                          icon: Icons.table_restaurant_rounded,
+                          dense: true,
+                          selected: _dineIn,
+                          onTap: () => setState(() => _dineIn = !_dineIn),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),

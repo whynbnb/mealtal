@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../widgets/cards.dart';
@@ -19,6 +20,7 @@ class _ShopsPageState extends State<ShopsPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
   String _category = '全部';
+  MealChannel? _channel;
   bool _onlyFavorite = false;
 
   @override
@@ -42,6 +44,7 @@ class _ShopsPageState extends State<ShopsPage> {
 
     final list = app.shops.where((shop) {
       if (_onlyFavorite && !shop.favorite) return false;
+      if (_channel != null && !shop.supports(_channel!)) return false;
       if (activeCategory != '全部' && shop.category != activeCategory) {
         return false;
       }
@@ -49,9 +52,7 @@ class _ShopsPageState extends State<ShopsPage> {
       return shop.name.toLowerCase().contains(query) ||
           shop.address.toLowerCase().contains(query) ||
           shop.note.toLowerCase().contains(query) ||
-          shop.dishes.any(
-            (dish) => dish.name.toLowerCase().contains(query),
-          );
+          shop.dishes.any((dish) => dish.name.toLowerCase().contains(query));
     }).toList();
 
     return Center(
@@ -63,14 +64,14 @@ class _ShopsPageState extends State<ShopsPage> {
               padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
               sliver: SliverToBoxAdapter(
                 child: PageHeader(
-                  kicker: 'PLACES / 小店',
+                  kicker: 'PLACES / 店铺',
                   title: '常去的小店',
                   subtitle:
-                      '共 ${app.shopCount} 家 · 收藏 ${app.shops.where((s) => s.favorite).length} 家 · '
-                      '地址、招牌菜和照片都存本地',
+                      '共 ${app.shopCount} 家 · 外卖 ${app.deliveryShopCount} 家 · '
+                      '堂食 ${app.dineInShopCount} 家 · 菜单与用餐记录共用同一份店铺数据',
                   actions: [
                     SteelButton(
-                      label: '添加小店',
+                      label: '添加店铺',
                       icon: Icons.add_rounded,
                       onTap: _openEditor,
                     ),
@@ -93,7 +94,7 @@ class _ShopsPageState extends State<ShopsPage> {
                           width: 258,
                           child: SteelField(
                             controller: _search,
-                            hint: '搜索店名 / 地址 / 招牌菜',
+                            hint: '搜索店名 / 地址 / 菜品',
                             dense: true,
                             onChanged: (value) =>
                                 setState(() => _query = value),
@@ -102,6 +103,34 @@ class _ShopsPageState extends State<ShopsPage> {
                               size: 16,
                               color: Steel.faint,
                             ),
+                          ),
+                        ),
+                        SteelChip(
+                          label: '全部',
+                          dense: true,
+                          selected: _channel == null,
+                          onTap: () => setState(() => _channel = null),
+                        ),
+                        SteelChip(
+                          label: '外卖',
+                          icon: Icons.delivery_dining_rounded,
+                          dense: true,
+                          selected: _channel == MealChannel.delivery,
+                          onTap: () => setState(
+                            () => _channel = _channel == MealChannel.delivery
+                                ? null
+                                : MealChannel.delivery,
+                          ),
+                        ),
+                        SteelChip(
+                          label: '堂食',
+                          icon: Icons.table_restaurant_rounded,
+                          dense: true,
+                          selected: _channel == MealChannel.dineIn,
+                          onTap: () => setState(
+                            () => _channel = _channel == MealChannel.dineIn
+                                ? null
+                                : MealChannel.dineIn,
                           ),
                         ),
                         SteelChip(
@@ -122,11 +151,10 @@ class _ShopsPageState extends State<ShopsPage> {
                         runSpacing: 8,
                         children: [
                           SteelChip(
-                            label: '全部',
+                            label: '全部分类',
                             dense: true,
                             selected: activeCategory == '全部',
-                            onTap: () =>
-                                setState(() => _category = '全部'),
+                            onTap: () => setState(() => _category = '全部'),
                           ),
                           for (final category in categories)
                             SteelChip(
@@ -150,8 +178,8 @@ class _ShopsPageState extends State<ShopsPage> {
                       child: app.shops.isEmpty
                           ? EmptyState(
                               icon: Icons.storefront_rounded,
-                              title: '还没有小店',
-                              hint: '把常去的小馆子记下来：地址、电话、招牌菜，最好再来两张照片。',
+                              title: '还没有店铺',
+                              hint: '把常去的小馆子记下来：地址、电话、菜单，还能标好是外卖、堂食还是都做。',
                               action: SteelButton(
                                 label: '添加第一家',
                                 icon: Icons.add_rounded,
@@ -160,15 +188,15 @@ class _ShopsPageState extends State<ShopsPage> {
                             )
                           : const EmptyState(
                               icon: Icons.search_off_rounded,
-                              title: '没有匹配的小店',
-                              hint: '换个关键词，或者关掉筛选条件。',
+                              title: '没有匹配的店铺',
+                              hint: '换个关键词，或者把筛选条件清掉。',
                             ),
                     )
                   : SliverGrid(
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 330,
-                            mainAxisExtent: 210,
+                            mainAxisExtent: 216,
                             crossAxisSpacing: 14,
                             mainAxisSpacing: 14,
                           ),

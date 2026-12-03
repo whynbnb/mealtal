@@ -5,8 +5,10 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../widgets/cards.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
+import 'meal_edit_page.dart';
 import 'shop_edit_page.dart';
 
 class ShopDetailPage extends StatelessWidget {
@@ -26,7 +28,7 @@ class ShopDetailPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('这家小店已经不在了', style: T.h2),
+              Text('这家店铺已经不在了', style: T.h2),
               const SizedBox(height: 16),
               SteelButton(
                 label: '返回',
@@ -38,15 +40,28 @@ class ShopDetailPage extends StatelessWidget {
       );
     }
 
+    final meals = app.mealsForShop(shop.id);
+    final spend = meals.fold<double>(0, (sum, item) => sum + item.total);
+
     return Scaffold(
       backgroundColor: Steel.bg,
       body: Column(
         children: [
           SteelTopBar(
-            kicker: 'PLACE / 小店',
+            kicker: 'PLACE / 店铺',
             title: shop.name,
             onBack: () => Navigator.of(context).maybePop(),
             actions: [
+              SteelButton(
+                label: '记一顿',
+                icon: Icons.receipt_long_rounded,
+                dense: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MealEditPage(shop: shop),
+                  ),
+                ),
+              ),
               SteelButton(
                 label: '编辑',
                 icon: Icons.edit_rounded,
@@ -66,8 +81,10 @@ class ShopDetailPage extends StatelessWidget {
                 onTap: () async {
                   final ok = await confirmAction(
                     context,
-                    title: '删除这家小店？',
-                    message: '「${shop.name}」的地址、招牌菜和照片都会被移除，无法恢复。',
+                    title: '删除这家店铺？',
+                    message: meals.isEmpty
+                        ? '「${shop.name}」的菜单和照片都会被移除，无法恢复。'
+                        : '「${shop.name}」的菜单、照片，以及关联的 ${meals.length} 条用餐记录都会被移除，无法恢复。',
                     confirmLabel: '删除',
                     danger: true,
                   );
@@ -121,14 +138,27 @@ class ShopDetailPage extends StatelessWidget {
                         ],
                       ],
                     ),
-                    if (shop.category.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [TagBadge(text: shop.category)],
-                      ),
-                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (final channel in shop.channels)
+                          TagBadge(
+                            text: channel.label,
+                            color: channel == MealChannel.delivery
+                                ? Steel.steel
+                                : Steel.gold,
+                          ),
+                        if (shop.category.isNotEmpty)
+                          TagBadge(text: shop.category),
+                        Text(
+                          '${shop.dishes.length} 道菜 · 吃过 ${meals.length} 顿',
+                          style: T.tiny,
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     if (shop.address.isNotEmpty)
                       _InfoRow(
@@ -144,7 +174,7 @@ class ShopDetailPage extends StatelessWidget {
                       ),
                     _InfoRow(
                       icon: Icons.event_outlined,
-                      label: '收藏于',
+                      label: '收录于',
                       value: fmtDate(shop.createdAt),
                     ),
                     if (shop.note.isNotEmpty) ...[
@@ -155,10 +185,33 @@ class ShopDetailPage extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 30),
-                    SectionLabel(text: '招牌菜 · DISHES'),
+                    SectionLabel(
+                      text: '菜单 · MENU',
+                      trailing: Text(
+                        shop.channelLabel,
+                        style: T.tiny,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     if (shop.dishes.isEmpty)
-                      Text('还没有记录招牌菜。', style: T.small)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('还没有录入菜品。', style: T.small),
+                          ),
+                          SteelButton(
+                            label: '去添加菜品',
+                            icon: Icons.add_rounded,
+                            kind: SteelButtonKind.ghost,
+                            dense: true,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ShopEditPage(shop: shop),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
                     else
                       Wrap(
                         spacing: 10,
@@ -171,6 +224,32 @@ class ShopDetailPage extends StatelessWidget {
                             ),
                         ],
                       ),
+                    const SizedBox(height: 30),
+                    SectionLabel(
+                      text: '在这吃过 · MEALS',
+                      trailing: meals.isEmpty
+                          ? null
+                          : Text(
+                              '${meals.length} 顿 · ${fmtMoney(spend)}',
+                              style: T.tiny,
+                            ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (meals.isEmpty)
+                      Text('还没有在这家吃过，点右上角「记一顿」。', style: T.small)
+                    else
+                      for (var i = 0; i < meals.length && i < 8; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: MealTile(
+                            meal: meals[i],
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => MealEditPage(meal: meals[i]),
+                              ),
+                            ),
+                          ),
+                        ),
                     if (shop.images.length > 1) ...[
                       const SizedBox(height: 30),
                       SectionLabel(text: '照片 · PHOTOS'),

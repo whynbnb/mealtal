@@ -19,12 +19,12 @@ Future<Database> _memoryDb() {
           'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
         );
         await db.execute(
-          'CREATE TABLE takeouts (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
-          'ordered_at INTEGER NOT NULL)',
+          'CREATE TABLE shops (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+          'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
         );
         await db.execute(
-          'CREATE TABLE shops (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
-          'created_at INTEGER NOT NULL)',
+          'CREATE TABLE meals (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+          "eaten_at INTEGER NOT NULL, shop_id TEXT NOT NULL DEFAULT '')",
         );
       },
     ),
@@ -66,45 +66,59 @@ Future<AppState> _seed() async {
     ),
   );
 
+  final noodle = Shop(
+    name: '巷口那家牛肉面',
+    category: '面馆',
+    address: '某某路 123 号，地铁口出来右转第二个巷子',
+    phone: '13800000000',
+    rating: 4.5,
+    note: '下午两点后不用排队，加辣要提前说。',
+    delivery: true,
+    dineIn: true,
+    dishes: [
+      ShopDish(name: '招牌牛肉面', price: 22, note: '汤浓，面偏硬'),
+      ShopDish(name: '卤蛋', price: 3),
+    ],
+  );
+  await repo.saveShop(noodle);
+
+  final bbq = Shop(
+    name: '深夜烧烤摊',
+    category: '烧烤',
+    rating: 4,
+    favorite: true,
+    delivery: false,
+    dineIn: true,
+    dishes: [ShopDish(name: '烤鸡翅', price: 8)],
+  );
+  await repo.saveShop(bbq);
+
   final now = DateTime.now();
   for (var i = 0; i < 6; i++) {
-    await repo.saveTakeout(
-      Takeout(
-        shopName: i.isEven ? '兰州拉面（某某路店）' : '一家名字很长很长很长的烧腊店',
-        platform: i.isEven ? '美团' : '饿了么',
-        dishes: '牛肉面 + 卤蛋 + 冰峰汽水 + 一份凉拌黄瓜',
-        price: 28.5 + i * 7,
-        rating: (i % 5).toDouble() + 0.5,
-        orderedAt: now.subtract(Duration(days: i * 9)),
-        note: '汤头不错，面有点软。',
+    final shop = i.isEven ? noodle : bbq;
+    final dish = shop.dishes.first;
+    await repo.saveMeal(
+      Meal(
+        shopId: shop.id,
+        shopName: shop.name,
+        items: [
+          MealItem(
+            dishId: dish.id,
+            name: dish.name,
+            price: dish.price,
+            qty: 1 + i % 2,
+          ),
+        ],
+        total: 30 + i * 5,
+        rating: 4,
+        channel: i.isEven ? MealChannel.delivery : MealChannel.dineIn,
+        platform: i.isEven ? '美团' : '',
+        eatenAt: now.subtract(Duration(days: i * 9)),
+        note: '还不错。',
         favorite: i == 0,
       ),
     );
   }
-
-  await repo.saveShop(
-    Shop(
-      name: '巷口那家牛肉面',
-      category: '面馆',
-      address: '某某路 123 号，地铁口出来右转第二个巷子',
-      phone: '13800000000',
-      rating: 4.5,
-      note: '下午两点后不用排队，加辣要提前说。',
-      dishes: [
-        ShopDish(name: '招牌牛肉面', price: 22, note: '汤浓，面偏硬'),
-        ShopDish(name: '卤蛋', price: 3),
-      ],
-    ),
-  );
-  await repo.saveShop(
-    Shop(
-      name: '深夜烧烤摊',
-      category: '烧烤',
-      rating: 4,
-      favorite: true,
-      dishes: [ShopDish(name: '烤鸡翅', price: 8)],
-    ),
-  );
 
   final state = AppState(repo);
   await state.load();
@@ -154,11 +168,33 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
     await tester.pumpAndSettle();
 
-    await _tapNav(tester, Icons.delivery_dining_rounded);
+    await _tapNav(tester, Icons.storefront_rounded);
+    expect(find.byType(ShopCard), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.storefront_rounded);
+    await tester.tap(find.byType(ShopCard).first);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+
+    // 店铺详情 → 记一顿（带预选店铺的用餐编辑器）
+    await tester.tap(find.text('记一顿').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+
+    await _tapNav(tester, Icons.restaurant_menu_rounded);
+    expect(find.byType(MealTile), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // 用餐记录 → 编辑这顿饭
+    await tester.tap(find.byType(MealTile).first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
 
     await _tapNav(tester, Icons.tune_rounded);
     expect(tester.takeException(), isNull);
@@ -166,16 +202,34 @@ void main() {
     await _tapNav(tester, Icons.grid_view_rounded);
     expect(tester.takeException(), isNull);
 
+    // 空状态的新建用餐页（还没选店）
+    await tester.tap(find.text('记一顿').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+
     await _pumpApp(tester, state, const Size(420, 900));
     expect(tester.takeException(), isNull);
 
     await _tapNav(tester, Icons.menu_book_rounded);
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.delivery_dining_rounded);
+    await _tapNav(tester, Icons.storefront_rounded);
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.storefront_rounded);
+    // 窄屏下带菜单的用餐编辑器
+    await tester.tap(find.byType(ShopCard).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('记一顿').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+
+    await _tapNav(tester, Icons.restaurant_menu_rounded);
     expect(tester.takeException(), isNull);
 
     await _tapNav(tester, Icons.tune_rounded);

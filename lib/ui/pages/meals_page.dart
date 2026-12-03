@@ -7,18 +7,19 @@ import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_widgets.dart';
-import 'takeout_edit_page.dart';
+import 'meal_edit_page.dart';
 
-class TakeoutsPage extends StatefulWidget {
-  const TakeoutsPage({super.key});
+class MealsPage extends StatefulWidget {
+  const MealsPage({super.key});
 
   @override
-  State<TakeoutsPage> createState() => _TakeoutsPageState();
+  State<MealsPage> createState() => _MealsPageState();
 }
 
-class _TakeoutsPageState extends State<TakeoutsPage> {
+class _MealsPageState extends State<MealsPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
+  MealChannel? _channel;
   bool _onlyFavorite = false;
 
   @override
@@ -27,11 +28,9 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
     super.dispose();
   }
 
-  void _openEditor([Takeout? takeout]) {
+  void _openEditor([Meal? meal]) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TakeoutEditPage(takeout: takeout),
-      ),
+      MaterialPageRoute<void>(builder: (_) => MealEditPage(meal: meal)),
     );
   }
 
@@ -39,18 +38,20 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final query = _query.trim().toLowerCase();
-    final list = app.takeouts.where((item) {
+
+    final list = app.meals.where((item) {
       if (_onlyFavorite && !item.favorite) return false;
+      if (_channel != null && item.channel != _channel) return false;
       if (query.isEmpty) return true;
       return item.shopName.toLowerCase().contains(query) ||
-          item.dishes.toLowerCase().contains(query) ||
+          item.summary.toLowerCase().contains(query) ||
           item.platform.toLowerCase().contains(query) ||
           item.note.toLowerCase().contains(query);
     }).toList();
 
-    final groups = <String, List<Takeout>>{};
+    final groups = <String, List<Meal>>{};
     for (final item in list) {
-      groups.putIfAbsent(fmtMonth(item.orderedAt), () => <Takeout>[]).add(item);
+      groups.putIfAbsent(fmtMonth(item.eatenAt), () => <Meal>[]).add(item);
     }
 
     final slivers = <Widget>[
@@ -58,11 +59,11 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
         padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
         sliver: SliverToBoxAdapter(
           child: PageHeader(
-            kicker: 'TAKEOUT / 外卖',
-            title: '外卖账单',
+            kicker: 'MEALS / 用餐',
+            title: '用餐记录',
             subtitle:
-                '共 ${app.takeoutCount} 单 · 累计 ${fmtMoney(app.takeoutSpend)} · '
-                '本月 ${fmtMoney(app.takeoutSpendThisMonth)}',
+                '共 ${app.mealCount} 顿 · 累计 ${fmtMoney(app.mealSpend)} · '
+                '本月 ${fmtMoney(app.mealSpendThisMonth)}',
             actions: [
               SteelButton(
                 label: '记一顿',
@@ -96,14 +97,43 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
                 ),
               ),
               SteelChip(
+                label: '全部',
+                dense: true,
+                selected: _channel == null,
+                onTap: () => setState(() => _channel = null),
+              ),
+              SteelChip(
+                label: '外卖',
+                icon: Icons.delivery_dining_rounded,
+                dense: true,
+                selected: _channel == MealChannel.delivery,
+                onTap: () => setState(
+                  () => _channel = _channel == MealChannel.delivery
+                      ? null
+                      : MealChannel.delivery,
+                ),
+              ),
+              SteelChip(
+                label: '堂食',
+                icon: Icons.table_restaurant_rounded,
+                dense: true,
+                selected: _channel == MealChannel.dineIn,
+                onTap: () => setState(
+                  () => _channel = _channel == MealChannel.dineIn
+                      ? null
+                      : MealChannel.dineIn,
+                ),
+              ),
+              SteelChip(
                 label: '只看收藏',
                 icon: Icons.favorite_rounded,
                 dense: true,
                 selected: _onlyFavorite,
-                onTap: () => setState(() => _onlyFavorite = !_onlyFavorite),
+                onTap: () =>
+                    setState(() => _onlyFavorite = !_onlyFavorite),
               ),
               SteelChip(
-                label: '平均评分 ${app.averageTakeoutRating == 0 ? '—' : app.averageTakeoutRating.toStringAsFixed(1)}',
+                label: '平均评分 ${app.averageMealRating == 0 ? '—' : app.averageMealRating.toStringAsFixed(1)}',
                 dense: true,
               ),
             ],
@@ -115,11 +145,11 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
     if (list.isEmpty) {
       slivers.add(
         SliverToBoxAdapter(
-          child: app.takeouts.isEmpty
+          child: app.meals.isEmpty
               ? EmptyState(
-                  icon: Icons.delivery_dining_rounded,
-                  title: '还没有外卖记录',
-                  hint: '记下店名、菜品、价格和评分，月底自动汇总花销，也能看出哪家最值得回头。',
+                  icon: Icons.restaurant_menu_rounded,
+                  title: '还没有用餐记录',
+                  hint: '选一家店，挑几道菜凑成一顿，金额会自动算好。外卖和堂食都能记在同一本账里。',
                   action: SteelButton(
                     label: '记第一顿',
                     icon: Icons.add_rounded,
@@ -129,7 +159,7 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
               : const EmptyState(
                   icon: Icons.search_off_rounded,
                   title: '没有匹配的记录',
-                  hint: '换个关键词，或者关掉「只看收藏」。',
+                  hint: '换个关键词，或者把筛选条件清掉。',
                 ),
         ),
       );
@@ -137,7 +167,7 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
       for (final entry in groups.entries) {
         final total = entry.value.fold<double>(
           0,
-          (sum, item) => sum + item.price,
+          (sum, item) => sum + item.total,
         );
         slivers.add(
           SliverPadding(
@@ -146,7 +176,7 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
               child: SectionLabel(
                 text: entry.key,
                 trailing: Text(
-                  '${entry.value.length} 单 · ${fmtMoney(total)}',
+                  '${entry.value.length} 顿 · ${fmtMoney(total)}',
                   style: T.tiny,
                 ),
               ),
@@ -161,8 +191,8 @@ class _TakeoutsPageState extends State<TakeoutsPage> {
                 final item = entry.value[index];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: TakeoutTile(
-                    takeout: item,
+                  child: MealTile(
+                    meal: item,
                     onTap: () => _openEditor(item),
                   ),
                 );

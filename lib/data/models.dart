@@ -195,77 +195,7 @@ class Recipe {
 }
 
 // ---------------------------------------------------------------------------
-// 外卖
-// ---------------------------------------------------------------------------
-
-class Takeout {
-  Takeout({
-    String? id,
-    this.shopName = '',
-    this.platform = '',
-    this.dishes = '',
-    this.price = 0,
-    this.rating = 0,
-    DateTime? orderedAt,
-    this.note = '',
-    this.image,
-    this.favorite = false,
-  }) : id = id ?? newId(),
-       orderedAt = orderedAt ?? DateTime.now();
-
-  factory Takeout.fromJson(Map<String, dynamic> m) => Takeout(
-    id: _optStr(m['id']),
-    shopName: _str(m['shopName']),
-    platform: _str(m['platform']),
-    dishes: _str(m['dishes']),
-    price: _dbl(m['price']),
-    rating: _dbl(m['rating']),
-    orderedAt: _date(m['orderedAt']),
-    note: _str(m['note']),
-    image: _optStr(m['image']),
-    favorite: m['favorite'] == true,
-  );
-
-  final String id;
-  final String shopName;
-  final String platform;
-  final String dishes;
-  final double price;
-  final double rating;
-  final DateTime orderedAt;
-  final String note;
-  final String? image;
-  final bool favorite;
-
-  Takeout withFavorite(bool value) => Takeout(
-    id: id,
-    shopName: shopName,
-    platform: platform,
-    dishes: dishes,
-    price: price,
-    rating: rating,
-    orderedAt: orderedAt,
-    note: note,
-    image: image,
-    favorite: value,
-  );
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'shopName': shopName,
-    'platform': platform,
-    'dishes': dishes,
-    'price': price,
-    'rating': rating,
-    'orderedAt': orderedAt.toIso8601String(),
-    'note': note,
-    'image': image,
-    'favorite': favorite,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// 小店 · 招牌菜
+// 店铺 · 菜单
 // ---------------------------------------------------------------------------
 
 class ShopDish {
@@ -300,10 +230,7 @@ class ShopDish {
   };
 }
 
-// ---------------------------------------------------------------------------
-// 小店
-// ---------------------------------------------------------------------------
-
+/// 一家店可以只做外卖、只做堂食，或者两边都做。
 class Shop {
   Shop({
     String? id,
@@ -316,25 +243,36 @@ class Shop {
     List<String>? images,
     List<ShopDish>? dishes,
     this.favorite = false,
+    this.delivery = true,
+    this.dineIn = true,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) : id = id ?? newId(),
        images = images ?? <String>[],
        dishes = dishes ?? <ShopDish>[],
-       createdAt = createdAt ?? DateTime.now();
+       createdAt = createdAt ?? DateTime.now(),
+       updatedAt = updatedAt ?? createdAt ?? DateTime.now();
 
-  factory Shop.fromJson(Map<String, dynamic> m) => Shop(
-    id: _optStr(m['id']),
-    name: _str(m['name']),
-    category: _str(m['category']),
-    address: _str(m['address']),
-    phone: _str(m['phone']),
-    rating: _dbl(m['rating']),
-    note: _str(m['note']),
-    images: _strList(m['images']),
-    dishes: [for (final e in _mapList(m['dishes'])) ShopDish.fromJson(e)],
-    favorite: m['favorite'] == true,
-    createdAt: _date(m['createdAt']),
-  );
+  factory Shop.fromJson(Map<String, dynamic> m) {
+    final created = _date(m['createdAt']);
+    return Shop(
+      id: _optStr(m['id']),
+      name: _str(m['name']),
+      category: _str(m['category']),
+      address: _str(m['address']),
+      phone: _str(m['phone']),
+      rating: _dbl(m['rating']),
+      note: _str(m['note']),
+      images: _strList(m['images']),
+      dishes: [for (final e in _mapList(m['dishes'])) ShopDish.fromJson(e)],
+      favorite: m['favorite'] == true,
+      // 旧数据没有这两个字段，默认两边都做。
+      delivery: m['delivery'] != false,
+      dineIn: m['dineIn'] != false,
+      createdAt: created,
+      updatedAt: m['updatedAt'] == null ? created : _date(m['updatedAt']),
+    );
+  }
 
   final String id;
   final String name;
@@ -346,9 +284,27 @@ class Shop {
   final List<String> images;
   final List<ShopDish> dishes;
   final bool favorite;
+  final bool delivery;
+  final bool dineIn;
   final DateTime createdAt;
+  final DateTime updatedAt;
 
   String? get cover => images.isEmpty ? null : images.first;
+
+  List<MealChannel> get channels => [
+    if (delivery) MealChannel.delivery,
+    if (dineIn) MealChannel.dineIn,
+  ];
+
+  String get channelLabel {
+    if (delivery && dineIn) return '外卖 · 堂食';
+    if (delivery) return '仅外卖';
+    if (dineIn) return '仅堂食';
+    return '未设置';
+  }
+
+  bool supports(MealChannel channel) =>
+      channel == MealChannel.delivery ? delivery : dineIn;
 
   Shop withFavorite(bool value) => Shop(
     id: id,
@@ -361,7 +317,10 @@ class Shop {
     images: images,
     dishes: dishes,
     favorite: value,
+    delivery: delivery,
+    dineIn: dineIn,
     createdAt: createdAt,
+    updatedAt: updatedAt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -375,6 +334,169 @@ class Shop {
     'images': images,
     'dishes': [for (final e in dishes) e.toJson()],
     'favorite': favorite,
+    'delivery': delivery,
+    'dineIn': dineIn,
     'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 用餐：店铺 + 若干道菜的组合
+// ---------------------------------------------------------------------------
+
+enum MealChannel {
+  delivery('delivery', '外卖'),
+  dineIn('dineIn', '堂食');
+
+  const MealChannel(this.code, this.label);
+
+  final String code;
+  final String label;
+
+  static MealChannel parse(Object? value) {
+    final text = value?.toString() ?? '';
+    for (final item in values) {
+      if (item.code == text || item.label == text) return item;
+    }
+    return MealChannel.delivery;
+  }
+}
+
+class MealItem {
+  MealItem({
+    String? id,
+    this.dishId = '',
+    this.name = '',
+    this.price = 0,
+    this.qty = 1,
+  }) : id = id ?? newId();
+
+  factory MealItem.fromJson(Map<String, dynamic> m) => MealItem(
+    id: _optStr(m['id']),
+    dishId: _str(m['dishId']),
+    name: _str(m['name']),
+    price: _dbl(m['price']),
+    qty: _int(m['qty']) <= 0 ? 1 : _int(m['qty']),
+  );
+
+  final String id;
+
+  /// 对应店铺菜单里的菜品；菜单外的菜为空。
+  final String dishId;
+  final String name;
+  final double price;
+  final int qty;
+
+  double get subtotal => price * qty;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'dishId': dishId,
+    'name': name,
+    'price': price,
+    'qty': qty,
+  };
+}
+
+class Meal {
+  Meal({
+    String? id,
+    this.shopId = '',
+    this.shopName = '',
+    this.title = '',
+    List<MealItem>? items,
+    this.total = 0,
+    this.rating = 0,
+    this.channel = MealChannel.delivery,
+    this.platform = '',
+    DateTime? eatenAt,
+    this.note = '',
+    this.image,
+    this.favorite = false,
+  }) : id = id ?? newId(),
+       items = items ?? <MealItem>[],
+       eatenAt = eatenAt ?? DateTime.now();
+
+  factory Meal.fromJson(Map<String, dynamic> m) => Meal(
+    id: _optStr(m['id']),
+    shopId: _str(m['shopId']),
+    shopName: _str(m['shopName']),
+    title: _str(m['title']),
+    items: [for (final e in _mapList(m['items'])) MealItem.fromJson(e)],
+    total: _dbl(m['total']),
+    rating: _dbl(m['rating']),
+    channel: MealChannel.parse(m['channel']),
+    platform: _str(m['platform']),
+    eatenAt: _date(m['eatenAt']),
+    note: _str(m['note']),
+    image: _optStr(m['image']),
+    favorite: m['favorite'] == true,
+  );
+
+  final String id;
+
+  /// 关联的店铺；店被删掉时，这条餐也会一起删。
+  final String shopId;
+  final String shopName;
+
+  /// 没有选具体菜品时的自由文本（例如旧数据迁移过来的「牛肉面 + 卤蛋」）。
+  final String title;
+  final List<MealItem> items;
+  final double total;
+  final double rating;
+  final MealChannel channel;
+
+  /// 外卖平台，例如美团 / 饿了么；堂食为空。
+  final String platform;
+  final DateTime eatenAt;
+  final String note;
+  final String? image;
+  final bool favorite;
+
+  double get computedTotal =>
+      items.fold(0, (sum, item) => sum + item.subtotal);
+
+  int get dishCount => items.fold(0, (sum, item) => sum + item.qty);
+
+  String get summary {
+    final parts = [
+      for (final item in items)
+        item.qty > 1 ? '${item.name} ×${item.qty}' : item.name,
+    ];
+    if (parts.isEmpty) return title;
+    return parts.join(' + ');
+  }
+
+  Meal withFavorite(bool value) => Meal(
+    id: id,
+    shopId: shopId,
+    shopName: shopName,
+    title: title,
+    items: items,
+    total: total,
+    rating: rating,
+    channel: channel,
+    platform: platform,
+    eatenAt: eatenAt,
+    note: note,
+    image: image,
+    favorite: value,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'shopId': shopId,
+    'shopName': shopName,
+    'title': title,
+    'items': [for (final e in items) e.toJson()],
+    'total': total,
+    'rating': rating,
+    'channel': channel.code,
+    'platform': platform,
+    'eatenAt': eatenAt.toIso8601String(),
+    'note': note,
+    'image': image,
+    'favorite': favorite,
   };
 }

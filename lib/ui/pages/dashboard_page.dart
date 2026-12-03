@@ -10,10 +10,10 @@ import '../../util/format.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
+import 'meal_edit_page.dart';
 import 'recipe_detail_page.dart';
 import 'recipe_edit_page.dart';
 import 'shop_detail_page.dart';
-import 'takeout_edit_page.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key, required this.onNavigate});
@@ -36,7 +36,7 @@ class DashboardPage extends StatelessWidget {
               title: '今天吃什么',
               subtitle:
                   '${fmtDate(now)} · ${fmtWeekday(now)} · '
-                  '菜谱 ${app.recipeCount} 道 · 外卖 ${app.takeoutCount} 单 · 小店 ${app.shopCount} 家',
+                  '菜谱 ${app.recipeCount} 道 · 店铺 ${app.shopCount} 家 · 用餐 ${app.mealCount} 顿',
               actions: [
                 SteelButton(
                   label: '新建菜谱',
@@ -48,12 +48,12 @@ class DashboardPage extends StatelessWidget {
                   ),
                 ),
                 SteelButton(
-                  label: '记一顿外卖',
+                  label: '记一顿',
                   icon: Icons.receipt_long_rounded,
                   kind: SteelButtonKind.ghost,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const TakeoutEditPage(),
+                      builder: (_) => const MealEditPage(),
                     ),
                   ),
                 ),
@@ -66,9 +66,9 @@ class DashboardPage extends StatelessWidget {
             const SizedBox(height: 30),
             _RecentRecipes(app: app, onSeeAll: () => onNavigate(1)),
             const SizedBox(height: 32),
-            _RecentTakeouts(app: app, onSeeAll: () => onNavigate(2)),
+            _RecentMeals(app: app, onSeeAll: () => onNavigate(3)),
             const SizedBox(height: 32),
-            _RecentShops(app: app, onSeeAll: () => onNavigate(3)),
+            _RecentShops(app: app, onSeeAll: () => onNavigate(2)),
           ],
         ),
       ),
@@ -110,33 +110,34 @@ class _Stats extends StatelessWidget {
             SizedBox(
               width: width,
               child: _StatCard(
-                label: '外卖',
-                value: '${app.takeoutCount}',
-                unit: '单',
-                accent: Steel.steel,
-                hint: '累计 ${fmtMoney(app.takeoutSpend)}',
-              ),
-            ),
-            SizedBox(
-              width: width,
-              child: _StatCard(
-                label: '小店',
+                label: '店铺',
                 value: '${app.shopCount}',
                 unit: '家',
-                accent: Steel.gold,
-                hint: '收藏 ${app.shops.where((s) => s.favorite).length} 家',
+                accent: Steel.steel,
+                hint:
+                    '外卖 ${app.deliveryShopCount} · 堂食 ${app.dineInShopCount}',
               ),
             ),
             SizedBox(
               width: width,
               child: _StatCard(
-                label: '本月外卖',
-                value: fmtMoneyShort(app.takeoutSpendThisMonth),
+                label: '用餐',
+                value: '${app.mealCount}',
+                unit: '顿',
+                accent: Steel.gold,
+                hint: '累计 ${fmtMoney(app.mealSpend)}',
+              ),
+            ),
+            SizedBox(
+              width: width,
+              child: _StatCard(
+                label: '本月支出',
+                value: fmtMoneyShort(app.mealSpendThisMonth),
                 unit: '元',
                 accent: Steel.green,
-                hint: app.takeoutCountThisMonth == 0
-                    ? '这个月还没点'
-                    : '${app.takeoutCountThisMonth} 单 · 均分 ${app.averageTakeoutRating.toStringAsFixed(1)}',
+                hint: app.mealCountThisMonth == 0
+                    ? '这个月还没下馆子'
+                    : '${app.mealCountThisMonth} 顿 · 均分 ${app.averageMealRating.toStringAsFixed(1)}',
               ),
             ),
           ],
@@ -320,33 +321,42 @@ class _RecentRecipes extends StatelessWidget {
   }
 }
 
-class _RecentTakeouts extends StatelessWidget {
-  const _RecentTakeouts({required this.app, required this.onSeeAll});
+class _RecentMeals extends StatelessWidget {
+  const _RecentMeals({required this.app, required this.onSeeAll});
 
   final AppState app;
   final VoidCallback onSeeAll;
 
   @override
   Widget build(BuildContext context) {
-    final items = app.takeouts.take(4).toList();
+    final items = app.meals.take(4).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionLabel(text: '最近外卖', trailing: _SeeAll(onTap: onSeeAll)),
+        SectionLabel(text: '最近用餐', trailing: _SeeAll(onTap: onSeeAll)),
         const SizedBox(height: 12),
         if (items.isEmpty)
           _Hint(
-            icon: Icons.delivery_dining_rounded,
-            text: '还没有外卖记录。记下店名、菜品和花费，月底就知道钱去哪了。',
+            icon: Icons.restaurant_menu_rounded,
+            text: '还没有用餐记录。选一家店、点几道菜，凑成一顿记下来。',
+            action: SteelButton(
+              label: '记一顿',
+              dense: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MealEditPage(),
+                ),
+              ),
+            ),
           )
         else
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(height: 8),
-            TakeoutTile(
-              takeout: items[i],
+            MealTile(
+              meal: items[i],
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => TakeoutEditPage(takeout: items[i]),
+                  builder: (_) => MealEditPage(meal: items[i]),
                 ),
               ),
             ),
@@ -373,11 +383,11 @@ class _RecentShops extends StatelessWidget {
         if (items.isEmpty)
           _Hint(
             icon: Icons.storefront_rounded,
-            text: '还没有小店。把楼下那家好吃的小馆子存进来，下次不用再翻聊天记录。',
+            text: '还没有店铺。把楼下那家好吃的小馆子存进来，菜单也一起记下。',
           )
         else
           SizedBox(
-            height: 214,
+            height: 220,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.zero,
@@ -516,7 +526,9 @@ class _RandomRecipeDialogState extends State<_RandomRecipeDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(7),
+              ),
               child: SizedBox(
                 height: 168,
                 child: SteelImage(

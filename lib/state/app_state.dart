@@ -13,16 +13,16 @@ class AppState extends ChangeNotifier {
   String? error;
 
   List<Recipe> recipes = <Recipe>[];
-  List<Takeout> takeouts = <Takeout>[];
   List<Shop> shops = <Shop>[];
+  List<Meal> meals = <Meal>[];
 
   Future<void> load() async {
     loading = true;
     notifyListeners();
     try {
       recipes = await _repo.recipes();
-      takeouts = await _repo.takeouts();
       shops = await _repo.shops();
+      meals = await _repo.meals();
       error = null;
     } catch (e) {
       error = e.toString();
@@ -40,19 +40,22 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  Takeout? takeout(String id) {
-    for (final item in takeouts) {
-      if (item.id == id) return item;
-    }
-    return null;
-  }
-
   Shop? shop(String id) {
     for (final item in shops) {
       if (item.id == id) return item;
     }
     return null;
   }
+
+  Meal? meal(String id) {
+    for (final item in meals) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  List<Meal> mealsForShop(String shopId) =>
+      meals.where((item) => item.shopId == shopId).toList();
 
   /// 菜谱里出现过的所有标签，按使用次数排序。
   List<String> get allTags {
@@ -79,7 +82,7 @@ class AppState extends ChangeNotifier {
     return list;
   }
 
-  // -- 写入 ----------------------------------------------------------------
+  // -- 菜谱 ----------------------------------------------------------------
 
   Future<void> saveRecipe(Recipe recipe) async {
     await _repo.saveRecipe(recipe);
@@ -99,23 +102,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveTakeout(Takeout takeout) async {
-    await _repo.saveTakeout(takeout);
-    final index = takeouts.indexWhere((item) => item.id == takeout.id);
-    if (index >= 0) {
-      takeouts[index] = takeout;
-    } else {
-      takeouts.add(takeout);
-    }
-    takeouts.sort((a, b) => b.orderedAt.compareTo(a.orderedAt));
-    notifyListeners();
-  }
-
-  Future<void> deleteTakeout(String id) async {
-    await _repo.deleteTakeout(id);
-    takeouts.removeWhere((item) => item.id == id);
-    notifyListeners();
-  }
+  // -- 店铺 ----------------------------------------------------------------
 
   Future<void> saveShop(Shop shop) async {
     await _repo.saveShop(shop);
@@ -125,56 +112,81 @@ class AppState extends ChangeNotifier {
     } else {
       shops.add(shop);
     }
-    shops.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    shops.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     notifyListeners();
   }
 
+  /// 删店会连带删掉这家店的用餐记录。
   Future<void> deleteShop(String id) async {
     await _repo.deleteShop(id);
     shops.removeWhere((item) => item.id == id);
+    meals.removeWhere((item) => item.shopId == id);
     notifyListeners();
   }
+
+  // -- 用餐 ----------------------------------------------------------------
+
+  Future<void> saveMeal(Meal meal) async {
+    await _repo.saveMeal(meal);
+    final index = meals.indexWhere((item) => item.id == meal.id);
+    if (index >= 0) {
+      meals[index] = meal;
+    } else {
+      meals.add(meal);
+    }
+    meals.sort((a, b) => b.eatenAt.compareTo(a.eatenAt));
+    notifyListeners();
+  }
+
+  Future<void> deleteMeal(String id) async {
+    await _repo.deleteMeal(id);
+    meals.removeWhere((item) => item.id == id);
+    notifyListeners();
+  }
+
+  // -- 全局 ----------------------------------------------------------------
 
   Future<void> clearAll() async {
     await _repo.clearAll();
     recipes = <Recipe>[];
-    takeouts = <Takeout>[];
     shops = <Shop>[];
+    meals = <Meal>[];
     notifyListeners();
   }
 
   // -- 统计 ----------------------------------------------------------------
 
   int get recipeCount => recipes.length;
-  int get takeoutCount => takeouts.length;
   int get shopCount => shops.length;
+  int get mealCount => meals.length;
 
-  double get takeoutSpend => takeouts.fold(0, (sum, item) => sum + item.price);
+  int get deliveryShopCount => shops.where((item) => item.delivery).length;
+  int get dineInShopCount => shops.where((item) => item.dineIn).length;
 
-  double get takeoutSpendThisMonth {
+  double get mealSpend => meals.fold(0, (sum, item) => sum + item.total);
+
+  double get mealSpendThisMonth {
     final now = DateTime.now();
-    return takeouts
+    return meals
         .where(
           (item) =>
-              item.orderedAt.year == now.year &&
-              item.orderedAt.month == now.month,
+              item.eatenAt.year == now.year && item.eatenAt.month == now.month,
         )
-        .fold(0, (sum, item) => sum + item.price);
+        .fold(0, (sum, item) => sum + item.total);
   }
 
-  int get takeoutCountThisMonth {
+  int get mealCountThisMonth {
     final now = DateTime.now();
-    return takeouts
+    return meals
         .where(
           (item) =>
-              item.orderedAt.year == now.year &&
-              item.orderedAt.month == now.month,
+              item.eatenAt.year == now.year && item.eatenAt.month == now.month,
         )
         .length;
   }
 
-  double get averageTakeoutRating {
-    final rated = takeouts.where((item) => item.rating > 0).toList();
+  double get averageMealRating {
+    final rated = meals.where((item) => item.rating > 0).toList();
     if (rated.isEmpty) return 0;
     return rated.fold<double>(0, (sum, item) => sum + item.rating) /
         rated.length;
@@ -185,10 +197,10 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> exportMap() => {
     'app': 'mealtal',
     'name': '钢与铁',
-    'schema': 1,
+    'schema': 2,
     'exportedAt': DateTime.now().toIso8601String(),
     'recipes': [for (final item in recipes) item.toJson()],
-    'takeouts': [for (final item in takeouts) item.toJson()],
     'shops': [for (final item in shops) item.toJson()],
+    'meals': [for (final item in meals) item.toJson()],
   };
 }

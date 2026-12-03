@@ -30,16 +30,52 @@ void main() {
     expect(restored.steps.last.minutes, 3);
   });
 
-  test('外卖与小店也能往返', () {
-    final takeout = Takeout(shopName: '兰州拉面', price: 28.5, favorite: true);
+  test('店铺的渠道与菜单能往返', () {
     final shop = Shop(
       name: '巷口面馆',
       category: '面馆',
-      dishes: [ShopDish(name: '牛肉面', price: 22)],
+      delivery: true,
+      dineIn: false,
+      dishes: [ShopDish(name: '牛肉面', price: 22, note: '汤浓')],
     );
 
-    expect(Takeout.fromJson(takeout.toJson()).price, 28.5);
-    expect(Takeout.fromJson(takeout.toJson()).favorite, true);
-    expect(Shop.fromJson(shop.toJson()).dishes.single.name, '牛肉面');
+    final restored = Shop.fromJson(shop.toJson());
+
+    expect(restored.delivery, isTrue);
+    expect(restored.dineIn, isFalse);
+    expect(restored.channels, [MealChannel.delivery]);
+    expect(restored.channelLabel, '仅外卖');
+    expect(restored.dishes.single.price, 22);
+  });
+
+  test('旧店铺 JSON 没有渠道字段时默认两边都做', () {
+    final restored = Shop.fromJson({
+      'name': '老店',
+      'createdAt': DateTime(2026, 1, 1).toIso8601String(),
+    });
+
+    expect(restored.delivery, isTrue);
+    expect(restored.dineIn, isTrue);
+    expect(restored.channelLabel, '外卖 · 堂食');
+  });
+
+  test('一顿由多道菜组成，金额与摘要正确', () {
+    final meal = Meal(
+      shopId: 's1',
+      shopName: '面馆',
+      items: [
+        MealItem(name: '牛肉面', price: 22, qty: 2),
+        MealItem(name: '卤蛋', price: 3),
+      ],
+      total: 47,
+      channel: MealChannel.dineIn,
+    );
+
+    final restored = Meal.fromJson(meal.toJson());
+
+    expect(restored.computedTotal, 47);
+    expect(restored.summary, '牛肉面 ×2 + 卤蛋');
+    expect(restored.dishCount, 3);
+    expect(restored.channel, MealChannel.dineIn);
   });
 }
