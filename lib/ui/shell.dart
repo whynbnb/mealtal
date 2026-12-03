@@ -7,6 +7,7 @@ import 'pages/dashboard_page.dart';
 import 'pages/meals_page.dart';
 import 'pages/recipes_page.dart';
 import 'pages/settings_page.dart';
+import 'pages/stats_page.dart';
 import 'pages/shops_page.dart';
 
 const List<({String label, String en, IconData icon})> _navItems = [
@@ -15,6 +16,7 @@ const List<({String label, String en, IconData icon})> _navItems = [
   (label: '品牌', en: 'BRANDS', icon: Icons.business_rounded),
   (label: '店铺', en: 'PLACES', icon: Icons.storefront_rounded),
   (label: '用餐', en: 'MEALS', icon: Icons.restaurant_menu_rounded),
+  (label: '统计', en: 'STATS', icon: Icons.bar_chart_rounded),
   (label: '设置', en: 'SYSTEM', icon: Icons.tune_rounded),
 ];
 
@@ -40,6 +42,7 @@ class _ShellPageState extends State<ShellPage> {
       const BrandsPage(),
       const ShopsPage(),
       const MealsPage(),
+      const StatsPage(),
       const SettingsPage(),
     ];
 

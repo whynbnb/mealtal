@@ -48,6 +48,7 @@ class ShopDetailPage extends StatelessWidget {
     final similar = app.similarShops(shop);
     final brandMenu = menu.where((item) => item.fromBrand).toList();
     final ownMenu = menu.where((item) => !item.fromBrand).toList();
+    final frequent = app.favoriteDishesForShop(shop);
 
     return Scaffold(
       backgroundColor: Steel.bg,
@@ -250,6 +251,28 @@ class ShopDetailPage extends StatelessWidget {
                       SteelPanel(
                         padding: const EdgeInsets.all(14),
                         child: Text(shop.note, style: T.bodyStrong),
+                      ),
+                    ],
+                    if (frequent.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      SectionLabel(
+                        text: '你常点的 · FREQUENT',
+                        trailing: Text(
+                          '来自 ${meals.length} 顿历史',
+                          style: T.tiny,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final item in frequent)
+                            TagBadge(
+                              text: '${item.name} ×${item.count}',
+                              color: Steel.gold,
+                            ),
+                        ],
                       ),
                     ],
                     const SizedBox(height: 30),

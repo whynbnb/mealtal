@@ -110,8 +110,23 @@ class DiceEngine {
     ];
   }
 
-  List<Recipe> _recipes(Set<String> tags) =>
-      app.recipes.where((recipe) => _matches(tags, recipe.tags)).toList();
+  List<Recipe> _recipes(Set<String> tags) {
+    var list = app.recipes
+        .where((recipe) => _matches(tags, recipe.tags))
+        .toList();
+    final recent = _recentDishes;
+    if (recent.isNotEmpty) {
+      final fresh = list
+          .where((recipe) => !recent.contains(recipe.title.toLowerCase()))
+          .toList();
+      if (fresh.isNotEmpty) list = fresh;
+    }
+    return list;
+  }
+
+  Set<String> get _recentDishes => app.avoidDays > 0
+      ? app.recentDishNames(Duration(days: app.avoidDays))
+      : const <String>{};
 
   List<Shop> _shops(DiceMode mode, Set<String> tags) {
     if (mode != DiceMode.delivery && mode != DiceMode.dineIn) {
@@ -120,7 +135,7 @@ class DiceEngine {
     final channel = mode == DiceMode.delivery
         ? MealChannel.delivery
         : MealChannel.dineIn;
-    return app.shops
+    var list = app.shops
         .where(
           (shop) =>
               !shop.closed &&
@@ -129,6 +144,12 @@ class DiceEngine {
               _matches(tags, app.tagsOfShop(shop)),
         )
         .toList();
+    if (app.avoidDays > 0) {
+      final recent = app.recentShopIds(Duration(days: app.avoidDays));
+      final fresh = list.where((shop) => !recent.contains(shop.id)).toList();
+      if (fresh.isNotEmpty) list = fresh;
+    }
+    return list;
   }
 
   /// 选中的模式里有多少个候选，用来提示「今天没有符合条件的店」。
@@ -193,8 +214,18 @@ class DiceEngine {
     if (shops.isEmpty) return null;
 
     final combos = <_Combo>[];
+    final recentDishes = _recentDishes;
     for (final shop in shops) {
-      final dishes = _compose(app.menuForShop(shop), request.budget);
+      final frequent = {
+        for (final item in app.favoriteDishesForShop(shop))
+          item.name.toLowerCase(),
+      };
+      final dishes = _compose(
+        app.menuForShop(shop),
+        request.budget,
+        frequent,
+        recentDishes,
+      );
       if (dishes == null || dishes.isEmpty) continue;
       combos.add(_Combo(shop, dishes));
     }
@@ -229,8 +260,36 @@ class DiceEngine {
     );
   }
 
+  /// 近期吃过的菜排到后面，常点的菜排到前面，但都保留随机性。
+  List<MenuEntry> _weightedPool(
+    List<MenuEntry> menu,
+    Set<String> frequent,
+    Set<String> recent,
+  ) {
+    var pool = menu
+        .where((entry) => !recent.contains(entry.name.toLowerCase()))
+        .toList();
+    if (pool.isEmpty) pool = menu;
+    final shuffled = [...pool]..shuffle(_random);
+    if (frequent.isEmpty || _random.nextDouble() >= 0.8) return shuffled;
+    final favorites = shuffled
+        .where((entry) => frequent.contains(entry.name.toLowerCase()))
+        .toList();
+    return [
+      ...favorites,
+      ...shuffled.where(
+        (entry) => !frequent.contains(entry.name.toLowerCase()),
+      ),
+    ];
+  }
+
   /// 在一家店的菜单里凑一份：不限价时随机 1~3 道，设了目标就在预算内尽量贴近。
-  List<DiceDish>? _compose(List<MenuEntry> menu, double budget) {
+  List<DiceDish>? _compose(
+    List<MenuEntry> menu,
+    double budget,
+    Set<String> frequent,
+    Set<String> recent,
+  ) {
     final priced = menu.where((entry) => entry.price > 0).toList();
     if (priced.isEmpty) {
       if (menu.isEmpty) return null;
@@ -243,21 +302,22 @@ class DiceEngine {
       ];
     }
 
+    final pool = _weightedPool(priced, frequent, recent);
     if (budget <= 0) {
-      final count = min(3, priced.length);
+      final count = min(3, pool.length);
       final take = 1 + _random.nextInt(count);
-      final pool = [...priced]..shuffle(_random);
+      final picked = pool;
       return [
-        for (final entry in pool.take(take))
+        for (final entry in picked.take(take))
           DiceDish(dishId: entry.dishId, name: entry.name, price: entry.price),
       ];
     }
 
-    final affordable = priced
+    final affordable = pool
         .where((entry) => entry.price <= budget + 0.001)
         .toList();
     if (affordable.isEmpty) {
-      final cheapest = priced.reduce(
+      final cheapest = pool.reduce(
         (a, b) => a.price <= b.price ? a : b,
       );
       return [
@@ -274,7 +334,7 @@ class DiceEngine {
     final maxTake = min(3, affordable.length);
     for (var attempt = 0; attempt < 100; attempt++) {
       final take = 1 + _random.nextInt(maxTake);
-      final pool = [...affordable]..shuffle(_random);
+      final pool = affordable;
       final picked = pool.take(take).toList();
       final total = picked.fold(0.0, (sum, entry) => sum + entry.price);
       if (total <= budget + 0.001 && total > bestTotal) {

@@ -32,6 +32,13 @@ Future<Database> _memoryDb() {
           'CREATE TABLE meals (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
           "eaten_at INTEGER NOT NULL, shop_id TEXT NOT NULL DEFAULT '')",
         );
+        await db.execute(
+          'CREATE TABLE shopping ('
+          'id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+        );
       },
     ),
   );
@@ -214,6 +221,28 @@ void main() {
     await tester.tap(find.byType(RecipeCard).first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+
+    // 菜谱详情 → 购物清单 → 步骤计时器
+    await tester.tap(find.text('清单'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _back(tester);
+    await _back(tester);
+
+    final beef = find.text('铸铁锅番茄牛腩');
+    await tester.ensureVisible(beef);
+    await tester.pumpAndSettle();
+    await tester.tap(beef);
+    await tester.pumpAndSettle();
+
+    final timerChip = find.textContaining('分钟 · 计时').first;
+    await tester.ensureVisible(timerChip);
+    await tester.pumpAndSettle();
+    await tester.tap(timerChip);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _back(tester);
+
     await _back(tester);
 
     // 品牌 → 品牌详情
@@ -288,6 +317,10 @@ void main() {
     await _back(tester);
 
     await _tapTab(tester, 5);
+    expect(find.text('吃饭账本'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await _tapTab(tester, 6);
     expect(tester.takeException(), isNull);
 
     await _tapTab(tester, 0);

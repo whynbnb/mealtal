@@ -101,10 +101,40 @@ class Repository {
     await _db.delete('meals', where: 'id = ?', whereArgs: [id]);
   }
 
+  // -- 购物清单 ------------------------------------------------------------
+
+  Future<ShoppingList> shoppingList() async {
+    final rows = await _db.query('shopping', limit: 1);
+    if (rows.isEmpty) return ShoppingList();
+    return ShoppingList.fromJson(_decode(rows.first['data']));
+  }
+
+  Future<void> saveShoppingList(ShoppingList list) async {
+    await _db.insert('shopping', {
+      'id': list.id,
+      'data': jsonEncode(list.toJson()),
+      'updated_at': list.updatedAt.millisecondsSinceEpoch,
+    }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
+  }
+
+  // -- 设置 ----------------------------------------------------------------
+
+  Future<String?> pref(String key) async {
+    final rows = await _db.query('prefs', where: 'key = ?', whereArgs: [key]);
+    return rows.isEmpty ? null : rows.first['value']?.toString();
+  }
+
+  Future<void> setPref(String key, String value) async {
+    await _db.insert('prefs', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
+  }
+
   // -- 全局 ----------------------------------------------------------------
 
   Future<void> clearAll() async {
-    for (final table in ['recipes', 'brands', 'shops', 'meals']) {
+    for (final table in ['recipes', 'brands', 'shops', 'meals', 'shopping']) {
       await _db.delete(table);
     }
   }

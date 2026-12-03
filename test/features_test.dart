@@ -1,0 +1,141 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mealtal/data/models.dart';
+import 'package:mealtal/data/repository.dart';
+import 'package:mealtal/state/app_state.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+Future<({Repository repo, AppState app})> _fresh() async {
+  final db = await databaseFactory.openDatabase(
+    inMemoryDatabasePath,
+    options: OpenDatabaseOptions(
+      version: 1,
+      singleInstance: false,
+      onCreate: (db, version) async {
+        await db.execute(
+          'CREATE TABLE recipes (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+          'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE shops (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+          'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE brands (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+          'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE meals (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+          "eaten_at INTEGER NOT NULL, shop_id TEXT NOT NULL DEFAULT '')",
+        );
+        await db.execute(
+          'CREATE TABLE shopping ('
+          'id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+        );
+      },
+    ),
+  );
+  final repo = Repository(db);
+  final app = AppState(repo);
+  await app.load();
+  return (repo: repo, app: app);
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  test('购物清单从菜谱材料生成，不重复添加，可勾选', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final recipe = Recipe(
+      title: '番茄牛腩',
+      ingredients: [
+        Ingredient(name: '牛腩', amount: '800g'),
+        Ingredient(name: '番茄', amount: '4 个'),
+      ],
+    );
+
+    expect(await app.addRecipeToShopping(recipe), 2);
+    expect(app.shoppingList.items.length, 2);
+    expect(await app.addRecipeToShopping(recipe), 0);
+    expect(app.shoppingList.items.length, 2);
+
+    final first = app.shoppingList.items.first;
+    await app.saveShoppingList(
+      app.shoppingList.withItems([
+        for (final item in app.shoppingList.items)
+          item.id == first.id ? item.withChecked(true) : item,
+      ]),
+    );
+    expect(app.shoppingList.remaining, 1);
+    expect(app.exportMap()['shopping'], isA<Map<String, dynamic>>());
+  });
+
+  test('备份可以合并和覆盖导入', () async {
+    final source = await _fresh();
+    await source.app.saveRecipe(Recipe(title: '菜谱 A'));
+    await source.app.saveRecipe(Recipe(title: '菜谱 B'));
+    final backup = source.app.exportMap();
+
+    final target = await _fresh();
+    await target.app.importData(backup, overwrite: false);
+    expect(target.app.recipes.length, 2);
+    await target.app.importData(backup, overwrite: false);
+    expect(target.app.recipes.length, 2, reason: '合并时按 id 跳过已有记录');
+
+    final one = Map<String, dynamic>.from(backup)
+      ..['recipes'] = [Recipe(title: '只有一道').toJson()];
+    await target.app.importData(one, overwrite: true);
+    expect(target.app.recipes.length, 1);
+    expect(target.app.recipes.first.title, '只有一道');
+  });
+
+  test('非法备份会被拒绝', () async {
+    final fixture = await _fresh();
+    expect(
+      fixture.app.importData({'app': 'other'}, overwrite: false),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('统计按店铺、渠道与标签汇总', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final shop = Shop(name: '面馆', delivery: true, dineIn: true);
+    await app.saveShop(shop);
+    await app.saveMeal(
+      Meal(
+        shopId: shop.id,
+        shopName: shop.name,
+        total: 30,
+        channel: MealChannel.delivery,
+        tags: const ['加班餐'],
+        eatenAt: DateTime.now(),
+      ),
+    );
+    await app.saveMeal(
+      Meal(
+        shopId: shop.id,
+        shopName: shop.name,
+        total: 20,
+        channel: MealChannel.dineIn,
+        tags: const ['加班餐', '聚餐'],
+        eatenAt: DateTime.now(),
+      ),
+    );
+
+    expect(app.shopSpending().first.name, '面馆');
+    expect(app.shopSpending().first.total, 50);
+    expect(app.channelCounts()[MealChannel.delivery], 1);
+    expect(app.channelCounts()[MealChannel.dineIn], 1);
+    expect(app.mealTagSpending().first.tag, '加班餐');
+    expect(app.mealTagSpending().first.total, 50);
+    expect(app.allMealTags, containsAll(['加班餐', '聚餐']));
+    expect(app.monthlyStats(1).first.total, 50);
+  });
+}

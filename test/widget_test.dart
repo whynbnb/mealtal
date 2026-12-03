@@ -100,6 +100,13 @@ void main() {
     expect(Brand.fromJson(brand.toJson()).tags, ['连锁']);
   });
 
+  test('用餐标签能往返', () {
+    final meal = Meal(shopName: '小店', tags: const ['加班餐', '聚餐']);
+    final restored = Meal.fromJson(meal.toJson());
+    expect(restored.tags, ['加班餐', '聚餐']);
+    expect(restored.withFavorite(true).tags, ['加班餐', '聚餐']);
+  });
+
   test('品牌共享菜单 + 门店覆盖价', () {
     final brand = Brand(
       name: 'KFC',

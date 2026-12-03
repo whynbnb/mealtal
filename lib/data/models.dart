@@ -472,7 +472,9 @@ class Meal {
     this.note = '',
     this.image,
     this.favorite = false,
+    List<String>? tags,
   }) : id = id ?? newId(),
+       tags = tags ?? <String>[],
        items = items ?? <MealItem>[],
        eatenAt = eatenAt ?? DateTime.now();
 
@@ -490,9 +492,13 @@ class Meal {
     note: _str(m['note']),
     image: _optStr(m['image']),
     favorite: m['favorite'] == true,
+    tags: _strList(m['tags']),
   );
 
   final String id;
+
+  /// 自由标签，用来筛选和统计花销，例如「加班餐」「聚餐」。
+  final List<String> tags;
 
   /// 关联的店铺；店被删掉时，这条餐也会一起删。
   final String shopId;
@@ -540,6 +546,7 @@ class Meal {
     note: note,
     image: image,
     favorite: value,
+    tags: tags,
   );
 
   Map<String, dynamic> toJson() => {
@@ -556,6 +563,89 @@ class Meal {
     'note': note,
     'image': image,
     'favorite': favorite,
+    'tags': tags,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 购物清单
+// ---------------------------------------------------------------------------
+
+class ShoppingItem {
+  ShoppingItem({
+    String? id,
+    required this.name,
+    this.amount = '',
+    this.note = '',
+    this.recipe = '',
+    this.checked = false,
+  }) : id = id ?? newId();
+
+  factory ShoppingItem.fromJson(Map<String, dynamic> m) => ShoppingItem(
+    id: _optStr(m['id']),
+    name: _str(m['name']),
+    amount: _str(m['amount']),
+    note: _str(m['note']),
+    recipe: _str(m['recipe']),
+    checked: m['checked'] == true,
+  );
+
+  final String id;
+  final String name;
+  final String amount;
+  final String note;
+  final String recipe;
+  final bool checked;
+
+  ShoppingItem withChecked(bool value) => ShoppingItem(
+    id: id,
+    name: name,
+    amount: amount,
+    note: note,
+    recipe: recipe,
+    checked: value,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'amount': amount,
+    'note': note,
+    'recipe': recipe,
+    'checked': checked,
+  };
+}
+
+class ShoppingList {
+  ShoppingList({
+    this.id = 'main',
+    List<ShoppingItem>? items,
+    DateTime? updatedAt,
+  }) : items = items ?? <ShoppingItem>[],
+       updatedAt = updatedAt ?? DateTime.now();
+
+  factory ShoppingList.fromJson(Map<String, dynamic> m) => ShoppingList(
+    id: _str(m['id']).isEmpty ? 'main' : _str(m['id']),
+    items: [for (final e in _mapList(m['items'])) ShoppingItem.fromJson(e)],
+    updatedAt: _date(m['updatedAt']),
+  );
+
+  final String id;
+  final List<ShoppingItem> items;
+  final DateTime updatedAt;
+
+  int get remaining => items.where((item) => !item.checked).length;
+
+  ShoppingList withItems(List<ShoppingItem> next) => ShoppingList(
+    id: id,
+    items: next,
+    updatedAt: DateTime.now(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'items': [for (final item in items) item.toJson()],
+    'updatedAt': updatedAt.toIso8601String(),
   };
 }
 

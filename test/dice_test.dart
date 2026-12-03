@@ -12,6 +12,9 @@ Future<AppState> _state() async {
     inMemoryDatabasePath,
     options: OpenDatabaseOptions(version: 1, singleInstance: false),
   );
+  await db.execute(
+    'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  );
 
   final brand = Brand(
     name: '某牌',
@@ -180,6 +183,57 @@ void main() {
 
     expect(second, isNotNull);
     expect(second!.fingerprint, isNot(first.fingerprint));
+  });
+
+  test('会避开最近吃过的店', () async {
+    final app = await _state();
+    final noodle = app.shops.firstWhere((item) => item.name == '面馆');
+    app.meals = [
+      Meal(
+        shopId: noodle.id,
+        shopName: noodle.name,
+        items: [MealItem(name: '牛肉面', price: 22)],
+        eatenAt: DateTime.now(),
+      ),
+    ];
+    await app.setAvoidDays(7);
+    final engine = DiceEngine(app, random: Random(3));
+
+    for (var i = 0; i < 30; i++) {
+      final pick = engine.roll(
+        const DiceRequest(modes: {DiceMode.delivery}),
+      );
+      expect(pick, isNotNull);
+      expect(pick!.shop!.id, isNot(noodle.id));
+    }
+  });
+
+  test('常点菜会优先出现在随机组合里', () async {
+    final app = await _state();
+    final noodle = app.shops.firstWhere((item) => item.name == '面馆');
+    app.meals = [
+      for (var i = 0; i < 6; i++)
+        Meal(
+          shopId: noodle.id,
+          shopName: noodle.name,
+          items: [
+            MealItem(name: '牛肉面', price: 22, qty: 2),
+            MealItem(name: '卤蛋', price: 3),
+          ],
+          eatenAt: DateTime(2020, 1, 1),
+        ),
+    ];
+    expect(app.favoriteDishesForShop(noodle).first.name, '牛肉面');
+
+    final engine = DiceEngine(app, random: Random(7));
+    var hits = 0;
+    for (var i = 0; i < 80; i++) {
+      final pick = engine.roll(
+        const DiceRequest(modes: {DiceMode.delivery}, tags: {'面馆'}),
+      );
+      if (pick!.dishes.any((dish) => dish.name == '牛肉面')) hits++;
+    }
+    expect(hits, greaterThan(20));
   });
 
   test('标签输入会拆分、去重并忽略空白', () {

@@ -289,6 +289,17 @@ class MealTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (meal.tags.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final tag in meal.tags.take(3))
+                        TagBadge(text: tag),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

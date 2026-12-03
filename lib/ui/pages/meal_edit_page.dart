@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../../util/snapshot.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 import 'shop_edit_page.dart';
@@ -37,6 +38,7 @@ class MealEditPage extends StatefulWidget {
 }
 
 class _MealEditPageState extends State<MealEditPage> {
+  static final GlobalKey _shotKey = GlobalKey();
   static const List<String> _platforms = ['美团', '饿了么', '其他'];
 
   final Map<String, int> _qty = <String, int>{};
@@ -48,6 +50,7 @@ class _MealEditPageState extends State<MealEditPage> {
   double _rating = 0;
   late DateTime _date;
   late final TextEditingController _note;
+  late final TextEditingController _tags;
   late final TextEditingController _total;
   String? _image;
   bool _favorite = false;
@@ -61,6 +64,7 @@ class _MealEditPageState extends State<MealEditPage> {
     _shop = widget.shop ?? (meal == null ? null : app.shop(meal.shopId));
     _date = meal?.eatenAt ?? DateTime.now();
     _note = TextEditingController(text: meal?.note ?? '');
+    _tags = TextEditingController(text: meal?.tags.join(' ') ?? '');
     _total = TextEditingController(
       text: meal == null ? '' : fmtMoneyShort(meal.total),
     );
@@ -104,6 +108,7 @@ class _MealEditPageState extends State<MealEditPage> {
   @override
   void dispose() {
     _note.dispose();
+    _tags.dispose();
     _total.dispose();
     for (final line in _custom) {
       line.dispose();
@@ -248,6 +253,7 @@ class _MealEditPageState extends State<MealEditPage> {
       platform: _channel == MealChannel.delivery ? _platform : '',
       eatenAt: _date,
       note: _note.text.trim(),
+      tags: splitTags(_tags.text),
       image: _image,
       favorite: _favorite,
     );
@@ -281,7 +287,9 @@ class _MealEditPageState extends State<MealEditPage> {
     final brand = shop == null ? null : app.brand(shop.brandId);
     final menu = shop == null ? const <MenuEntry>[] : app.menuForShop(shop);
 
-    return Scaffold(
+    return RepaintBoundary(
+      key: _shotKey,
+      child: Scaffold(
       backgroundColor: Steel.bg,
       body: Column(
         children: [
@@ -290,6 +298,23 @@ class _MealEditPageState extends State<MealEditPage> {
             title: editing ? '编辑这顿饭' : '记一顿',
             onBack: () => Navigator.of(context).maybePop(),
             actions: [
+              SteelButton(
+                label: '存图',
+                icon: Icons.image_outlined,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: () async {
+                  try {
+                    final path = await saveSnapshot(
+                      _shotKey,
+                      widget.meal?.shopName ?? '用餐',
+                    );
+                    if (context.mounted) toast(context, '已保存到 $path');
+                  } catch (e) {
+                    if (context.mounted) toast(context, '保存失败：$e');
+                  }
+                },
+              ),
               if (editing)
                 SteelButton(
                   label: '删除',
@@ -499,6 +524,13 @@ class _MealEditPageState extends State<MealEditPage> {
                         hint: '好吃 / 踩雷 / 下次换什么',
                         maxLines: 3,
                       ),
+                      const SizedBox(height: 12),
+                      SteelField(
+                        label: '标签',
+                        controller: _tags,
+                        hint: '加班餐 聚餐 一个人也要好好吃',
+                        helper: '空格分隔；用餐页可以按标签筛选，统计页会按标签汇总花销。',
+                      ),
                       const SizedBox(height: 16),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,6 +615,7 @@ class _MealEditPageState extends State<MealEditPage> {
           ),
         ],
       ),
+    ),
     );
   }
 

@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../app_info.dart';
@@ -34,6 +36,98 @@ class SettingsPage extends StatelessWidget {
     } catch (e) {
       if (!context.mounted) return;
       toast(context, '导出失败：$e');
+    }
+  }
+
+  /// 导入前静默留一份当前数据的兜底副本，不需要用户再选路径。
+  Future<void> _autoBackup(AppState app) async {
+    final dir = Directory(p.join(AppDb.root, 'data'));
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    final file = File(p.join(dir.path, 'auto-backup.json'));
+    final encoder = const JsonEncoder.withIndent('  ');
+    await file.writeAsString(encoder.convert(app.exportMap()));
+  }
+
+  Future<bool?> _askMode(BuildContext context) => showDialog<bool?>(
+    context: context,
+    barrierColor: Steel.a(Colors.black, 0.66),
+    builder: (_) => Dialog(
+      backgroundColor: Steel.panel,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: const BorderSide(color: Steel.lineHi),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('导入方式', style: T.h2),
+            const SizedBox(height: 10),
+            Text(
+              '覆盖：先清空现有数据，再从备份恢复。\n'
+              '合并：保留现有数据，只补进备份里还没有的记录。',
+              style: T.small,
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                SteelButton(
+                  label: '取消',
+                  kind: SteelButtonKind.ghost,
+                  dense: true,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+                const Spacer(),
+                SteelButton(
+                  label: '合并',
+                  kind: SteelButtonKind.ghost,
+                  dense: true,
+                  onTap: () => Navigator.of(context).pop(false),
+                ),
+                const SizedBox(width: 8),
+                SteelButton(
+                  label: '覆盖',
+                  kind: SteelButtonKind.danger,
+                  dense: true,
+                  onTap: () => Navigator.of(context).pop(true),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _import(BuildContext context) async {
+    final app = context.read<AppState>();
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        dialogTitle: '选择备份文件',
+      );
+      if (picked.isEmpty || !context.mounted) return;
+      final path = picked.first.path;
+      if (path == null) return;
+
+      await _autoBackup(app);
+      if (!context.mounted) return;
+      final decoded = jsonDecode(await File(path).readAsString());
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('备份文件格式不对');
+      }
+      if (!context.mounted) return;
+      final overwrite = await _askMode(context);
+      if (overwrite == null || !context.mounted) return;
+      await app.importData(decoded, overwrite: overwrite);
+      if (!context.mounted) return;
+      toast(context, overwrite ? '已覆盖导入备份' : '已合并导入备份');
+    } catch (e) {
+      if (!context.mounted) return;
+      toast(context, '导入失败：$e');
     }
   }
 
@@ -116,15 +210,56 @@ class SettingsPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '把菜谱、品牌、店铺与用餐记录导出成一个 JSON 文件。图片保存在应用数据目录里，'
-                    '换设备时请连同整个数据目录一起拷贝。',
+                    '把菜谱、品牌、店铺、用餐、购物清单与设置导出成一个 JSON 文件。'
+                    '图片保存在应用数据目录里，换设备时请连同整个数据目录一起拷贝。',
                     style: T.small,
                   ),
                   const SizedBox(height: 14),
-                  SteelButton(
-                    label: '导出全部数据',
-                    icon: Icons.file_download_outlined,
-                    onTap: () => _export(context),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SteelButton(
+                        label: '导出全部数据',
+                        icon: Icons.file_download_outlined,
+                        onTap: () => _export(context),
+                      ),
+                      SteelButton(
+                        label: '导入备份',
+                        icon: Icons.file_upload_outlined,
+                        kind: SteelButtonKind.ghost,
+                        onTap: () => _import(context),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            SectionLabel(text: '随机 · DICE'),
+            const SizedBox(height: 12),
+            SteelPanel(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '随机决定时避开最近 N 天吃过的店和菜。候选全被过滤掉时会自动放宽。',
+                    style: T.small,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final days in [0, 3, 7, 14, 30])
+                        SteelChip(
+                          label: days == 0 ? '不限' : '$days 天内不重复',
+                          dense: true,
+                          selected: app.avoidDays == days,
+                          onTap: () => app.setAvoidDays(days),
+                        ),
+                    ],
                   ),
                 ],
               ),

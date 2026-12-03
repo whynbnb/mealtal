@@ -8,6 +8,7 @@ import '../widgets/cards.dart';
 import '../widgets/steel_widgets.dart';
 import 'recipe_detail_page.dart';
 import 'recipe_edit_page.dart';
+import 'shopping_page.dart';
 
 class RecipesPage extends StatefulWidget {
   const RecipesPage({super.key});
@@ -90,6 +91,16 @@ class _RecipesPageState extends State<RecipesPage> {
                       label: '新建菜谱',
                       icon: Icons.add_rounded,
                       onTap: _openEditor,
+                    ),
+                    SteelButton(
+                      label: '购物清单',
+                      icon: Icons.shopping_basket_outlined,
+                      kind: SteelButtonKind.ghost,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ShoppingPage(),
+                        ),
+                      ),
                     ),
                   ],
                 ),

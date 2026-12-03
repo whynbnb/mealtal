@@ -16,6 +16,10 @@ class AppState extends ChangeNotifier {
   List<Brand> brands = <Brand>[];
   List<Shop> shops = <Shop>[];
   List<Meal> meals = <Meal>[];
+  ShoppingList shoppingList = ShoppingList();
+
+  /// 随机时避开最近 N 天内吃过的店和菜；0 表示不限。
+  int avoidDays = 0;
 
   Future<void> load() async {
     loading = true;
@@ -25,6 +29,8 @@ class AppState extends ChangeNotifier {
       brands = await _repo.brands();
       shops = await _repo.shops();
       meals = await _repo.meals();
+      shoppingList = await _repo.shoppingList();
+      avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
       error = null;
     } catch (e) {
       error = e.toString();
@@ -295,6 +301,96 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // -- 购物清单 ------------------------------------------------------------
+
+  Future<void> saveShoppingList(ShoppingList list) async {
+    await _repo.saveShoppingList(list);
+    shoppingList = list;
+    notifyListeners();
+  }
+
+  /// 把一道菜谱的材料并入购物清单；同名且同来源的条目不重复添加。
+  Future<int> addRecipeToShopping(Recipe recipe) async {
+    final seen = <String>{
+      for (final item in shoppingList.items)
+        '${item.name.toLowerCase()}|${item.recipe.toLowerCase()}',
+    };
+    final added = <ShoppingItem>[];
+    for (final ingredient in recipe.ingredients) {
+      final name = ingredient.name.trim();
+      if (name.isEmpty) continue;
+      final key = '${name.toLowerCase()}|${recipe.title.toLowerCase()}';
+      if (!seen.add(key)) continue;
+      added.add(
+        ShoppingItem(
+          name: name,
+          amount: ingredient.amount,
+          note: ingredient.note,
+          recipe: recipe.title,
+        ),
+      );
+    }
+    if (added.isEmpty) return 0;
+    await saveShoppingList(
+      shoppingList.withItems([...shoppingList.items, ...added]),
+    );
+    return added.length;
+  }
+
+  // -- 设置 ----------------------------------------------------------------
+
+  Future<void> setAvoidDays(int days) async {
+    avoidDays = days < 0 ? 0 : days;
+    await _repo.setPref('avoidDays', '$avoidDays');
+    notifyListeners();
+  }
+
+  // -- 导入 ----------------------------------------------------------------
+
+  /// 从导出的 JSON 恢复数据。overwrite = 清空后重建；否则按 id 跳过已有记录。
+  Future<void> importData(
+    Map<String, dynamic> data, {
+    required bool overwrite,
+  }) async {
+    if (data['app'] != 'mealtal') {
+      throw const FormatException('这不是钢与铁的备份文件');
+    }
+    if (overwrite) await _repo.clearAll();
+
+    List<Map<String, dynamic>> rows(String key) => [
+      for (final item in (data[key] as List? ?? const <Object>[]))
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
+
+    for (final json in rows('recipes')) {
+      final item = Recipe.fromJson(json);
+      if (overwrite || recipe(item.id) == null) await _repo.saveRecipe(item);
+    }
+    for (final json in rows('brands')) {
+      final item = Brand.fromJson(json);
+      if (overwrite || brand(item.id) == null) await _repo.saveBrand(item);
+    }
+    for (final json in rows('shops')) {
+      final item = Shop.fromJson(json);
+      if (overwrite || shop(item.id) == null) await _repo.saveShop(item);
+    }
+    for (final json in rows('meals')) {
+      final item = Meal.fromJson(json);
+      if (overwrite || meal(item.id) == null) await _repo.saveMeal(item);
+    }
+    final shopping = data['shopping'];
+    if (overwrite && shopping is Map) {
+      await _repo.saveShoppingList(
+        ShoppingList.fromJson(Map<String, dynamic>.from(shopping)),
+      );
+    }
+    final settings = data['settings'];
+    if (settings is Map && settings['avoidDays'] != null) {
+      await setAvoidDays(int.tryParse('${settings['avoidDays']}') ?? 0);
+    }
+    await load();
+  }
+
   // -- 统计 ----------------------------------------------------------------
 
   int get recipeCount => recipes.length;
@@ -338,6 +434,119 @@ class AppState extends ChangeNotifier {
 
   int get totalSteps => recipes.fold(0, (sum, item) => sum + item.steps.length);
 
+  /// 最近几个月每月的顿数与花销，从早到晚。
+  List<({String label, double total, int count})> monthlyStats(int months) {
+    final now = DateTime.now();
+    return [
+      for (var i = months - 1; i >= 0; i--)
+        () {
+          final month = DateTime(now.year, now.month - i);
+          final items = meals
+              .where(
+                (item) =>
+                    item.eatenAt.year == month.year &&
+                    item.eatenAt.month == month.month,
+              )
+              .toList();
+          return (
+            label: '${month.month}月',
+            total: items.fold<double>(0, (sum, item) => sum + item.total),
+            count: items.length,
+          );
+        }(),
+    ];
+  }
+
+  /// 按店铺汇总花销，店被删掉的记录用当时记下的店名。
+  List<({String name, double total, int count})> shopSpending({int limit = 8}) {
+    final totals = <String, double>{};
+    final names = <String, String>{};
+    final counts = <String, int>{};
+    for (final meal in meals) {
+      final key = meal.shopId.isEmpty ? 'name:${meal.shopName}' : meal.shopId;
+      names.putIfAbsent(key, () => meal.shopName);
+      totals[key] = (totals[key] ?? 0) + meal.total;
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    final keys = totals.keys.toList()
+      ..sort((a, b) => totals[b]!.compareTo(totals[a]!));
+    return [
+      for (final key in keys.take(limit))
+        (name: names[key]!, total: totals[key]!, count: counts[key]!),
+    ];
+  }
+
+  Map<MealChannel, int> channelCounts() => {
+    for (final channel in MealChannel.values)
+      channel: meals.where((item) => item.channel == channel).length,
+  };
+
+  /// 用餐标签对应的总花销，按金额从高到低。
+  List<({String tag, double total, int count})> mealTagSpending() {
+    final totals = <String, double>{};
+    final counts = <String, int>{};
+    for (final meal in meals) {
+      for (final tag in meal.tags) {
+        if (tag.trim().isEmpty) continue;
+        totals[tag] = (totals[tag] ?? 0) + meal.total;
+        counts[tag] = (counts[tag] ?? 0) + 1;
+      }
+    }
+    final tags = totals.keys.toList()
+      ..sort((a, b) => totals[b]!.compareTo(totals[a]!));
+    return [
+      for (final tag in tags)
+        (tag: tag, total: totals[tag]!, count: counts[tag]!),
+    ];
+  }
+
+  List<String> get allMealTags =>
+      _rank(meals.expand((meal) => meal.tags));
+
+  /// 一家店历史上点得最多的菜，供店铺详情和随机凑单使用。
+  List<({String name, int count})> favoriteDishesForShop(
+    Shop shop, {
+    int limit = 4,
+  }) {
+    final counts = <String, int>{};
+    for (final meal in mealsForShop(shop.id)) {
+      for (final item in meal.items) {
+        if (item.name.trim().isEmpty) continue;
+        counts[item.name] = (counts[item.name] ?? 0) + item.qty;
+      }
+    }
+    final names = counts.keys.toList()
+      ..sort((a, b) {
+        final byCount = counts[b]!.compareTo(counts[a]!);
+        return byCount != 0 ? byCount : a.compareTo(b);
+      });
+    return [
+      for (final name in names.take(limit))
+        (name: name, count: counts[name]!),
+    ];
+  }
+
+  Set<String> recentShopIds(Duration within) {
+    final cutoff = DateTime.now().subtract(within);
+    return {
+      for (final meal in meals)
+        if (meal.eatenAt.isAfter(cutoff) && meal.shopId.isNotEmpty)
+          meal.shopId,
+    };
+  }
+
+  Set<String> recentDishNames(Duration within) {
+    final cutoff = DateTime.now().subtract(within);
+    final names = <String>{};
+    for (final meal in meals) {
+      if (!meal.eatenAt.isAfter(cutoff)) continue;
+      for (final item in meal.items) {
+        if (item.name.trim().isNotEmpty) names.add(item.name.toLowerCase());
+      }
+    }
+    return names;
+  }
+
   Map<String, dynamic> exportMap() => {
     'app': 'mealtal',
     'name': '钢与铁',
@@ -347,5 +556,7 @@ class AppState extends ChangeNotifier {
     'brands': [for (final item in brands) item.toJson()],
     'shops': [for (final item in shops) item.toJson()],
     'meals': [for (final item in meals) item.toJson()],
+    'shopping': shoppingList.toJson(),
+    'settings': {'avoidDays': avoidDays},
   };
 }

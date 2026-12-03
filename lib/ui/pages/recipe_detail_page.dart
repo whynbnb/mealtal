@@ -8,8 +8,13 @@ import '../../util/format.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 import 'recipe_edit_page.dart';
+import 'shopping_page.dart';
+import 'timer_page.dart';
+import '../../util/snapshot.dart';
 
 class RecipeDetailPage extends StatelessWidget {
+  static final GlobalKey _shotKey = GlobalKey();
+
   const RecipeDetailPage({super.key, required this.recipeId});
 
   final String recipeId;
@@ -38,7 +43,9 @@ class RecipeDetailPage extends StatelessWidget {
       );
     }
 
-    return Scaffold(
+    return RepaintBoundary(
+      key: _shotKey,
+      child: Scaffold(
       backgroundColor: Steel.bg,
       body: Column(
         children: [
@@ -47,6 +54,31 @@ class RecipeDetailPage extends StatelessWidget {
             title: recipe.title,
             onBack: () => Navigator.of(context).maybePop(),
             actions: [
+              SteelButton(
+                label: '存图',
+                icon: Icons.image_outlined,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: () async {
+                  try {
+                    final path = await saveSnapshot(_shotKey, recipe.title);
+                    if (context.mounted) toast(context, '已保存到 $path');
+                  } catch (e) {
+                    if (context.mounted) toast(context, '保存失败：$e');
+                  }
+                },
+              ),
+              SteelButton(
+                label: '清单',
+                icon: Icons.shopping_basket_outlined,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ShoppingPage(),
+                  ),
+                ),
+              ),
               SteelButton(
                 label: '编辑',
                 icon: Icons.edit_rounded,
@@ -141,7 +173,30 @@ class RecipeDetailPage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 30),
-                    SectionLabel(text: '材料 · INGREDIENTS'),
+                    SectionLabel(
+                      text: '材料 · INGREDIENTS',
+                      trailing: recipe.ingredients.isEmpty
+                          ? null
+                          : SteelButton(
+                              label: '加入购物清单',
+                              icon: Icons.add_shopping_cart_rounded,
+                              kind: SteelButtonKind.ghost,
+                              dense: true,
+                              onTap: () async {
+                                final count = await app.addRecipeToShopping(
+                                  recipe,
+                                );
+                                if (context.mounted) {
+                                  toast(
+                                    context,
+                                    count == 0
+                                        ? '这些材料已经在清单里了'
+                                        : '已加入 $count 项材料',
+                                  );
+                                }
+                              },
+                            ),
+                    ),
                     const SizedBox(height: 12),
                     if (recipe.ingredients.isEmpty)
                       Text('还没有记录材料。', style: T.small)
@@ -183,6 +238,7 @@ class RecipeDetailPage extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
@@ -321,7 +377,23 @@ class _StepTile extends StatelessWidget {
                 ),
               ),
               if (step.minutes > 0)
-                TagBadge(text: '${step.minutes} 分钟', color: Steel.steel),
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TimerPage(
+                          title: step.title.isEmpty ? '步骤 $index' : step.title,
+                          minutes: step.minutes,
+                        ),
+                      ),
+                    ),
+                    child: TagBadge(
+                      text: '${step.minutes} 分钟 · 计时',
+                      color: Steel.ember,
+                    ),
+                  ),
+                ),
             ],
           ),
           if (step.description.isNotEmpty) ...[

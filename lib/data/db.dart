@@ -7,7 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
 
 /// SQLite 封装。移动端走原生插件，桌面端走 ffi。
 ///
-/// 表结构只有当前这一版：recipes / shops / meals / brands。
+/// 表结构只有当前这一版：recipes / shops / meals / brands / shopping / prefs。
 class AppDb {
   AppDb._();
 
@@ -44,6 +44,15 @@ class AppDb {
       onDowngrade: (db, oldVersion, newVersion) async {},
     );
 
+    // 老的开发库直接补上新增的表，不需要版本迁移。
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS shopping ('
+      'id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
+
     _instance = db;
     return db;
   }
@@ -68,6 +77,13 @@ class AppDb {
       'CREATE TABLE brands ('
       'id TEXT PRIMARY KEY, data TEXT NOT NULL, '
       'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE shopping ('
+      'id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
     );
   }
 }

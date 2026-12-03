@@ -20,6 +20,7 @@ class _MealsPageState extends State<MealsPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
   MealChannel? _channel;
+  String _tag = '全部';
   bool _onlyFavorite = false;
 
   @override
@@ -38,15 +39,24 @@ class _MealsPageState extends State<MealsPage> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final query = _query.trim().toLowerCase();
+    final tags = app.allMealTags;
+    final activeTag = tags.contains(_tag) ? _tag : '全部';
 
     final list = app.meals.where((item) {
       if (_onlyFavorite && !item.favorite) return false;
       if (_channel != null && item.channel != _channel) return false;
+      if (activeTag != '全部' &&
+          !item.tags.any(
+            (tag) => tag.toLowerCase() == activeTag.toLowerCase(),
+          )) {
+        return false;
+      }
       if (query.isEmpty) return true;
       return item.shopName.toLowerCase().contains(query) ||
           item.summary.toLowerCase().contains(query) ||
           item.platform.toLowerCase().contains(query) ||
-          item.note.toLowerCase().contains(query);
+          item.note.toLowerCase().contains(query) ||
+          item.tags.any((tag) => tag.toLowerCase().contains(query));
     }).toList();
 
     final groups = <String, List<Meal>>{};
@@ -136,6 +146,17 @@ class _MealsPageState extends State<MealsPage> {
                 label: '平均评分 ${app.averageMealRating == 0 ? '—' : app.averageMealRating.toStringAsFixed(1)}',
                 dense: true,
               ),
+              if (tags.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                for (final tag in tags)
+                  SteelChip(
+                    label: '#$tag',
+                    dense: true,
+                    selected: activeTag == tag,
+                    onTap: () =>
+                        setState(() => _tag = _tag == tag ? '全部' : tag),
+                  ),
+              ],
             ],
           ),
         ),
