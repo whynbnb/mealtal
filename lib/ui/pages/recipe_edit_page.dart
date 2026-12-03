@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -11,7 +12,7 @@ import '../widgets/price_editor.dart';
 import '../widgets/steel_widgets.dart';
 
 class RecipeEditPage extends StatefulWidget {
-  const RecipeEditPage({super.key, this.recipe});
+  RecipeEditPage({super.key, this.recipe});
 
   final Recipe? recipe;
 
@@ -30,7 +31,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
 
   String? _cover;
   double _rating = 0;
-  PriceInfo _price = const PriceInfo();
+  PriceInfo _price = PriceInfo();
   bool _saving = false;
 
   @override
@@ -48,13 +49,13 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
     _tags = TextEditingController(text: recipe?.tags.join(' ') ?? '');
     _cover = recipe?.cover;
     _rating = recipe?.rating ?? 0;
-    _price = recipe?.price ?? const PriceInfo();
+    _price = recipe?.price ?? PriceInfo();
     _ingredients = [
-      for (final item in recipe?.ingredients ?? const <Ingredient>[])
+      for (final item in recipe?.ingredients ?? <Ingredient>[])
         _IngredientDraft.from(item),
     ];
     _steps = [
-      for (final item in recipe?.steps ?? const <RecipeStep>[])
+      for (final item in recipe?.steps ?? <RecipeStep>[])
         _StepDraft.from(item),
     ];
     if (_ingredients.isEmpty) _ingredients.add(_IngredientDraft());
@@ -170,26 +171,26 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
+                constraints: BoxConstraints(maxWidth: 840),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 72),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 72),
                   children: [
                     _coverBlock(),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
                     SteelField(
                       label: '菜名',
                       controller: _title,
                       hint: '例如：铸铁锅番茄牛腩',
                       autofocus: !editing,
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     SteelField(
                       label: '一句话简介',
                       controller: _summary,
                       hint: '可选，卡片上会显示这一行',
                       maxLines: 2,
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(
@@ -200,7 +201,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                             keyboardType: TextInputType.number,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        SizedBox(width: 12),
                         Expanded(
                           child: SteelField(
                             label: '份量（人份）',
@@ -211,38 +212,38 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     SteelField(
                       label: '标签',
                       controller: _tags,
                       hint: '空格或逗号分隔，例如：快手 川菜 下饭',
                       helper: '标签会出现在筛选栏里',
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     PriceEditor(
                       initial: _price,
                       onChanged: (price) => _price = price,
                       hint: '这道菜的参考价；0 表示没设，随机时不影响价格目标',
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     Row(
                       children: [
-                        Text('我的评分', style: T.kicker),
-                        const SizedBox(width: 12),
+                        AppText('我的评分', style: T.kicker),
+                        SizedBox(width: 12),
                         RatingStars(
                           value: _rating,
                           size: 18,
                           onChanged: (value) =>
                               setState(() => _rating = value),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
+                        SizedBox(width: 8),
+                        AppText(
                           _rating == 0 ? '未评分' : _rating.toStringAsFixed(1),
                           style: T.tiny,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30),
                     SectionLabel(
                       text: '材料 · INGREDIENTS',
                       trailing: SteelButton(
@@ -254,13 +255,13 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                             setState(() => _ingredients.add(_IngredientDraft())),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     for (var i = 0; i < _ingredients.length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: EdgeInsets.only(bottom: 10),
                         child: _ingredientRow(i),
                       ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: 22),
                     SectionLabel(
                       text: '步骤 · STEPS',
                       trailing: SteelButton(
@@ -271,13 +272,13 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                         onTap: () => setState(() => _steps.add(_StepDraft())),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     for (var i = 0; i < _steps.length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: EdgeInsets.only(bottom: 10),
                         child: _stepCard(i),
                       ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     SteelButton(
                       label: '再添加一个步骤',
                       icon: Icons.add_rounded,
@@ -285,7 +286,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                       expand: true,
                       onTap: () => setState(() => _steps.add(_StepDraft())),
                     ),
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26),
                     SteelButton(
                       label: _saving ? '保存中…' : '保存菜谱',
                       icon: Icons.check_rounded,
@@ -312,7 +313,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
           fit: StackFit.expand,
           children: [
             SteelImage(name: _cover, icon: Icons.add_photo_alternate_outlined),
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.center,
@@ -333,7 +334,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                       dense: true,
                       onTap: () => setState(() => _cover = null),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                   ],
                   SteelButton(
                     label: _cover == null ? '添加封面' : '更换封面',
@@ -353,7 +354,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
   Widget _ingredientRow(int index) {
     final draft = _ingredients[index];
     return SteelPanel(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -363,7 +364,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
             onTap: () => _pickInto((name) => draft.image = name),
             onClear: () => setState(() => draft.image = null),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               children: [
@@ -377,7 +378,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                         dense: true,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Expanded(
                       flex: 2,
                       child: SteelField(
@@ -388,7 +389,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 SteelField(
                   controller: draft.note,
                   hint: '说明（可选）：切法、替代品、购买提示',
@@ -397,7 +398,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
               ],
             ),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
           SteelIconButton(
             icon: Icons.close_rounded,
             tooltip: '删除材料',
@@ -412,7 +413,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
   Widget _stepCard(int index) {
     final draft = _steps[index];
     return SteelPanel(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -427,18 +428,18 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                   borderRadius: BorderRadius.circular(3),
                   border: Border.all(color: Steel.a(Steel.ember, 0.5)),
                 ),
-                child: Text(
+                child: AppText(
                   '${index + 1}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: Steel.ember,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   '步骤 ${index + 1}',
                   style: T.kicker.copyWith(letterSpacing: 1.4),
                 ),
@@ -463,7 +464,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -473,7 +474,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                   dense: true,
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               SizedBox(
                 width: 96,
                 child: SteelField(
@@ -485,14 +486,14 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           SteelField(
             controller: draft.description,
             hint: '说明：火候、时间、手感、判断标准……',
             dense: true,
             maxLines: 4,
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -502,7 +503,7 @@ class _RecipeEditPageState extends State<RecipeEditPage> {
                 onTap: () => _pickInto((name) => draft.image = name),
                 onClear: () => setState(() => draft.image = null),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 child: InfoHint(
                   message: draft.image == null

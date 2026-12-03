@@ -170,6 +170,7 @@ Future<AppState> _seed() async {
 
   final state = AppState(repo);
   await state.load();
+  await state.setLanguage(AppLanguage.chinese);
   return state;
 }
 
@@ -179,7 +180,7 @@ Future<void> _pumpApp(WidgetTester tester, AppState state, Size size) async {
   await tester.pumpWidget(
     ChangeNotifierProvider<AppState>.value(
       value: state,
-      child: const MealtalApp(),
+      child: MealtalApp(),
     ),
   );
   await tester.pumpAndSettle();
@@ -386,6 +387,54 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await _tapTab(tester, 5);
+    expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('英文与浅色主题能正常渲染', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+      await state.setLanguage(AppLanguage.english);
+      await state.setThemeMode(AppThemeMode.light);
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    expect(find.text('Overview'), findsWidgets);
+    expect(find.text('What to eat today'), findsOneWidget);
+    expect(find.text('菜谱 3 道 · 品牌 1 个 · 店铺 11 家 · 用餐 7 顿'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await _tapTab(tester, 6);
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('数据 · DATA'), findsNothing);
+    expect(find.text('DATA'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('切换语言与主题时停留在设置页', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+      await state.setLanguage(AppLanguage.chinese);
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    await _tapTab(tester, 6);
+    expect(find.text('语言 · LANGUAGE'), findsOneWidget);
+
+    await tester.tap(find.text('英文'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('LANGUAGE'), findsWidgets);
+    expect(find.text('What to eat today'), findsNothing, reason: '不应跳回首页');
+    expect(tester.takeException(), isNull);
+
+    await tester.runAsync(() => state.setThemeMode(AppThemeMode.light));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('LANGUAGE'), findsWidgets);
+    expect(find.text('What to eat today'), findsNothing, reason: '不应跳回首页');
     expect(tester.takeException(), isNull);
   });
 }

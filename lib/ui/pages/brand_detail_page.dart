@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +14,7 @@ import 'shop_detail_page.dart';
 import 'shop_edit_page.dart';
 
 class BrandDetailPage extends StatelessWidget {
-  const BrandDetailPage({super.key, required this.brandId});
+  BrandDetailPage({super.key, required this.brandId});
 
   final String brandId;
 
@@ -29,8 +30,8 @@ class BrandDetailPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('这个品牌已经不在了', style: T.h2),
-              const SizedBox(height: 16),
+              AppText('这个品牌已经不在了', style: T.h2),
+              SizedBox(height: 16),
               SteelButton(
                 label: '返回',
                 onTap: () => Navigator.of(context).maybePop(),
@@ -103,9 +104,9 @@ class BrandDetailPage extends StatelessWidget {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
+                constraints: BoxConstraints(maxWidth: 900),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -118,9 +119,9 @@ class BrandDetailPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    Text(brand.name, style: T.h1),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 22),
+                    AppText(brand.name, style: T.h1),
+                    SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -131,27 +132,27 @@ class BrandDetailPage extends StatelessWidget {
                         for (final tag in brand.tags)
                           if (tag != brand.category)
                             TagBadge(text: '#$tag', color: Steel.ember),
-                        Text(
+                        AppText(
                           '${shops.length} 家店 · ${brand.dishes.length} 道共享菜',
                           style: T.tiny,
                         ),
                       ],
                     ),
                     if (brand.note.isNotEmpty) ...[
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       SteelPanel(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(brand.note, style: T.bodyStrong),
+                        padding: EdgeInsets.all(14),
+                        child: AppText(brand.note, style: T.bodyStrong),
                       ),
                     ],
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26),
                     SectionLabel(
                       text: '共享菜单 · BRAND MENU',
-                      trailing: Text('价格可按店覆盖', style: T.tiny),
+                      trailing: AppText('价格可按店覆盖', style: T.tiny),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     if (brand.dishes.isEmpty)
-                      Text('还没有共享菜品。', style: T.small)
+                      AppText('还没有共享菜品。', style: T.small)
                     else
                       Wrap(
                         spacing: 10,
@@ -164,17 +165,17 @@ class BrandDetailPage extends StatelessWidget {
                             ),
                         ],
                       ),
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30),
                     SectionLabel(
                       text: '旗下店铺 · STORES',
-                      trailing: Text('${shops.length} 家', style: T.tiny),
+                      trailing: AppText('${shops.length} 家', style: T.tiny),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     if (shops.isEmpty)
                       Row(
                         children: [
                           Expanded(
-                            child: Text('这个品牌还没有门店。', style: T.small),
+                            child: AppText('这个品牌还没有门店。', style: T.small),
                           ),
                           SteelButton(
                             label: '添加店铺',
@@ -192,7 +193,7 @@ class BrandDetailPage extends StatelessWidget {
                     else
                       for (final shop in shops)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
+                          padding: EdgeInsets.only(bottom: 8),
                           child: ShopRow(
                             shop: shop,
                             dishCount: app.menuForShop(shop).length,
@@ -203,8 +204,8 @@ class BrandDetailPage extends StatelessWidget {
                             ),
                           ),
                         ),
-                    const SizedBox(height: 18),
-                    Text(
+                    SizedBox(height: 18),
+                    AppText(
                       '创建于 ${fmtDate(brand.createdAt)} · 更新于 ${fmtRelative(brand.updatedAt)}',
                       style: T.tiny,
                     ),
@@ -220,14 +221,14 @@ class BrandDetailPage extends StatelessWidget {
 }
 
 class _BrandDishTile extends StatelessWidget {
-  const _BrandDishTile({required this.dish});
+  _BrandDishTile({required this.dish});
 
   final BrandDish dish;
 
   @override
   Widget build(BuildContext context) {
     return SteelPanel(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -242,7 +243,7 @@ class _BrandDishTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,7 +252,7 @@ class _BrandDishTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         dish.name.isEmpty ? '未命名' : dish.name,
                         style: T.bodyStrong,
                         maxLines: 1,
@@ -259,8 +260,8 @@ class _BrandDishTile extends StatelessWidget {
                       ),
                     ),
                     if (dish.price > 0) ...[
-                      const SizedBox(width: 8),
-                      Text(
+                      SizedBox(width: 8),
+                      AppText(
                         fmtMoney(dish.price),
                         style: T.small.copyWith(
                           color: Steel.steel,
@@ -271,8 +272,8 @@ class _BrandDishTile extends StatelessWidget {
                   ],
                 ),
                 if (dish.note.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
+                  SizedBox(height: 3),
+                  AppText(
                     dish.note,
                     style: T.tiny,
                     maxLines: 2,

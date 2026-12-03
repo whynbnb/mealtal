@@ -27,7 +27,7 @@ Future<void> main() async {
     runApp(
       ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: const MealtalApp(),
+        child: MealtalApp(),
       ),
     );
   } catch (error) {

@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +14,7 @@ import 'recipe_edit_page.dart';
 import 'shop_detail_page.dart';
 
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key, required this.onNavigate});
+  DashboardPage({super.key, required this.onNavigate});
 
   final ValueChanged<int> onNavigate;
 
@@ -24,9 +25,9 @@ class DashboardPage extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
+        constraints: BoxConstraints(maxWidth: 1180),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 30, 24, 56),
+          padding: EdgeInsets.fromLTRB(24, 30, 24, 56),
           children: [
             PageHeader(
               kicker: 'MEALTAL / 总览',
@@ -40,7 +41,7 @@ class DashboardPage extends StatelessWidget {
                   icon: Icons.add_rounded,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const RecipeEditPage(),
+                      builder: (_) => RecipeEditPage(),
                     ),
                   ),
                 ),
@@ -50,21 +51,21 @@ class DashboardPage extends StatelessWidget {
                   kind: SteelButtonKind.ghost,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const MealEditPage(),
+                      builder: (_) => MealEditPage(),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 26),
+            SizedBox(height: 26),
             _Stats(app: app),
-            const SizedBox(height: 14),
-            const _DicePanel(),
-            const SizedBox(height: 30),
+            SizedBox(height: 14),
+            _DicePanel(),
+            SizedBox(height: 30),
             _RecentRecipes(app: app, onSeeAll: () => onNavigate(1)),
-            const SizedBox(height: 32),
+            SizedBox(height: 32),
             _RecentMeals(app: app, onSeeAll: () => onNavigate(4)),
-            const SizedBox(height: 32),
+            SizedBox(height: 32),
             _RecentShops(app: app, onSeeAll: () => onNavigate(3)),
           ],
         ),
@@ -74,7 +75,7 @@ class DashboardPage extends StatelessWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats({required this.app});
+  _Stats({required this.app});
 
   final AppState app;
 
@@ -162,7 +163,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+      padding: EdgeInsets.fromLTRB(16, 15, 16, 15),
       decoration: BoxDecoration(
         color: Steel.panel,
         borderRadius: BorderRadius.circular(6),
@@ -174,9 +175,9 @@ class _StatCard extends StatelessWidget {
           Row(
             children: [
               Container(width: 6, height: 6, color: accent),
-              const SizedBox(width: 7),
+              SizedBox(width: 7),
               Expanded(
-                child: Text(
+                child: AppText(
                   label,
                   style: T.kicker.copyWith(letterSpacing: 1.8),
                   maxLines: 1,
@@ -185,27 +186,27 @@ class _StatCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Flexible(
-                child: Text(
+                child: AppText(
                   value,
                   style: T.number,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 5),
+              SizedBox(width: 5),
               Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(unit, style: T.tiny),
+                padding: EdgeInsets.only(bottom: 4),
+                child: AppText(unit, style: T.tiny),
               ),
             ],
           ),
-          const SizedBox(height: 9),
-          Text(
+          SizedBox(height: 9),
+          AppText(
             hint,
             style: T.tiny,
             maxLines: 1,
@@ -218,7 +219,7 @@ class _StatCard extends StatelessWidget {
 }
 
 class _SeeAll extends StatelessWidget {
-  const _SeeAll({required this.onTap});
+  _SeeAll({required this.onTap});
 
   final VoidCallback onTap;
 
@@ -228,7 +229,7 @@ class _SeeAll extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
-        child: Text(
+        child: AppText(
           '查看全部 →',
           style: T.tiny.copyWith(color: Steel.a(Steel.steel, 0.9)),
         ),
@@ -238,7 +239,7 @@ class _SeeAll extends StatelessWidget {
 }
 
 class _Hint extends StatelessWidget {
-  const _Hint({required this.icon, required this.text, this.action});
+  _Hint({required this.icon, required this.text, this.action});
 
   final IconData icon;
   final String text;
@@ -247,13 +248,13 @@ class _Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SteelPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       child: Row(
         children: [
           Icon(icon, size: 18, color: Steel.faint),
-          const SizedBox(width: 12),
-          Expanded(child: Text(text, style: T.small)),
-          if (action != null) ...[const SizedBox(width: 12), action!],
+          SizedBox(width: 12),
+          Expanded(child: AppText(text, style: T.small)),
+          if (action != null) ...[SizedBox(width: 12), action!],
         ],
       ),
     );
@@ -261,7 +262,7 @@ class _Hint extends StatelessWidget {
 }
 
 class _RecentRecipes extends StatelessWidget {
-  const _RecentRecipes({required this.app, required this.onSeeAll});
+  _RecentRecipes({required this.app, required this.onSeeAll});
 
   final AppState app;
   final VoidCallback onSeeAll;
@@ -273,7 +274,7 @@ class _RecentRecipes extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(text: '最近更新 · 菜谱', trailing: _SeeAll(onTap: onSeeAll)),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         if (items.isEmpty)
           _Hint(
             icon: Icons.menu_book_rounded,
@@ -283,7 +284,7 @@ class _RecentRecipes extends StatelessWidget {
               dense: true,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const RecipeEditPage(),
+                  builder: (_) => RecipeEditPage(),
                 ),
               ),
             ),
@@ -295,7 +296,7 @@ class _RecentRecipes extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.zero,
               itemCount: items.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              separatorBuilder: (context, index) => SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final recipe = items[index];
                 return SizedBox(
@@ -319,7 +320,7 @@ class _RecentRecipes extends StatelessWidget {
 }
 
 class _RecentMeals extends StatelessWidget {
-  const _RecentMeals({required this.app, required this.onSeeAll});
+  _RecentMeals({required this.app, required this.onSeeAll});
 
   final AppState app;
   final VoidCallback onSeeAll;
@@ -331,7 +332,7 @@ class _RecentMeals extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(text: '最近用餐', trailing: _SeeAll(onTap: onSeeAll)),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         if (items.isEmpty)
           _Hint(
             icon: Icons.restaurant_menu_rounded,
@@ -341,14 +342,14 @@ class _RecentMeals extends StatelessWidget {
               dense: true,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const MealEditPage(),
+                  builder: (_) => MealEditPage(),
                 ),
               ),
             ),
           )
         else
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(height: 8),
+            if (i > 0) SizedBox(height: 8),
             MealTile(
               meal: items[i],
               onTap: () => Navigator.of(context).push(
@@ -364,7 +365,7 @@ class _RecentMeals extends StatelessWidget {
 }
 
 class _RecentShops extends StatelessWidget {
-  const _RecentShops({required this.app, required this.onSeeAll});
+  _RecentShops({required this.app, required this.onSeeAll});
 
   final AppState app;
   final VoidCallback onSeeAll;
@@ -376,7 +377,7 @@ class _RecentShops extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(text: '常去小店', trailing: _SeeAll(onTap: onSeeAll)),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         if (items.isEmpty)
           _Hint(
             icon: Icons.storefront_rounded,
@@ -389,7 +390,7 @@ class _RecentShops extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.zero,
               itemCount: items.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              separatorBuilder: (context, index) => SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final shop = items[index];
                 return SizedBox(
@@ -413,18 +414,18 @@ class _RecentShops extends StatelessWidget {
 }
 
 class _DicePanel extends StatelessWidget {
-  const _DicePanel();
+  _DicePanel();
 
   void _roll(BuildContext context) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const RandomPage()),
+      MaterialPageRoute<void>(builder: (_) => RandomPage()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return HoverPanel(
-      padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+      padding: EdgeInsets.fromLTRB(16, 13, 14, 13),
       child: Row(
         children: [
           Container(
@@ -436,34 +437,34 @@ class _DicePanel extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: Steel.a(Steel.ember, 0.35)),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.casino_rounded,
               size: 17,
               color: Steel.ember,
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   '选择困难 · 让我替你决定',
                   style: T.bodyStrong.copyWith(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
+                SizedBox(height: 3),
+                AppText(
                   '随缘 / 外卖 / 下馆子 / 做饭，可设价格目标，也能按标签摇。',
                   style: T.tiny,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           SteelButton(
             label: '摇一次',
             icon: Icons.casino_rounded,

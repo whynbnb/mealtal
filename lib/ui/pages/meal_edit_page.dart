@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -39,7 +40,7 @@ class MealEditPage extends StatefulWidget {
 
 class _MealEditPageState extends State<MealEditPage> {
   static final GlobalKey _shotKey = GlobalKey();
-  static const List<String> _platforms = ['美团', '饿了么', '其他'];
+  static List<String> _platforms = ['美团', '饿了么', '其他'];
 
   final Map<String, int> _qty = <String, int>{};
   final List<_CustomLine> _custom = <_CustomLine>[];
@@ -285,7 +286,7 @@ class _MealEditPageState extends State<MealEditPage> {
     final editing = widget.meal != null;
     final shop = _shop;
     final brand = shop == null ? null : app.brand(shop.brandId);
-    final menu = shop == null ? const <MenuEntry>[] : app.menuForShop(shop);
+    final menu = shop == null ? <MenuEntry>[] : app.menuForShop(shop);
 
     return RepaintBoundary(
       key: _shotKey,
@@ -334,15 +335,15 @@ class _MealEditPageState extends State<MealEditPage> {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
+                constraints: BoxConstraints(maxWidth: 760),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 72),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 72),
                   children: [
                     _shopBlock(app, shop, brand),
                     if (shop != null) ...[
-                      const SizedBox(height: 18),
-                      Text('这顿是', style: T.kicker),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 18),
+                      AppText('这顿是', style: T.kicker),
+                      SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -361,13 +362,13 @@ class _MealEditPageState extends State<MealEditPage> {
                         ],
                       ),
                       if (_channel == MealChannel.delivery) ...[
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text('平台', style: T.tiny),
+                            AppText('平台', style: T.tiny),
                             for (final platform in _platforms)
                               SteelChip(
                                 label: platform,
@@ -382,24 +383,24 @@ class _MealEditPageState extends State<MealEditPage> {
                           ],
                         ),
                       ],
-                      const SizedBox(height: 26),
+                      SizedBox(height: 26),
                       SectionLabel(
                         text: '这顿吃了什么 · DISHES',
-                        trailing: Text('已选 $_selectedDishes 道', style: T.tiny),
+                        trailing: AppText('已选 $_selectedDishes 道', style: T.tiny),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       if (menu.isEmpty)
                         SteelPanel(
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.menu_book_rounded,
                                 size: 18,
                                 color: Steel.faint,
                               ),
-                              const SizedBox(width: 10),
-                              const Expanded(
-                                child: Text(
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: AppText(
                                   '这家店还没有菜单，先加几道菜，下次点单更快。',
                                   style: TextStyle(
                                     fontSize: 12.5,
@@ -424,10 +425,10 @@ class _MealEditPageState extends State<MealEditPage> {
                         for (final entry in menu) _menuRow(entry),
                       for (var i = 0; i < _custom.length; i++)
                         Padding(
-                          padding: const EdgeInsets.only(top: 8),
+                          padding: EdgeInsets.only(top: 8),
                           child: _customRow(i),
                         ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: 10),
                       SteelButton(
                         label: '加一道菜单外的菜',
                         icon: Icons.add_rounded,
@@ -438,7 +439,7 @@ class _MealEditPageState extends State<MealEditPage> {
                           _refreshTotal();
                         }),
                       ),
-                      const SizedBox(height: 18),
+                      SizedBox(height: 18),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -449,19 +450,19 @@ class _MealEditPageState extends State<MealEditPage> {
                               hint: '0',
                               prefixText: '¥ ',
                               keyboardType:
-                                  const TextInputType.numberWithOptions(
+                                  TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
                               helper: '按所选菜品自动合计，也可以手动改（含配送费等）',
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('日期', style: T.kicker),
-                                const SizedBox(height: 7),
+                                AppText('日期', style: T.kicker),
+                                SizedBox(height: 7),
                                 Row(
                                   children: [
                                     Expanded(
@@ -473,7 +474,7 @@ class _MealEditPageState extends State<MealEditPage> {
                                         onTap: _pickDate,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
+                                    SizedBox(width: 8),
                                     SteelChip(
                                       label: '今天',
                                       dense: true,
@@ -488,25 +489,25 @@ class _MealEditPageState extends State<MealEditPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       Row(
                         children: [
-                          Text('评分', style: T.kicker),
-                          const SizedBox(width: 12),
+                          AppText('评分', style: T.kicker),
+                          SizedBox(width: 12),
                           RatingStars(
                             value: _rating,
                             size: 20,
                             onChanged: (value) =>
                                 setState(() => _rating = value),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
+                          SizedBox(width: 8),
+                          AppText(
                             _rating == 0
                                 ? '未评分'
                                 : _rating.toStringAsFixed(1),
                             style: T.tiny,
                           ),
-                          const Spacer(),
+                          Spacer(),
                           SteelChip(
                             label: '收藏这顿',
                             icon: Icons.favorite_rounded,
@@ -517,21 +518,21 @@ class _MealEditPageState extends State<MealEditPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       SteelField(
                         label: '备注',
                         controller: _note,
                         hint: '好吃 / 踩雷 / 下次换什么',
                         maxLines: 3,
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       SteelField(
                         label: '标签',
                         controller: _tags,
                         hint: '加班餐 聚餐 一个人也要好好吃',
                         helper: '空格分隔；用餐页可以按标签筛选，统计页会按标签汇总花销。',
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -541,13 +542,13 @@ class _MealEditPageState extends State<MealEditPage> {
                             onTap: _pickImage,
                             onClear: () => setState(() => _image = null),
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('小票 / 餐品照片', style: T.kicker),
-                                const SizedBox(height: 6),
+                                AppText('小票 / 餐品照片', style: T.kicker),
+                                SizedBox(height: 6),
                                 InfoHint(
                                   message: _image == null
                                       ? '拍张小票或菜品，方便以后回忆价格和分量。'
@@ -558,7 +559,7 @@ class _MealEditPageState extends State<MealEditPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 28),
+                      SizedBox(height: 28),
                       SteelButton(
                         label: _saving ? '保存中…' : '保存这顿',
                         icon: Icons.check_rounded,
@@ -566,21 +567,21 @@ class _MealEditPageState extends State<MealEditPage> {
                         onTap: _saving ? null : _save,
                       ),
                     ] else ...[
-                      const SizedBox(height: 26),
+                      SizedBox(height: 26),
                       SteelPanel(
-                        padding: const EdgeInsets.all(18),
+                        padding: EdgeInsets.all(18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('先选一家店', style: T.h3),
-                            const SizedBox(height: 6),
-                            Text(
+                            AppText('先选一家店', style: T.h3),
+                            SizedBox(height: 6),
+                            AppText(
                               app.shops.isEmpty
                                   ? '用餐记录要挂在店铺下面。先建一家店，菜单也会一起保存。'
                                   : '选好店之后，直接在它的菜单里点菜，金额自动合计。',
                               style: T.small,
                             ),
-                            const SizedBox(height: 14),
+                            SizedBox(height: 14),
                             Wrap(
                               spacing: 10,
                               runSpacing: 10,
@@ -597,7 +598,7 @@ class _MealEditPageState extends State<MealEditPage> {
                                     kind: SteelButtonKind.ghost,
                                     onTap: () => Navigator.of(context).push(
                                       MaterialPageRoute<void>(
-                                        builder: (_) => const ShopEditPage(),
+                                        builder: (_) => ShopEditPage(),
                                       ),
                                     ),
                                   ),
@@ -621,7 +622,7 @@ class _MealEditPageState extends State<MealEditPage> {
   Widget _shopBlock(AppState app, Shop? shop, Brand? brand) {
     if (shop == null) {
       return SteelPanel(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Row(
           children: [
             Container(
@@ -633,18 +634,18 @@ class _MealEditPageState extends State<MealEditPage> {
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: Steel.line),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.storefront_rounded,
                 size: 18,
                 color: Steel.faint,
               ),
             ),
-            const SizedBox(width: 12),
-            const Expanded(
+            SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('还没有选店', style: TextStyle(
+                  AppText('还没有选店', style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: Steel.text,
@@ -667,7 +668,7 @@ class _MealEditPageState extends State<MealEditPage> {
     }
 
     return SteelPanel(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -682,13 +683,13 @@ class _MealEditPageState extends State<MealEditPage> {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(shop.name, style: T.h3),
-                const SizedBox(height: 5),
+                AppText(shop.name, style: T.h3),
+                SizedBox(height: 5),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -705,12 +706,12 @@ class _MealEditPageState extends State<MealEditPage> {
                       TagBadge(text: brand.name, color: Steel.ember),
                     if (shop.category.isNotEmpty)
                       TagBadge(text: shop.category, color: Steel.dim),
-                    Text('${shop.dishes.length} 道菜', style: T.tiny),
+                    AppText('${shop.dishes.length} 道菜', style: T.tiny),
                   ],
                 ),
                 if (shop.address.isNotEmpty) ...[
-                  const SizedBox(height: 5),
-                  Text(
+                  SizedBox(height: 5),
+                  AppText(
                     shop.address,
                     style: T.tiny,
                     maxLines: 1,
@@ -720,7 +721,7 @@ class _MealEditPageState extends State<MealEditPage> {
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           SteelButton(
             label: '更换',
             kind: SteelButtonKind.ghost,
@@ -736,8 +737,8 @@ class _MealEditPageState extends State<MealEditPage> {
     final qty = _qty[entry.dishId] ?? 0;
     final selected = qty > 0;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      margin: EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: selected ? Steel.a(Steel.ember, 0.06) : Steel.panel,
         borderRadius: BorderRadius.circular(4),
@@ -751,7 +752,7 @@ class _MealEditPageState extends State<MealEditPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   entry.name.isEmpty ? '未命名菜品' : entry.name,
                   style: T.bodyStrong.copyWith(fontWeight: FontWeight.w600),
                   maxLines: 1,
@@ -760,10 +761,10 @@ class _MealEditPageState extends State<MealEditPage> {
                 if (entry.price > 0)
                   Row(
                     children: [
-                      Text(fmtMoney(entry.price), style: T.tiny),
+                      AppText(fmtMoney(entry.price), style: T.tiny),
                       if (entry.overridden) ...[
-                        const SizedBox(width: 5),
-                        Text(
+                        SizedBox(width: 5),
+                        AppText(
                           '本店价',
                           style: T.tiny.copyWith(color: Steel.ember),
                         ),
@@ -771,7 +772,7 @@ class _MealEditPageState extends State<MealEditPage> {
                     ],
                   )
                 else
-                  Text('价格未填', style: T.tiny),
+                  AppText('价格未填', style: T.tiny),
               ],
             ),
           ),
@@ -790,7 +791,7 @@ class _MealEditPageState extends State<MealEditPage> {
   Widget _customRow(int index) {
     final line = _custom[index];
     return SteelPanel(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Column(
         children: [
           Row(
@@ -804,7 +805,7 @@ class _MealEditPageState extends State<MealEditPage> {
                   onChanged: (_) => setState(() {}),
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Expanded(
                 flex: 2,
                 child: SteelField(
@@ -812,7 +813,7 @@ class _MealEditPageState extends State<MealEditPage> {
                   hint: '单价',
                   prefixText: '¥ ',
                   dense: true,
-                  keyboardType: const TextInputType.numberWithOptions(
+                  keyboardType: TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   onChanged: (_) => setState(_refreshTotal),
@@ -820,11 +821,11 @@ class _MealEditPageState extends State<MealEditPage> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Row(
             children: [
-              Text('数量', style: T.tiny),
-              const SizedBox(width: 8),
+              AppText('数量', style: T.tiny),
+              SizedBox(width: 8),
               _Stepper(
                 qty: line.qty,
                 onChanged: (value) => setState(() {
@@ -832,7 +833,7 @@ class _MealEditPageState extends State<MealEditPage> {
                   _refreshTotal();
                 }),
               ),
-              const Spacer(),
+              Spacer(),
               SteelIconButton(
                 icon: Icons.close_rounded,
                 tooltip: '删除这道',
@@ -877,7 +878,7 @@ class _CustomLine {
 }
 
 class _Stepper extends StatelessWidget {
-  const _Stepper({required this.qty, required this.onChanged});
+  _Stepper({required this.qty, required this.onChanged});
 
   final int qty;
   final ValueChanged<int> onChanged;
@@ -893,7 +894,7 @@ class _Stepper extends StatelessWidget {
         ),
         SizedBox(
           width: 34,
-          child: Text(
+          child: AppText(
             '$qty',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -913,7 +914,7 @@ class _Stepper extends StatelessWidget {
 }
 
 class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, this.onTap});
+  _StepButton({required this.icon, this.onTap});
 
   final IconData icon;
   final VoidCallback? onTap;
@@ -946,7 +947,7 @@ class _StepButton extends StatelessWidget {
 }
 
 class _ShopPickerDialog extends StatefulWidget {
-  const _ShopPickerDialog({required this.shops});
+  _ShopPickerDialog({required this.shops});
 
   final List<Shop> shops;
 
@@ -969,22 +970,22 @@ class _ShopPickerDialogState extends State<_ShopPickerDialog> {
 
     return Dialog(
       backgroundColor: Steel.panel,
-      insetPadding: const EdgeInsets.all(20),
+      insetPadding: EdgeInsets.all(20),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Steel.lineHi),
+        side: BorderSide(color: Steel.lineHi),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 580),
+        constraints: BoxConstraints(maxWidth: 460, maxHeight: 580),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          padding: EdgeInsets.fromLTRB(18, 18, 18, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Expanded(child: Text('选一家店', style: T.h2)),
+                  Expanded(child: AppText('选一家店', style: T.h2)),
                   SteelIconButton(
                     icon: Icons.close_rounded,
                     tooltip: '关闭',
@@ -992,24 +993,24 @@ class _ShopPickerDialogState extends State<_ShopPickerDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               SteelField(
                 hint: '搜索店名 / 类型 / 菜品',
                 dense: true,
                 autofocus: true,
                 onChanged: (value) => setState(() => _query = value),
-                suffixIcon: const Icon(
+                suffixIcon: Icon(
                   Icons.search_rounded,
                   size: 16,
                   color: Steel.faint,
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Flexible(
                 child: list.isEmpty
                     ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 26),
-                        child: Text(
+                        padding: EdgeInsets.symmetric(vertical: 26),
+                        child: AppText(
                           '没有匹配的店铺',
                           style: T.small,
                           textAlign: TextAlign.center,
@@ -1019,11 +1020,11 @@ class _ShopPickerDialogState extends State<_ShopPickerDialog> {
                         shrinkWrap: true,
                         itemCount: list.length,
                         separatorBuilder: (context, index) =>
-                            const SizedBox(height: 6),
+                            SizedBox(height: 6),
                         itemBuilder: (context, index) {
                           final shop = list[index];
                           return HoverPanel(
-                            padding: const EdgeInsets.symmetric(
+                            padding: EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 10,
                             ),
@@ -1041,13 +1042,13 @@ class _ShopPickerDialogState extends State<_ShopPickerDialog> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                                SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      AppText(
                                         shop.name.isEmpty
                                             ? '未命名小店'
                                             : shop.name,
@@ -1057,15 +1058,15 @@ class _ShopPickerDialogState extends State<_ShopPickerDialog> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 3),
-                                      Text(
+                                      SizedBox(height: 3),
+                                      AppText(
                                         '${shop.channelLabel} · ${shop.dishes.length} 道菜',
                                         style: T.tiny,
                                       ),
                                     ],
                                   ),
                                 ),
-                                const Icon(
+                                Icon(
                                   Icons.chevron_right_rounded,
                                   size: 18,
                                   color: Steel.faint,

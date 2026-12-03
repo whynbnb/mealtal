@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models.dart';
@@ -77,17 +78,17 @@ class _PriceEditorState extends State<PriceEditor> {
   @override
   Widget build(BuildContext context) {
     return SteelPanel(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('价格', style: T.kicker),
-              const Spacer(),
+              AppText('价格', style: T.kicker),
+              Spacer(),
               for (final mode in PriceMode.values)
                 Padding(
-                  padding: const EdgeInsets.only(left: 6),
+                  padding: EdgeInsets.only(left: 6),
                   child: SteelChip(
                     label: mode.label,
                     dense: true,
@@ -100,14 +101,14 @@ class _PriceEditorState extends State<PriceEditor> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           if (_mode == PriceMode.fixed)
             SteelField(
               controller: _value,
               hint: '例如 25',
               prefixText: '¥ ',
               dense: true,
-              keyboardType: const TextInputType.numberWithOptions(
+              keyboardType: TextInputType.numberWithOptions(
                 decimal: true,
               ),
               onChanged: (_) => _emit(),
@@ -122,13 +123,13 @@ class _PriceEditorState extends State<PriceEditor> {
                     hint: '0',
                     prefixText: '¥',
                     dense: true,
-                    keyboardType: const TextInputType.numberWithOptions(
+                    keyboardType: TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     onChanged: (_) => _emit(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: SteelField(
                     controller: _max,
@@ -136,13 +137,13 @@ class _PriceEditorState extends State<PriceEditor> {
                     hint: '0',
                     prefixText: '¥',
                     dense: true,
-                    keyboardType: const TextInputType.numberWithOptions(
+                    keyboardType: TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     onChanged: (_) => _emit(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: SteelField(
                     controller: _typical,
@@ -150,7 +151,7 @@ class _PriceEditorState extends State<PriceEditor> {
                     hint: '0',
                     prefixText: '¥',
                     dense: true,
-                    keyboardType: const TextInputType.numberWithOptions(
+                    keyboardType: TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     onChanged: (_) => _emit(),
@@ -158,7 +159,7 @@ class _PriceEditorState extends State<PriceEditor> {
                 ),
               ],
             ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
             child: InfoHint(

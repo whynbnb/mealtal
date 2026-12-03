@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models.dart';
@@ -31,7 +32,7 @@ class RecipeCard extends StatelessWidget {
           SizedBox(
             height: imageHeight,
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
+              borderRadius: BorderRadius.vertical(
                 top: Radius.circular(5),
               ),
               child: SteelImage(
@@ -42,38 +43,38 @@ class RecipeCard extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+              padding: EdgeInsets.fromLTRB(12, 10, 12, 11),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     recipe.title,
                     style: T.h3,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
+                  SizedBox(height: 4),
+                  AppText(
                     meta,
                     style: T.tiny,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const Spacer(),
+                  Spacer(),
                   Row(
                     children: [
                       if (recipe.minutes > 0) ...[
-                        const Icon(
+                        Icon(
                           Icons.timer_outlined,
                           size: 12,
                           color: Steel.faint,
                         ),
-                        const SizedBox(width: 3),
-                        Text('${recipe.minutes} 分钟', style: T.tiny),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 3),
+                        AppText('${recipe.minutes} 分钟', style: T.tiny),
+                        SizedBox(width: 8),
                       ],
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           recipe.tags.take(2).join(' · '),
                           style: T.tiny.copyWith(
                             color: Steel.a(Steel.steel, 0.8),
@@ -84,14 +85,14 @@ class RecipeCard extends StatelessWidget {
                         ),
                       ),
                       if (recipe.rating > 0) ...[
-                        const SizedBox(width: 6),
-                        const Icon(
+                        SizedBox(width: 6),
+                        Icon(
                           Icons.star_rounded,
                           size: 12,
                           color: Steel.gold,
                         ),
-                        const SizedBox(width: 2),
-                        Text(recipe.rating.toStringAsFixed(1), style: T.tiny),
+                        SizedBox(width: 2),
+                        AppText(recipe.rating.toStringAsFixed(1), style: T.tiny),
                       ],
                     ],
                   ),
@@ -127,7 +128,7 @@ class ShopCard extends StatelessWidget {
           SizedBox(
             height: 112,
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
+              borderRadius: BorderRadius.vertical(
                 top: Radius.circular(5),
               ),
               child: SteelImage(
@@ -138,22 +139,22 @@ class ShopCard extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       if (shop.favorite) ...[
-                        const Icon(
+                        Icon(
                           Icons.favorite_rounded,
                           size: 12,
                           color: Steel.ember,
                         ),
-                        const SizedBox(width: 4),
+                        SizedBox(width: 4),
                       ],
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           shop.name.isEmpty ? '未命名小店' : shop.name,
                           style: T.h3,
                           maxLines: 1,
@@ -162,17 +163,17 @@ class ShopCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 5),
+                  SizedBox(height: 5),
                   Row(
                     children: [
                       if (shop.closed)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(right: 5),
                           child: TagBadge(text: '已歇业', color: Steel.red),
                         ),
                       for (final channel in shop.channels)
                         Padding(
-                          padding: const EdgeInsets.only(right: 5),
+                          padding: EdgeInsets.only(right: 5),
                           child: TagBadge(
                             text: channel.label,
                             color: channel == MealChannel.delivery
@@ -196,16 +197,16 @@ class ShopCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const Spacer(),
+                  Spacer(),
                   Row(
                     children: [
                       RatingStars(value: shop.rating, size: 12),
-                      const Spacer(),
-                      Text('${shop.dishes.length} 道菜', style: T.tiny),
+                      Spacer(),
+                      AppText('${shop.dishes.length} 道菜', style: T.tiny),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
+                  SizedBox(height: 4),
+                  AppText(
                     shop.address.isEmpty ? '未记录地址' : shop.address,
                     style: T.tiny,
                     maxLines: 1,
@@ -222,7 +223,7 @@ class ShopCard extends StatelessWidget {
 }
 
 class MealTile extends StatelessWidget {
-  const MealTile({super.key, required this.meal, this.onTap});
+  MealTile({super.key, required this.meal, this.onTap});
 
   final Meal meal;
   final VoidCallback? onTap;
@@ -234,7 +235,7 @@ class MealTile extends StatelessWidget {
         : Steel.gold;
     return HoverPanel(
       onTap: onTap,
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         children: [
           SizedBox(
@@ -248,7 +249,7 @@ class MealTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,41 +257,41 @@ class MealTile extends StatelessWidget {
                 Row(
                   children: [
                     if (meal.favorite) ...[
-                      const Icon(
+                      Icon(
                         Icons.favorite_rounded,
                         size: 12,
                         color: Steel.ember,
                       ),
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4),
                     ],
                     Flexible(
-                      child: Text(
+                      child: AppText(
                         meal.shopName.isEmpty ? '未命名小店' : meal.shopName,
                         style: T.h3,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     TagBadge(text: meal.channel.label, color: channelColor),
                     if (meal.channel == MealChannel.delivery &&
                         meal.platform.isNotEmpty) ...[
-                      const SizedBox(width: 5),
+                      SizedBox(width: 5),
                       Flexible(
                         child: TagBadge(text: meal.platform),
                       ),
                     ],
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
+                SizedBox(height: 3),
+                AppText(
                   meal.summary.isEmpty ? '未记录菜品' : meal.summary,
                   style: T.tiny,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (meal.tags.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Wrap(
                     spacing: 4,
                     runSpacing: 4,
@@ -303,20 +304,20 @@ class MealTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
+              AppText(
                 fmtMoney(meal.total),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: Steel.text,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(fmtDate(meal.eatenAt), style: T.tiny),
+              SizedBox(height: 4),
+              AppText(fmtDate(meal.eatenAt), style: T.tiny),
             ],
           ),
         ],
@@ -347,7 +348,7 @@ class BrandCard extends StatelessWidget {
           SizedBox(
             height: 112,
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
+              borderRadius: BorderRadius.vertical(
                 top: Radius.circular(5),
               ),
               child: SteelImage(
@@ -358,14 +359,14 @@ class BrandCard extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           brand.name.isEmpty ? '未命名品牌' : brand.name,
                           style: T.h3,
                           maxLines: 1,
@@ -376,13 +377,13 @@ class BrandCard extends StatelessWidget {
                         TagBadge(text: brand.category, color: Steel.dim),
                     ],
                   ),
-                  const SizedBox(height: 5),
-                  Text(
+                  SizedBox(height: 5),
+                  AppText(
                     '$shopCount 家店 · ${brand.dishes.length} 道共享菜',
                     style: T.tiny,
                   ),
-                  const Spacer(),
-                  Text(
+                  Spacer(),
+                  AppText(
                     brand.note.isEmpty ? '共享菜单，价格可按店单独覆盖' : brand.note,
                     style: T.tiny,
                     maxLines: 1,
@@ -423,7 +424,7 @@ class ShopRow extends StatelessWidget {
     ];
     return HoverPanel(
       onTap: onTap,
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         children: [
           SizedBox(
@@ -437,7 +438,7 @@ class ShopRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -445,7 +446,7 @@ class ShopRow extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
+                      child: AppText(
                         shop.name.isEmpty ? '未命名店铺' : shop.name,
                         style: T.bodyStrong.copyWith(
                           fontWeight: FontWeight.w600,
@@ -455,28 +456,28 @@ class ShopRow extends StatelessWidget {
                       ),
                     ),
                     if (shop.closed) ...[
-                      const SizedBox(width: 6),
-                      const TagBadge(text: '已歇业', color: Steel.red),
+                      SizedBox(width: 6),
+                      TagBadge(text: '已歇业', color: Steel.red),
                     ],
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     TagBadge(text: shop.channelLabel, color: Steel.dim),
                     if (shop.rating > 0) ...[
-                      const SizedBox(width: 6),
-                      const Icon(
+                      SizedBox(width: 6),
+                      Icon(
                         Icons.star_rounded,
                         size: 11,
                         color: Steel.gold,
                       ),
-                      const SizedBox(width: 2),
-                      Text(
+                      SizedBox(width: 2),
+                      AppText(
                         shop.rating.toStringAsFixed(1),
                         style: T.tiny,
                       ),
                     ],
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
+                SizedBox(height: 3),
+                AppText(
                   bits.join(' · '),
                   style: T.tiny,
                   maxLines: 1,
@@ -485,8 +486,8 @@ class ShopRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          const Icon(
+          SizedBox(width: 8),
+          Icon(
             Icons.chevron_right_rounded,
             size: 18,
             color: Steel.faint,

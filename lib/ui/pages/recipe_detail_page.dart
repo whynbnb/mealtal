@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,7 +16,7 @@ import '../../util/snapshot.dart';
 class RecipeDetailPage extends StatelessWidget {
   static final GlobalKey _shotKey = GlobalKey();
 
-  const RecipeDetailPage({super.key, required this.recipeId});
+  RecipeDetailPage({super.key, required this.recipeId});
 
   final String recipeId;
 
@@ -31,8 +32,8 @@ class RecipeDetailPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('这道菜谱已经不在了', style: T.h2),
-              const SizedBox(height: 16),
+              AppText('这道菜谱已经不在了', style: T.h2),
+              SizedBox(height: 16),
               SteelButton(
                 label: '返回',
                 onTap: () => Navigator.of(context).maybePop(),
@@ -75,7 +76,7 @@ class RecipeDetailPage extends StatelessWidget {
                 dense: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const ShoppingPage(),
+                    builder: (_) => ShoppingPage(),
                   ),
                 ),
               ),
@@ -113,9 +114,9 @@ class RecipeDetailPage extends StatelessWidget {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
+                constraints: BoxConstraints(maxWidth: 900),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -128,25 +129,25 @@ class RecipeDetailPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: 22),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text(recipe.title, style: T.h1)),
+                        Expanded(child: AppText(recipe.title, style: T.h1)),
                         if (recipe.rating > 0) ...[
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12),
                           Padding(
-                            padding: const EdgeInsets.only(top: 6),
+                            padding: EdgeInsets.only(top: 6),
                             child: RatingStars(value: recipe.rating, size: 17),
                           ),
                         ],
                       ],
                     ),
                     if (recipe.summary.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(recipe.summary, style: T.body),
+                      SizedBox(height: 8),
+                      AppText(recipe.summary, style: T.body),
                     ],
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -176,7 +177,7 @@ class RecipeDetailPage extends StatelessWidget {
                         for (final tag in recipe.tags) TagBadge(text: tag),
                       ],
                     ),
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30),
                     SectionLabel(
                       text: '材料 · INGREDIENTS',
                       trailing: recipe.ingredients.isEmpty
@@ -201,9 +202,9 @@ class RecipeDetailPage extends StatelessWidget {
                               },
                             ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     if (recipe.ingredients.isEmpty)
-                      Text('还没有记录材料。', style: T.small)
+                      AppText('还没有记录材料。', style: T.small)
                     else
                       Wrap(
                         spacing: 10,
@@ -216,22 +217,22 @@ class RecipeDetailPage extends StatelessWidget {
                             ),
                         ],
                       ),
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30),
                     SectionLabel(text: '步骤 · STEPS'),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     if (recipe.steps.isEmpty)
-                      Text('还没有记录步骤。', style: T.small)
+                      AppText('还没有记录步骤。', style: T.small)
                     else
                       for (var i = 0; i < recipe.steps.length; i++)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: EdgeInsets.only(bottom: 10),
                           child: _StepTile(
                             index: i + 1,
                             step: recipe.steps[i],
                           ),
                         ),
-                    const SizedBox(height: 26),
-                    Text(
+                    SizedBox(height: 26),
+                    AppText(
                       '创建于 ${fmtDate(recipe.createdAt)} · 更新于 ${fmtRelative(recipe.updatedAt)}',
                       style: T.tiny,
                     ),
@@ -248,7 +249,7 @@ class RecipeDetailPage extends StatelessWidget {
 }
 
 class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.text});
+  _Meta({required this.icon, required this.text});
 
   final IconData icon;
   final String text;
@@ -256,7 +257,7 @@ class _Meta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
         color: Steel.panel,
         borderRadius: BorderRadius.circular(3),
@@ -266,8 +267,8 @@ class _Meta extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 13, color: Steel.faint),
-          const SizedBox(width: 5),
-          Text(
+          SizedBox(width: 5),
+          AppText(
             text,
             style: T.tiny.copyWith(color: Steel.dim, fontSize: 11.5),
           ),
@@ -278,14 +279,14 @@ class _Meta extends StatelessWidget {
 }
 
 class _IngredientTile extends StatelessWidget {
-  const _IngredientTile({required this.item});
+  _IngredientTile({required this.item});
 
   final Ingredient item;
 
   @override
   Widget build(BuildContext context) {
     return SteelPanel(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -298,7 +299,7 @@ class _IngredientTile extends StatelessWidget {
                 child: SteelImage(name: item.image, icon: Icons.egg_alt_outlined),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
           ],
           Expanded(
             child: Column(
@@ -308,7 +309,7 @@ class _IngredientTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         item.name.isEmpty ? '未命名材料' : item.name,
                         style: T.bodyStrong,
                         maxLines: 2,
@@ -316,8 +317,8 @@ class _IngredientTile extends StatelessWidget {
                       ),
                     ),
                     if (item.amount.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Text(
+                      SizedBox(width: 8),
+                      AppText(
                         item.amount,
                         style: T.small.copyWith(
                           color: Steel.steel,
@@ -328,8 +329,8 @@ class _IngredientTile extends StatelessWidget {
                   ],
                 ),
                 if (item.note.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(item.note, style: T.tiny),
+                  SizedBox(height: 3),
+                  AppText(item.note, style: T.tiny),
                 ],
               ],
             ),
@@ -341,7 +342,7 @@ class _IngredientTile extends StatelessWidget {
 }
 
 class _StepTile extends StatelessWidget {
-  const _StepTile({required this.index, required this.step});
+  _StepTile({required this.index, required this.step});
 
   final int index;
   final RecipeStep step;
@@ -349,7 +350,7 @@ class _StepTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SteelPanel(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -364,18 +365,18 @@ class _StepTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(3),
                   border: Border.all(color: Steel.a(Steel.ember, 0.5)),
                 ),
-                child: Text(
+                child: AppText(
                   '$index',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: Steel.ember,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   step.title.isEmpty ? '步骤 $index' : step.title,
                   style: T.h3,
                 ),
@@ -401,11 +402,11 @@ class _StepTile extends StatelessWidget {
             ],
           ),
           if (step.description.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(step.description, style: T.bodyStrong),
+            SizedBox(height: 10),
+            AppText(step.description, style: T.bodyStrong),
           ],
           if (step.image != null) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: AspectRatio(

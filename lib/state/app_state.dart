@@ -1,7 +1,45 @@
-import 'package:flutter/foundation.dart';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/en.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+
+enum AppLanguage {
+  system('system'),
+  chinese('zh'),
+  english('en');
+
+  const AppLanguage(this.code);
+
+  final String code;
+
+  static AppLanguage parse(Object? value) {
+    for (final item in values) {
+      if (item.code == value?.toString()) return item;
+    }
+    return AppLanguage.system;
+  }
+}
+
+enum AppThemeMode {
+  system('system'),
+  light('light'),
+  dark('dark');
+
+  const AppThemeMode(this.code);
+
+  final String code;
+
+  static AppThemeMode parse(Object? value) {
+    for (final item in values) {
+      if (item.code == value?.toString()) return item;
+    }
+    return AppThemeMode.system;
+  }
+}
 
 /// 全应用共享的数据状态。
 class AppState extends ChangeNotifier {
@@ -20,6 +58,26 @@ class AppState extends ChangeNotifier {
 
   /// 随机时避开最近 N 天内吃过的店和菜；0 表示不限。
   int avoidDays = 0;
+  AppLanguage language = AppLanguage.system;
+  AppThemeMode themeMode = AppThemeMode.system;
+
+  Locale get locale {
+    switch (language) {
+      case AppLanguage.chinese:
+        return const Locale('zh', 'CN');
+      case AppLanguage.english:
+        return const Locale('en', 'US');
+      case AppLanguage.system:
+        return Platform.localeName.toLowerCase().startsWith('zh')
+            ? const Locale('zh', 'CN')
+            : const Locale('en', 'US');
+    }
+  }
+
+  bool get isEnglish => locale.languageCode == 'en';
+
+  /// 中文原文在英文模式下查字典；没收录的文案保留中文。
+  String tr(String text) => isEnglish ? (enStrings[text] ?? text) : text;
 
   Future<void> load() async {
     loading = true;
@@ -31,6 +89,8 @@ class AppState extends ChangeNotifier {
       meals = await _repo.meals();
       shoppingList = await _repo.shoppingList();
       avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
+      language = AppLanguage.parse(await _repo.pref('language'));
+      themeMode = AppThemeMode.parse(await _repo.pref('theme'));
       error = null;
     } catch (e) {
       error = e.toString();
@@ -345,6 +405,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setLanguage(AppLanguage value) async {
+    language = value;
+    await _repo.setPref('language', value.code);
+    notifyListeners();
+  }
+
+  Future<void> setThemeMode(AppThemeMode value) async {
+    themeMode = value;
+    await _repo.setPref('theme', value.code);
+    notifyListeners();
+  }
+
   // -- 导入 ----------------------------------------------------------------
 
   /// 从导出的 JSON 恢复数据。overwrite = 清空后重建；否则按 id 跳过已有记录。
@@ -387,6 +459,12 @@ class AppState extends ChangeNotifier {
     final settings = data['settings'];
     if (settings is Map && settings['avoidDays'] != null) {
       await setAvoidDays(int.tryParse('${settings['avoidDays']}') ?? 0);
+    }
+    if (settings is Map && settings['language'] != null) {
+      await setLanguage(AppLanguage.parse(settings['language']));
+    }
+    if (settings is Map && settings['theme'] != null) {
+      await setThemeMode(AppThemeMode.parse(settings['theme']));
     }
     await load();
   }
@@ -557,6 +635,10 @@ class AppState extends ChangeNotifier {
     'shops': [for (final item in shops) item.toJson()],
     'meals': [for (final item in meals) item.toJson()],
     'shopping': shoppingList.toJson(),
-    'settings': {'avoidDays': avoidDays},
+    'settings': {
+      'avoidDays': avoidDays,
+      'language': language.code,
+      'theme': themeMode.code,
+    },
   };
 }

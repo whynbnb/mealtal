@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +13,7 @@ import '../widgets/price_editor.dart';
 import '../widgets/steel_widgets.dart';
 
 class ShopEditPage extends StatefulWidget {
-  const ShopEditPage({super.key, this.shop, this.brand});
+  ShopEditPage({super.key, this.shop, this.brand});
 
   final Shop? shop;
 
@@ -24,7 +25,7 @@ class ShopEditPage extends StatefulWidget {
 }
 
 class _ShopEditPageState extends State<ShopEditPage> {
-  static const List<String> _presetCategories = [
+  static List<String> _presetCategories = [
     '中餐',
     '日料',
     '面馆',
@@ -48,7 +49,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
       <String, TextEditingController>{};
 
   double _rating = 0;
-  PriceInfo _price = const PriceInfo();
+  PriceInfo _price = PriceInfo();
   bool _favorite = false;
   bool _closed = false;
   bool _delivery = true;
@@ -73,7 +74,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
     _phone = TextEditingController(text: shop?.phone ?? '');
     _note = TextEditingController(text: shop?.note ?? '');
     _rating = shop?.rating ?? 0;
-    _price = shop?.price ?? const PriceInfo();
+    _price = shop?.price ?? PriceInfo();
     _favorite = shop?.favorite ?? false;
     _closed = shop?.closed ?? false;
     _delivery = shop?.delivery ?? true;
@@ -81,7 +82,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
     _images = [...?shop?.images];
     _brandId = shop?.brandId ?? widget.brand?.id ?? '';
     _dishes = [
-      for (final dish in shop?.dishes ?? const <ShopDish>[])
+      for (final dish in shop?.dishes ?? <ShopDish>[])
         _DishDraft.from(dish),
     ];
     if (_dishes.isEmpty) _dishes.add(_DishDraft());
@@ -280,9 +281,9 @@ class _ShopEditPageState extends State<ShopEditPage> {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
+                constraints: BoxConstraints(maxWidth: 840),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 72),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 72),
                   children: [
                     SteelField(
                       label: '店名',
@@ -290,14 +291,14 @@ class _ShopEditPageState extends State<ShopEditPage> {
                       hint: '例如：巷口那家牛肉面',
                       autofocus: !editing,
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     SteelField(
                       label: '类型',
                       controller: _category,
                       hint: '中餐 / 面馆 / 汉堡……',
                       helper: '同类型的店铺会在详情页的「同类店铺」里互相推荐',
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -311,24 +312,24 @@ class _ShopEditPageState extends State<ShopEditPage> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: 18),
                     SteelField(
                       label: '标签',
                       controller: _tags,
                       hint: '自助餐 深夜营业 适合聚餐',
                       helper: '空格或逗号分隔。随机决定和按标签筛选都会用到，比如选「自助餐」只摇这类店。',
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: 18),
                     PriceEditor(
                       initial: _price,
                       onChanged: (price) => _price = price,
                       hint: '这一顿的参考价；留 0 就按随机到的菜品小计计算',
                     ),
-                    const SizedBox(height: 18),
-                    Text('所属品牌', style: T.kicker),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 18),
+                    AppText('所属品牌', style: T.kicker),
+                    SizedBox(height: 8),
                     SteelPanel(
-                      padding: const EdgeInsets.all(12),
+                      padding: EdgeInsets.all(12),
                       child: Row(
                         children: [
                           Container(
@@ -348,12 +349,12 @@ class _ShopEditPageState extends State<ShopEditPage> {
                               color: Steel.faint,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   _brand?.name ?? '独立店铺',
                                   style: T.bodyStrong.copyWith(
                                     fontWeight: FontWeight.w600,
@@ -361,8 +362,8 @@ class _ShopEditPageState extends State<ShopEditPage> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
+                                SizedBox(height: 3),
+                                AppText(
                                   _brand == null
                                       ? '不共享菜单，菜品全部自己维护'
                                       : '共享 ${_brand!.dishes.length} 道菜 · 本店可单独定价',
@@ -373,7 +374,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           SteelButton(
                             label: _brand == null ? '关联品牌' : '更换品牌',
                             kind: SteelButtonKind.ghost,
@@ -383,9 +384,9 @@ class _ShopEditPageState extends State<ShopEditPage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    Text('经营方式', style: T.kicker),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 18),
+                    AppText('经营方式', style: T.kicker),
+                    SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -407,38 +408,38 @@ class _ShopEditPageState extends State<ShopEditPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     SteelField(
                       label: '地址',
                       controller: _address,
                       hint: '写到能找到的详细程度',
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     SteelField(
                       label: '电话',
                       controller: _phone,
                       hint: '可选',
                       keyboardType: TextInputType.phone,
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: 18),
                     Row(
                       children: [
-                        Text('评分', style: T.kicker),
-                        const SizedBox(width: 12),
+                        AppText('评分', style: T.kicker),
+                        SizedBox(width: 12),
                         RatingStars(
                           value: _rating,
                           size: 20,
                           onChanged: (value) =>
                               setState(() => _rating = value),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
+                        SizedBox(width: 8),
+                        AppText(
                           _rating == 0 ? '未评分' : _rating.toStringAsFixed(1),
                           style: T.tiny,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -460,16 +461,16 @@ class _ShopEditPageState extends State<ShopEditPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: 18),
                     SteelField(
                       label: '备注',
                       controller: _note,
                       hint: '必点什么、几点去不用排队、避雷……',
                       maxLines: 4,
                     ),
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26),
                     SectionLabel(text: '照片 · PHOTOS'),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -493,7 +494,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(color: Steel.line),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.add_photo_alternate_outlined,
                                 size: 20,
                                 color: Steel.faint,
@@ -503,23 +504,23 @@ class _ShopEditPageState extends State<ShopEditPage> {
                       ],
                     ),
                     if (_brand != null) ...[
-                      const SizedBox(height: 26),
+                      SizedBox(height: 26),
                       SectionLabel(
                         text: '品牌共享菜单 · 本店价格',
-                        trailing: const InfoHint(message: '留空 = 跟随品牌'),
+                        trailing: InfoHint(message: '留空 = 跟随品牌'),
                       ),
-                      const SizedBox(height: 8),
-                      const InfoHint(
+                      SizedBox(height: 8),
+                      InfoHint(
                         message: '改价只影响本店；清空输入框就回到品牌默认价。',
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: 10),
                       for (final dish in _brand!.dishes)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
+                          padding: EdgeInsets.only(bottom: 8),
                           child: _brandDishRow(dish),
                         ),
                     ],
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26),
                     SectionLabel(
                       text: _brand == null ? '菜单 · MENU' : '店铺特有菜品 · OWN DISHES',
                       trailing: SteelButton(
@@ -530,13 +531,13 @@ class _ShopEditPageState extends State<ShopEditPage> {
                         onTap: () => setState(() => _dishes.add(_DishDraft())),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     for (var i = 0; i < _dishes.length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: EdgeInsets.only(bottom: 10),
                         child: _dishRow(i),
                       ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
                     SteelButton(
                       label: _saving ? '保存中…' : '保存店铺',
                       icon: Icons.check_rounded,
@@ -555,25 +556,25 @@ class _ShopEditPageState extends State<ShopEditPage> {
 
   Widget _brandDishRow(BrandDish dish) {
     return SteelPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   dish.name.isEmpty ? '未命名菜品' : dish.name,
                   style: T.bodyStrong.copyWith(fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
-                Text('品牌默认 ${fmtMoney(dish.price)}', style: T.tiny),
+                SizedBox(height: 2),
+                AppText('品牌默认 ${fmtMoney(dish.price)}', style: T.tiny),
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           SizedBox(
             width: 122,
             child: SteelField(
@@ -581,7 +582,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
               hint: '跟随品牌',
               prefixText: '¥ ',
               dense: true,
-              keyboardType: const TextInputType.numberWithOptions(
+              keyboardType: TextInputType.numberWithOptions(
                 decimal: true,
               ),
             ),
@@ -594,7 +595,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
   Widget _dishRow(int index) {
     final draft = _dishes[index];
     return SteelPanel(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -608,7 +609,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
             },
             onClear: () => setState(() => draft.image = null),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               children: [
@@ -622,7 +623,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
                         dense: true,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Expanded(
                       flex: 2,
                       child: SteelField(
@@ -630,14 +631,14 @@ class _ShopEditPageState extends State<ShopEditPage> {
                         hint: '价格',
                         prefixText: '¥ ',
                         dense: true,
-                        keyboardType: const TextInputType.numberWithOptions(
+                        keyboardType: TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 SteelField(
                   controller: draft.note,
                   hint: '口味备注（可选）：加辣、少面、必点……',
@@ -646,7 +647,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
               ],
             ),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
           SteelIconButton(
             icon: Icons.close_rounded,
             tooltip: '删除菜品',
@@ -707,7 +708,7 @@ class _DishDraft {
 
 
 class _BrandPickerDialog extends StatefulWidget {
-  const _BrandPickerDialog({required this.brands, required this.selectedId});
+  _BrandPickerDialog({required this.brands, required this.selectedId});
 
   final List<Brand> brands;
   final String selectedId;
@@ -730,22 +731,22 @@ class _BrandPickerDialogState extends State<_BrandPickerDialog> {
 
     return Dialog(
       backgroundColor: Steel.panel,
-      insetPadding: const EdgeInsets.all(20),
+      insetPadding: EdgeInsets.all(20),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Steel.lineHi),
+        side: BorderSide(color: Steel.lineHi),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 560),
+        constraints: BoxConstraints(maxWidth: 440, maxHeight: 560),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          padding: EdgeInsets.fromLTRB(18, 18, 18, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Expanded(child: Text('所属品牌', style: T.h2)),
+                  Expanded(child: AppText('所属品牌', style: T.h2)),
                   SteelIconButton(
                     icon: Icons.close_rounded,
                     tooltip: '关闭',
@@ -753,19 +754,19 @@ class _BrandPickerDialogState extends State<_BrandPickerDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               SteelField(
                 hint: '搜索品牌',
                 dense: true,
                 autofocus: true,
                 onChanged: (value) => setState(() => _query = value),
-                suffixIcon: const Icon(
+                suffixIcon: Icon(
                   Icons.search_rounded,
                   size: 16,
                   color: Steel.faint,
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
@@ -778,7 +779,7 @@ class _BrandPickerDialogState extends State<_BrandPickerDialog> {
                     ),
                     for (final brand in list)
                       Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                        padding: EdgeInsets.only(top: 6),
                         child: _option(
                           title: brand.name.isEmpty ? '未命名品牌' : brand.name,
                           subtitle:
@@ -789,8 +790,8 @@ class _BrandPickerDialogState extends State<_BrandPickerDialog> {
                       ),
                     if (list.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 22),
-                        child: Text(
+                        padding: EdgeInsets.symmetric(vertical: 22),
+                        child: AppText(
                           '没有匹配的品牌',
                           style: T.small,
                           textAlign: TextAlign.center,
@@ -815,7 +816,7 @@ class _BrandPickerDialogState extends State<_BrandPickerDialog> {
     final selected = widget.selectedId == value;
     return HoverPanel(
       selected: selected,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       onTap: () => Navigator.of(context).pop(value),
       child: Row(
         children: [
@@ -824,24 +825,24 @@ class _BrandPickerDialogState extends State<_BrandPickerDialog> {
             size: 17,
             color: selected ? Steel.ember : Steel.faint,
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   style: T.bodyStrong.copyWith(fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
-                Text(subtitle, style: T.tiny),
+                SizedBox(height: 2),
+                AppText(subtitle, style: T.tiny),
               ],
             ),
           ),
           if (selected)
-            const Icon(Icons.check_rounded, size: 16, color: Steel.ember),
+            Icon(Icons.check_rounded, size: 16, color: Steel.ember),
         ],
       ),
     );

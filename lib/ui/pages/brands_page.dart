@@ -9,7 +9,7 @@ import 'brand_detail_page.dart';
 import 'brand_edit_page.dart';
 
 class BrandsPage extends StatefulWidget {
-  const BrandsPage({super.key});
+  BrandsPage({super.key});
 
   @override
   State<BrandsPage> createState() => _BrandsPageState();
@@ -27,7 +27,7 @@ class _BrandsPageState extends State<BrandsPage> {
 
   void _openEditor() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const BrandEditPage()),
+      MaterialPageRoute<void>(builder: (_) => BrandEditPage()),
     );
   }
 
@@ -46,11 +46,11 @@ class _BrandsPageState extends State<BrandsPage> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
+        constraints: BoxConstraints(maxWidth: 1180),
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
+              padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
               sliver: SliverToBoxAdapter(
                 child: PageHeader(
                   kicker: 'BRANDS / 品牌',
@@ -69,7 +69,7 @@ class _BrandsPageState extends State<BrandsPage> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+              padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
               sliver: SliverToBoxAdapter(
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -80,7 +80,7 @@ class _BrandsPageState extends State<BrandsPage> {
                     hint: '搜索品牌 / 菜品',
                     dense: true,
                       onChanged: (value) => setState(() => _query = value),
-                      suffixIcon: const Icon(
+                      suffixIcon: Icon(
                         Icons.search_rounded,
                         size: 16,
                         color: Steel.faint,
@@ -91,7 +91,7 @@ class _BrandsPageState extends State<BrandsPage> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 52),
+              padding: EdgeInsets.fromLTRB(24, 18, 24, 52),
               sliver: list.isEmpty
                   ? SliverToBoxAdapter(
                       child: app.brands.isEmpty
@@ -106,7 +106,7 @@ class _BrandsPageState extends State<BrandsPage> {
                                 onTap: _openEditor,
                               ),
                             )
-                          : const EmptyState(
+                          : EmptyState(
                               icon: Icons.search_off_rounded,
                               title: '没有匹配的品牌',
                               hint: '换个关键词试试。',
@@ -114,7 +114,7 @@ class _BrandsPageState extends State<BrandsPage> {
                     )
                   : SliverGrid(
                       gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                          SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 330,
                             mainAxisExtent: 216,
                             crossAxisSpacing: 14,

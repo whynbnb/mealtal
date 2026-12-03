@@ -1,5 +1,8 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 
 /// 一块钢板：细边、方角、无阴影。
@@ -8,15 +11,15 @@ class SteelPanel extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.color = Steel.panel,
-    this.borderColor = Steel.line,
+    this.color,
+    this.borderColor,
     this.radius = 6,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color color;
-  final Color borderColor;
+  final Color? color;
+  final Color? borderColor;
   final double radius;
 
   @override
@@ -24,9 +27,9 @@ class SteelPanel extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: color ?? Steel.panel,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: borderColor ?? Steel.line),
       ),
       child: child,
     );
@@ -39,7 +42,7 @@ class HoverPanel extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
-    this.padding = EdgeInsets.zero,
+    this.padding = const EdgeInsets.all(0),
     this.radius = 6,
     this.selected = false,
   });
@@ -74,7 +77,7 @@ class _HoverPanelState extends State<HoverPanel> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 130),
+          duration: Duration(milliseconds: 130),
           curve: Curves.easeOut,
           padding: widget.padding,
           decoration: BoxDecoration(
@@ -124,9 +127,9 @@ class _SteelButtonState extends State<SteelButton> {
     final (bg, fg, border) = switch (widget.kind) {
       SteelButtonKind.primary => (
         enabled
-            ? (_hover ? const Color(0xFFFF7F47) : Steel.ember)
+            ? (_hover ? Color(0xFFFF7F47) : Steel.ember)
             : Steel.a(Steel.ember, 0.35),
-        const Color(0xFF1A0B04),
+        Color(0xFF1A0B04),
         Colors.transparent,
       ),
       SteelButtonKind.ghost => (
@@ -147,10 +150,10 @@ class _SteelButtonState extends State<SteelButton> {
       children: [
         if (widget.icon != null) ...[
           Icon(widget.icon, size: widget.dense ? 14 : 16, color: fg),
-          const SizedBox(width: 7),
+          SizedBox(width: 7),
         ],
         Flexible(
-          child: Text(
+          child: AppText(
             widget.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -177,7 +180,7 @@ class _SteelButtonState extends State<SteelButton> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: Duration(milliseconds: 120),
           height: widget.dense ? 32 : 38,
           padding: EdgeInsets.symmetric(horizontal: widget.dense ? 12 : 15),
           decoration: BoxDecoration(
@@ -198,14 +201,14 @@ class SteelIconButton extends StatelessWidget {
     required this.icon,
     this.onTap,
     this.tooltip,
-    this.color = Steel.dim,
+    this.color,
     this.size = 30,
   });
 
   final IconData icon;
   final VoidCallback? onTap;
   final String? tooltip;
-  final Color color;
+  final Color? color;
   final double size;
 
   @override
@@ -216,18 +219,21 @@ class SteelIconButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: BoxConstraints.tightFor(width: size, height: size),
       splashRadius: size * 0.5,
-      color: color,
+      color: color ?? Steel.dim,
       hoverColor: Steel.panelAlt,
       icon: Icon(icon),
     );
     if (tooltip == null) return button;
-    return Tooltip(message: tooltip!, child: button);
+    return Tooltip(
+      message: context.watch<AppState>().tr(tooltip!),
+      child: button,
+    );
   }
 }
 
 /// 说明文字默认收起，鼠标悬浮或长按时才显示。
 class InfoHint extends StatelessWidget {
-  const InfoHint({super.key, required this.message, this.color});
+  InfoHint({super.key, required this.message, this.color});
 
   final String message;
   final Color? color;
@@ -235,12 +241,12 @@ class InfoHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: message,
+      message: context.watch<AppState>().tr(message),
       preferBelow: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.help,
         child: Padding(
-          padding: const EdgeInsets.all(2),
+          padding: EdgeInsets.all(2),
           child: Icon(
             Icons.info_outline_rounded,
             size: 13,
@@ -322,7 +328,7 @@ class SteelField extends StatelessWidget {
           vertical: dense ? 10 : 13,
         ),
         prefixText: prefixText,
-        prefixStyle: const TextStyle(
+        prefixStyle: TextStyle(
           color: Steel.faint,
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -330,24 +336,24 @@ class SteelField extends StatelessWidget {
         suffixIcon: suffixIcon == null
             ? null
             : Padding(
-                padding: const EdgeInsets.only(right: 10),
+                padding: EdgeInsets.only(right: 10),
                 child: suffixIcon,
               ),
-        suffixIconConstraints: const BoxConstraints(
+        suffixIconConstraints: BoxConstraints(
           minWidth: 28,
           minHeight: 28,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Steel.line),
+          borderSide: BorderSide(color: Steel.line),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Steel.line),
+          borderSide: BorderSide(color: Steel.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Steel.ember, width: 1.2),
+          borderSide: BorderSide(color: Steel.ember, width: 1.2),
         ),
       ),
     );
@@ -358,11 +364,11 @@ class SteelField extends StatelessWidget {
       children: [
         if (label != null || helper != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 7),
+            padding: EdgeInsets.only(bottom: 7),
             child: Row(
               children: [
-                if (label != null) Text(label!, style: T.kicker),
-                const Spacer(),
+                if (label != null) AppText(label!, style: T.kicker),
+                Spacer(),
                 if (helper != null) InfoHint(message: helper!),
               ],
             ),
@@ -402,7 +408,7 @@ class SteelChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: animate
-              ? const Duration(milliseconds: 120)
+              ? Duration(milliseconds: 120)
               : Duration.zero,
           padding: EdgeInsets.symmetric(
             horizontal: dense ? 10 : 12,
@@ -424,9 +430,9 @@ class SteelChip extends StatelessWidget {
                   size: dense ? 12 : 13,
                   color: selected ? Steel.ember : Steel.dim,
                 ),
-                const SizedBox(width: 5),
+                SizedBox(width: 5),
               ],
-              Text(
+              AppText(
                 label,
                 style: TextStyle(
                   fontSize: dense ? 11.5 : 12.5,
@@ -444,20 +450,24 @@ class SteelChip extends StatelessWidget {
 }
 
 class SectionLabel extends StatelessWidget {
-  const SectionLabel({super.key, required this.text, this.trailing});
+  SectionLabel({super.key, required this.text, this.trailing});
 
   final String text;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
+    final english = context.watch<AppState>().isEnglish;
+    final label = english && text.contains('·')
+        ? text.split('·').last.trim()
+        : text;
     return Row(
       children: [
         Container(width: 3, height: 12, color: Steel.ember),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Expanded(
-          child: Text(
-            text,
+          child: AppText(
+            label,
             style: T.kicker.copyWith(letterSpacing: 1.6, color: Steel.dim),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -470,21 +480,21 @@ class SectionLabel extends StatelessWidget {
 }
 
 class TagBadge extends StatelessWidget {
-  const TagBadge({super.key, required this.text, this.color = Steel.steel});
+  const TagBadge({super.key, required this.text, this.color});
 
   final String text;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
-        color: Steel.a(color, 0.08),
+        color: Steel.a(color ?? Steel.steel, 0.08),
         borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: Steel.a(color, 0.35)),
+        border: Border.all(color: Steel.a(color ?? Steel.steel, 0.35)),
       ),
-      child: Text(
+      child: AppText(
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -492,7 +502,7 @@ class TagBadge extends StatelessWidget {
           fontSize: 10,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
-          color: color,
+          color: color ?? Steel.steel,
         ),
       ),
     );
@@ -505,13 +515,13 @@ class RatingStars extends StatelessWidget {
     this.value = 0,
     this.onChanged,
     this.size = 16,
-    this.color = Steel.gold,
+    this.color,
   });
 
   final double value;
   final ValueChanged<double>? onChanged;
   final double size;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -525,7 +535,7 @@ class RatingStars extends StatelessWidget {
                 ? null
                 : () => onChanged!(value == i + 1 ? 0 : i + 1.0),
             child: Padding(
-              padding: const EdgeInsets.only(right: 2),
+              padding: EdgeInsets.only(right: 2),
               child: Icon(
                 value >= i + 0.75
                     ? Icons.star_rounded
@@ -533,7 +543,9 @@ class RatingStars extends StatelessWidget {
                           ? Icons.star_half_rounded
                           : Icons.star_outline_rounded),
                 size: size,
-                color: value >= i + 0.25 ? color : Steel.a(Steel.dim, 0.35),
+                color: value >= i + 0.25
+                    ? (color ?? Steel.gold)
+                    : Steel.a(Steel.dim, 0.35),
               ),
             ),
           ),
@@ -558,6 +570,7 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final english = context.watch<AppState>().isEnglish;
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < 600;
@@ -566,13 +579,13 @@ class PageHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (kicker != null) ...[
-              Text(kicker!, style: T.kickerEmber),
-              const SizedBox(height: 9),
+              AppText(kicker!, style: T.kickerEmber),
+              SizedBox(height: 9),
             ],
-            Text(title, style: T.h1),
-            if (subtitle != null) ...[
-              const SizedBox(height: 8),
-              Text(subtitle!, style: T.body),
+            AppText(title, style: T.h1),
+            if (subtitle != null && !english) ...[
+              SizedBox(height: 8),
+              AppText(subtitle!, style: T.body),
             ],
           ],
         );
@@ -582,7 +595,7 @@ class PageHeader extends StatelessWidget {
             children: [
               titleBlock,
               if (actions.isNotEmpty) ...[
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 Wrap(spacing: 10, runSpacing: 10, children: actions),
               ],
             ],
@@ -594,12 +607,12 @@ class PageHeader extends StatelessWidget {
             Expanded(child: titleBlock),
             if (actions.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(left: 16),
+                padding: EdgeInsets.only(left: 16),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 10),
+                      if (i > 0) SizedBox(width: 10),
                       actions[i],
                     ],
                   ],
@@ -630,8 +643,8 @@ class SteelTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
+      padding: EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
         color: Steel.bgDeep,
         border: Border(bottom: BorderSide(color: Steel.line)),
       ),
@@ -648,15 +661,15 @@ class SteelTopBar extends StatelessWidget {
                   size: 36,
                   onTap: onBack,
                 ),
-              if (onBack != null) const SizedBox(width: 6),
+              if (onBack != null) SizedBox(width: 6),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (kicker != null) Text(kicker!, style: T.kickerEmber),
-                    if (kicker != null) const SizedBox(height: 3),
-                    Text(
+                    if (kicker != null) AppText(kicker!, style: T.kickerEmber),
+                    if (kicker != null) SizedBox(height: 3),
+                    AppText(
                       title,
                       style: T.h3.copyWith(fontSize: 15),
                       maxLines: 1,
@@ -666,12 +679,12 @@ class SteelTopBar extends StatelessWidget {
                 ),
               ),
               if (actions.isNotEmpty) ...[
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
+                      if (i > 0) SizedBox(width: 8),
                       actions[i],
                     ],
                   ],
@@ -703,7 +716,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 52, horizontal: 24),
+        padding: EdgeInsets.symmetric(vertical: 52, horizontal: 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -717,14 +730,14 @@ class EmptyState extends StatelessWidget {
               ),
               child: Icon(icon, size: 24, color: Steel.faint),
             ),
-            const SizedBox(height: 16),
-            Text(title, style: T.h3),
-            const SizedBox(height: 6),
+            SizedBox(height: 16),
+            AppText(title, style: T.h3),
+            SizedBox(height: 6),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: Text(hint, style: T.small, textAlign: TextAlign.center),
+              constraints: BoxConstraints(maxWidth: 380),
+              child: AppText(hint, style: T.small, textAlign: TextAlign.center),
             ),
-            if (action != null) ...[const SizedBox(height: 18), action!],
+            if (action != null) ...[SizedBox(height: 18), action!],
           ],
         ),
       ),
@@ -744,23 +757,23 @@ Future<bool> confirmAction(
     barrierColor: Steel.a(Colors.black, 0.62),
     builder: (ctx) => Dialog(
       backgroundColor: Steel.panel,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: EdgeInsets.all(24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Steel.lineHi),
+        side: BorderSide(color: Steel.lineHi),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        constraints: BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+          padding: EdgeInsets.fromLTRB(22, 22, 22, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: T.h2),
-              const SizedBox(height: 10),
-              Text(message, style: T.body),
-              const SizedBox(height: 22),
+              AppText(title, style: T.h2),
+              SizedBox(height: 10),
+              AppText(message, style: T.body),
+              SizedBox(height: 22),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -769,7 +782,7 @@ Future<bool> confirmAction(
                     kind: SteelButtonKind.ghost,
                     onTap: () => Navigator.of(ctx).pop(false),
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10),
                   SteelButton(
                     label: confirmLabel,
                     kind: danger
@@ -793,19 +806,19 @@ void toast(BuildContext context, String message) {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(
+      content: AppText(
         message,
-        style: const TextStyle(fontSize: 13, color: Steel.text),
+        style: TextStyle(fontSize: 13, color: Steel.text),
       ),
       backgroundColor: Steel.panelHi,
       behavior: SnackBarBehavior.floating,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      margin: EdgeInsets.fromLTRB(16, 0, 16, 16),
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(6),
-        side: const BorderSide(color: Steel.lineHi),
+        side: BorderSide(color: Steel.lineHi),
       ),
-      duration: const Duration(seconds: 2),
+      duration: Duration(seconds: 2),
     ),
   );
 }

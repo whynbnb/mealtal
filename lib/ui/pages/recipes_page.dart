@@ -11,7 +11,7 @@ import 'recipe_edit_page.dart';
 import 'shopping_page.dart';
 
 class RecipesPage extends StatefulWidget {
-  const RecipesPage({super.key});
+  RecipesPage({super.key});
 
   @override
   State<RecipesPage> createState() => _RecipesPageState();
@@ -23,7 +23,7 @@ class _RecipesPageState extends State<RecipesPage> {
   String _tag = '全部';
   int _sort = 0;
 
-  static const List<String> _sorts = ['最近更新', '评分', '时长'];
+  static List<String> _sorts = ['最近更新', '评分', '时长'];
 
   @override
   void dispose() {
@@ -61,7 +61,7 @@ class _RecipesPageState extends State<RecipesPage> {
 
   void _openEditor() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const RecipeEditPage()),
+      MaterialPageRoute<void>(builder: (_) => RecipeEditPage()),
     );
   }
 
@@ -74,11 +74,11 @@ class _RecipesPageState extends State<RecipesPage> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
+        constraints: BoxConstraints(maxWidth: 1180),
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
+              padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
               sliver: SliverToBoxAdapter(
                 child: PageHeader(
                   kicker: 'RECIPES / 菜谱',
@@ -98,7 +98,7 @@ class _RecipesPageState extends State<RecipesPage> {
                       kind: SteelButtonKind.ghost,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const ShoppingPage(),
+                          builder: (_) => ShoppingPage(),
                         ),
                       ),
                     ),
@@ -107,7 +107,7 @@ class _RecipesPageState extends State<RecipesPage> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+              padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,7 +125,7 @@ class _RecipesPageState extends State<RecipesPage> {
                             dense: true,
                             onChanged: (value) =>
                                 setState(() => _query = value),
-                            suffixIcon: const Icon(
+                            suffixIcon: Icon(
                               Icons.search_rounded,
                               size: 16,
                               color: Steel.faint,
@@ -142,7 +142,7 @@ class _RecipesPageState extends State<RecipesPage> {
                       ],
                     ),
                     if (tags.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -168,7 +168,7 @@ class _RecipesPageState extends State<RecipesPage> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 52),
+              padding: EdgeInsets.fromLTRB(24, 18, 24, 52),
               sliver: list.isEmpty
                   ? SliverToBoxAdapter(
                       child: app.recipes.isEmpty
@@ -182,7 +182,7 @@ class _RecipesPageState extends State<RecipesPage> {
                                 onTap: _openEditor,
                               ),
                             )
-                          : const EmptyState(
+                          : EmptyState(
                               icon: Icons.search_off_rounded,
                               title: '没有匹配的菜谱',
                               hint: '换个关键词，或者把标签切回「全部」。',
@@ -190,7 +190,7 @@ class _RecipesPageState extends State<RecipesPage> {
                     )
                   : SliverGrid(
                       gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                          SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 340,
                             mainAxisExtent: 250,
                             crossAxisSpacing: 14,

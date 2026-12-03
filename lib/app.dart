@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import 'state/app_state.dart';
 import 'theme/steel_theme.dart';
 import 'ui/shell.dart';
 
@@ -8,14 +11,40 @@ class MealtalApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    final light = app.themeMode == AppThemeMode.light ||
+        (app.themeMode == AppThemeMode.system &&
+            platform == Brightness.light);
+    Steel.apply(light: light);
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        statusBarIconBrightness:
+            light ? Brightness.dark : Brightness.light,
+        statusBarBrightness: light ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: Steel.bgDeep,
+        systemNavigationBarIconBrightness:
+            light ? Brightness.dark : Brightness.light,
+      ),
+    );
+
+    final themeMode = switch (app.themeMode) {
+      AppThemeMode.system => ThemeMode.system,
+      AppThemeMode.light => ThemeMode.light,
+      AppThemeMode.dark => ThemeMode.dark,
+    };
+
     return MaterialApp(
-      title: '钢与铁 · Mealtal',
+      title: app.tr('钢与铁 · Mealtal'),
       debugShowCheckedModeBanner: false,
-      theme: buildSteelTheme(),
-      locale: const Locale('zh', 'CN'),
+      theme: buildSteelTheme(light: true),
+      darkTheme: buildSteelTheme(light: false),
+      themeMode: themeMode,
+      locale: app.locale,
       supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const ShellPage(),
+      home: ShellPage(),
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         minScaleFactor: 0.9,
         maxScaleFactor: 1.3,
@@ -34,7 +63,7 @@ class BootErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildSteelTheme(),
+      theme: buildSteelTheme(light: false),
       home: Scaffold(
         backgroundColor: Steel.bg,
         body: Center(

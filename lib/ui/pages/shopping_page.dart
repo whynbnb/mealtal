@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,7 +8,7 @@ import '../../theme/steel_theme.dart';
 import '../widgets/steel_widgets.dart';
 
 class ShoppingPage extends StatelessWidget {
-  const ShoppingPage({super.key});
+  ShoppingPage({super.key});
 
   Future<void> _add(BuildContext context) async {
     final name = TextEditingController();
@@ -20,37 +21,37 @@ class ShoppingPage extends StatelessWidget {
         backgroundColor: Steel.panel,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: Steel.lineHi),
+          side: BorderSide(color: Steel.lineHi),
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: BoxConstraints(maxWidth: 420),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('添加一项', style: T.h2),
-                const SizedBox(height: 16),
+                AppText('添加一项', style: T.h2),
+                SizedBox(height: 16),
                 SteelField(
                   label: '名称',
                   controller: name,
                   hint: '例如：牛腩',
                   autofocus: true,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 SteelField(
                   label: '用量',
                   controller: amount,
                   hint: '例如：800g',
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 SteelField(
                   label: '备注',
                   controller: note,
                   hint: '选填',
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 Row(
                   children: [
                     SteelButton(
@@ -59,7 +60,7 @@ class ShoppingPage extends StatelessWidget {
                       dense: true,
                       onTap: () => Navigator.of(context).pop(false),
                     ),
-                    const Spacer(),
+                    Spacer(),
                     SteelButton(
                       label: '添加',
                       dense: true,
@@ -100,7 +101,7 @@ class ShoppingPage extends StatelessWidget {
   Widget _row(BuildContext context, ShoppingItem item) {
     final app = context.read<AppState>();
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -116,7 +117,7 @@ class ShoppingPage extends StatelessWidget {
                 ]),
               ),
               child: Padding(
-                padding: const EdgeInsets.only(top: 1, right: 10),
+                padding: EdgeInsets.only(top: 1, right: 10),
                 child: Icon(
                   item.checked
                       ? Icons.check_circle_rounded
@@ -131,7 +132,7 @@ class ShoppingPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   item.name,
                   style: T.bodyStrong.copyWith(
                     fontSize: 13,
@@ -141,8 +142,8 @@ class ShoppingPage extends StatelessWidget {
                         : null,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
+                SizedBox(height: 3),
+                AppText(
                   [
                     if (item.amount.isNotEmpty) item.amount,
                     if (item.note.isNotEmpty) item.note,
@@ -162,7 +163,7 @@ class ShoppingPage extends StatelessWidget {
                     if (current.id != item.id) current,
                 ]),
               ),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.only(left: 8, top: 1),
                 child: Icon(
                   Icons.close_rounded,
@@ -215,19 +216,19 @@ class ShoppingPage extends StatelessWidget {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
+                constraints: BoxConstraints(maxWidth: 820),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
                   children: [
                     SteelPanel(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
+                      padding: EdgeInsets.all(16),
+                      child: AppText(
                         '在菜谱详情点「加入购物清单」就能把材料带进来；同名材料不会重复添加。'
                         '还剩 ${app.shoppingList.remaining} 项没买。',
                         style: T.small,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
                     if (items.isEmpty)
                       EmptyState(
                         icon: Icons.shopping_basket_outlined,
@@ -237,13 +238,13 @@ class ShoppingPage extends StatelessWidget {
                     else ...[
                       SectionLabel(
                         text: '待买 · TO BUY',
-                        trailing: Text('${pending.length} 项', style: T.tiny),
+                        trailing: AppText('${pending.length} 项', style: T.tiny),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       SteelPanel(
-                        padding: const EdgeInsets.all(14),
+                        padding: EdgeInsets.all(14),
                         child: pending.isEmpty
-                            ? Text('都买齐了。', style: T.small)
+                            ? AppText('都买齐了。', style: T.small)
                             : Column(
                                 children: [
                                   for (final item in pending)
@@ -252,14 +253,14 @@ class ShoppingPage extends StatelessWidget {
                               ),
                       ),
                       if (bought.isNotEmpty) ...[
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24),
                         SectionLabel(
                           text: '已买 · BOUGHT',
-                          trailing: Text('${bought.length} 项', style: T.tiny),
+                          trailing: AppText('${bought.length} 项', style: T.tiny),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         SteelPanel(
-                          padding: const EdgeInsets.all(14),
+                          padding: EdgeInsets.all(14),
                           child: Column(
                             children: [
                               for (final item in bought) _row(context, item),

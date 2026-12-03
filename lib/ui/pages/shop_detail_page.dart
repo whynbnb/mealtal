@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +14,7 @@ import 'meal_edit_page.dart';
 import 'shop_edit_page.dart';
 
 class ShopDetailPage extends StatelessWidget {
-  const ShopDetailPage({super.key, required this.shopId});
+  ShopDetailPage({super.key, required this.shopId});
 
   final String shopId;
 
@@ -29,8 +30,8 @@ class ShopDetailPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('这家店铺已经不在了', style: T.h2),
-              const SizedBox(height: 16),
+              AppText('这家店铺已经不在了', style: T.h2),
+              SizedBox(height: 16),
               SteelButton(
                 label: '返回',
                 onTap: () => Navigator.of(context).maybePop(),
@@ -107,30 +108,30 @@ class ShopDetailPage extends StatelessWidget {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
+                constraints: BoxConstraints(maxWidth: 900),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
                   children: [
                     if (shop.closed) ...[
                       SteelPanel(
-                        padding: const EdgeInsets.all(14),
+                        padding: EdgeInsets.all(14),
                         color: Steel.a(Steel.red, 0.06),
                         borderColor: Steel.a(Steel.red, 0.35),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.do_not_disturb_on_outlined,
                               size: 18,
                               color: Steel.red,
                             ),
-                            const SizedBox(width: 10),
-                            const Expanded(
-                              child: Text(
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: AppText(
                                 '这家店已标记歇业。历史与菜单都保留，但不会再出现在同类推荐里，也不能记新的用餐。',
                                 style: T.small,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            SizedBox(width: 12),
                             SteelButton(
                               label: '重新营业',
                               kind: SteelButtonKind.ghost,
@@ -150,7 +151,7 @@ class ShopDetailPage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                     ],
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -163,14 +164,14 @@ class ShopDetailPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: 22),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text(shop.name, style: T.h1)),
+                        Expanded(child: AppText(shop.name, style: T.h1)),
                         if (shop.favorite) ...[
-                          const SizedBox(width: 10),
-                          const Padding(
+                          SizedBox(width: 10),
+                          Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Icon(
                               Icons.favorite_rounded,
@@ -180,15 +181,15 @@ class ShopDetailPage extends StatelessWidget {
                           ),
                         ],
                         if (shop.rating > 0) ...[
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12),
                           Padding(
-                            padding: const EdgeInsets.only(top: 6),
+                            padding: EdgeInsets.only(top: 6),
                             child: RatingStars(value: shop.rating, size: 17),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -222,13 +223,13 @@ class ShopDetailPage extends StatelessWidget {
                         for (final tag in app.tagsOfShop(shop))
                           if (tag != shop.category && tag != brand?.category)
                             TagBadge(text: '#$tag', color: Steel.ember),
-                        Text(
+                        AppText(
                           '${menu.length} 道在售 · 吃过 ${meals.length} 顿',
                           style: T.tiny,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     if (shop.price.configured)
                       _InfoRow(
                         icon: Icons.attach_money_rounded,
@@ -253,22 +254,22 @@ class ShopDetailPage extends StatelessWidget {
                       value: fmtDate(shop.createdAt),
                     ),
                     if (shop.note.isNotEmpty) ...[
-                      const SizedBox(height: 18),
+                      SizedBox(height: 18),
                       SteelPanel(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(shop.note, style: T.bodyStrong),
+                        padding: EdgeInsets.all(14),
+                        child: AppText(shop.note, style: T.bodyStrong),
                       ),
                     ],
                     if (frequent.isNotEmpty) ...[
-                      const SizedBox(height: 28),
+                      SizedBox(height: 28),
                       SectionLabel(
                         text: '你常点的 · FREQUENT',
-                        trailing: Text(
+                        trailing: AppText(
                           '来自 ${meals.length} 顿历史',
                           style: T.tiny,
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: 10),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -281,15 +282,15 @@ class ShopDetailPage extends StatelessWidget {
                         ],
                       ),
                     ],
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30),
                     if (brand != null) ...[
                       SectionLabel(
                         text: '品牌共享菜单 · ${brand.name}',
-                        trailing: Text('价格可按店覆盖', style: T.tiny),
+                        trailing: AppText('价格可按店覆盖', style: T.tiny),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       if (brandMenu.isEmpty)
-                        Text('品牌还没有共享菜品。', style: T.small)
+                        AppText('品牌还没有共享菜品。', style: T.small)
                       else
                         Wrap(
                           spacing: 10,
@@ -302,18 +303,18 @@ class ShopDetailPage extends StatelessWidget {
                               ),
                           ],
                         ),
-                      const SizedBox(height: 30),
+                      SizedBox(height: 30),
                     ],
                     SectionLabel(
                       text: brand == null ? '菜单 · MENU' : '本店特色 · ONLY HERE',
-                      trailing: Text(shop.channelLabel, style: T.tiny),
+                      trailing: AppText(shop.channelLabel, style: T.tiny),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     if (ownMenu.isEmpty && brandMenu.isEmpty)
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               brand == null
                                   ? '还没有录入菜品。'
                                   : '还没有品牌共享菜单，也没有本店特有菜品。',
@@ -334,7 +335,7 @@ class ShopDetailPage extends StatelessWidget {
                         ],
                       )
                     else if (ownMenu.isEmpty)
-                      Text(
+                      AppText(
                         '本店没有额外菜品，全部来自品牌共享菜单。',
                         style: T.small,
                       )
@@ -350,23 +351,23 @@ class ShopDetailPage extends StatelessWidget {
                             ),
                         ],
                       ),
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30),
                     SectionLabel(
                       text: '在这吃过 · MEALS',
                       trailing: meals.isEmpty
                           ? null
-                          : Text(
+                          : AppText(
                               '${meals.length} 顿 · ${fmtMoney(spend)}',
                               style: T.tiny,
                             ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     if (meals.isEmpty)
-                      Text('还没有在这家吃过，点右上角「记一顿」。', style: T.small)
+                      AppText('还没有在这家吃过，点右上角「记一顿」。', style: T.small)
                     else
                       for (var i = 0; i < meals.length && i < 8; i++)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
+                          padding: EdgeInsets.only(bottom: 8),
                           child: MealTile(
                             meal: meals[i],
                             onTap: () => Navigator.of(context).push(
@@ -377,18 +378,18 @@ class ShopDetailPage extends StatelessWidget {
                           ),
                         ),
                     if (similar.isNotEmpty) ...[
-                      const SizedBox(height: 30),
+                      SizedBox(height: 30),
                       SectionLabel(
                         text: '同类店铺 · SAME CATEGORY',
-                        trailing: Text(
+                        trailing: AppText(
                           '${app.categoryOf(shop)} · ${similar.length} 家',
                           style: T.tiny,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       for (final item in similar)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
+                          padding: EdgeInsets.only(bottom: 8),
                           child: ShopRow(
                             shop: item,
                             brandName: app.brand(item.brandId)?.name,
@@ -403,9 +404,9 @@ class ShopDetailPage extends StatelessWidget {
                         ),
                     ],
                     if (shop.images.length > 1) ...[
-                      const SizedBox(height: 30),
+                      SizedBox(height: 30),
                       SectionLabel(text: '照片 · PHOTOS'),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Wrap(
                         spacing: 10,
                         runSpacing: 10,
@@ -447,18 +448,18 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 15, color: Steel.faint),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           SizedBox(
             width: 48,
-            child: Text(label, style: T.tiny.copyWith(height: 1.7)),
+            child: AppText(label, style: T.tiny.copyWith(height: 1.7)),
           ),
           Expanded(
-            child: Text(
+            child: AppText(
               value,
               style: T.bodyStrong.copyWith(fontSize: 13),
             ),
@@ -470,14 +471,14 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _MenuTile extends StatelessWidget {
-  const _MenuTile({required this.entry});
+  _MenuTile({required this.entry});
 
   final MenuEntry entry;
 
   @override
   Widget build(BuildContext context) {
     return SteelPanel(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -492,7 +493,7 @@ class _MenuTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -501,7 +502,7 @@ class _MenuTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         entry.name.isEmpty ? '未命名' : entry.name,
                         style: T.bodyStrong,
                         maxLines: 1,
@@ -509,11 +510,11 @@ class _MenuTile extends StatelessWidget {
                       ),
                     ),
                     if (entry.price > 0) ...[
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
+                          AppText(
                             fmtMoney(entry.price),
                             style: T.small.copyWith(
                               color: entry.overridden
@@ -523,7 +524,7 @@ class _MenuTile extends StatelessWidget {
                             ),
                           ),
                           if (entry.overridden)
-                            Text(
+                            AppText(
                               '本店价',
                               style: T.tiny.copyWith(
                                 color: Steel.a(Steel.ember, 0.8),
@@ -536,8 +537,8 @@ class _MenuTile extends StatelessWidget {
                   ],
                 ),
                 if (entry.note.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
+                  SizedBox(height: 3),
+                  AppText(
                     entry.note,
                     style: T.tiny,
                     maxLines: 2,

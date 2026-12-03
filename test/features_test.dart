@@ -103,6 +103,29 @@ void main() {
     );
   });
 
+  test('语言与主题设置可持久化和翻译', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.setLanguage(AppLanguage.chinese);
+    expect(app.isEnglish, isFalse);
+    expect(app.tr('今天吃什么'), '今天吃什么');
+
+    await app.setLanguage(AppLanguage.english);
+    await app.setThemeMode(AppThemeMode.light);
+    expect(app.isEnglish, isTrue);
+    expect(app.tr('今天吃什么'), 'What to eat today');
+    expect(app.exportMap()['settings'], {
+      'avoidDays': 0,
+      'language': 'en',
+      'theme': 'light',
+    });
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.language, AppLanguage.english);
+    expect(reloaded.themeMode, AppThemeMode.light);
+  });
+
   test('统计按店铺、渠道与标签汇总', () async {
     final fixture = await _fresh();
     final app = fixture.app;

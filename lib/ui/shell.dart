@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/steel_theme.dart';
@@ -9,7 +10,7 @@ import 'pages/settings_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/shops_page.dart';
 
-const List<({String label, String en, IconData icon})> _navItems = [
+List<({String label, String en, IconData icon})> _navItems = [
   (label: '总览', en: 'OVERVIEW', icon: Icons.grid_view_rounded),
   (label: '菜谱', en: 'RECIPES', icon: Icons.menu_book_rounded),
   (label: '品牌', en: 'BRANDS', icon: Icons.business_rounded),
@@ -20,7 +21,7 @@ const List<({String label, String en, IconData icon})> _navItems = [
 ];
 
 class ShellPage extends StatefulWidget {
-  const ShellPage({super.key});
+  ShellPage({super.key});
 
   @override
   State<ShellPage> createState() => _ShellPageState();
@@ -37,19 +38,19 @@ class _ShellPageState extends State<ShellPage> {
 
     final pages = <Widget>[
       DashboardPage(onNavigate: _go),
-      const RecipesPage(),
-      const BrandsPage(),
-      const ShopsPage(),
-      const MealsPage(),
-      const StatsPage(),
-      const SettingsPage(),
+      RecipesPage(),
+      BrandsPage(),
+      ShopsPage(),
+      MealsPage(),
+      StatsPage(),
+      SettingsPage(),
     ];
 
     return Scaffold(
       backgroundColor: Steel.bg,
       body: Stack(
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: IgnorePointer(child: CustomPaint(painter: _GridPainter())),
           ),
           Row(
@@ -74,7 +75,7 @@ class _ShellPageState extends State<ShellPage> {
 }
 
 class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.index, required this.onSelect});
+  _Sidebar({required this.index, required this.onSelect});
 
   final int index;
   final ValueChanged<int> onSelect;
@@ -83,7 +84,7 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 236,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Steel.bgDeep,
         border: Border(right: BorderSide(color: Steel.line)),
       ),
@@ -91,15 +92,15 @@ class _Sidebar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+            padding: EdgeInsets.fromLTRB(20, 26, 20, 22),
             child: Row(
               children: [
                 Container(width: 7, height: 28, color: Steel.ember),
-                const SizedBox(width: 11),
+                SizedBox(width: 11),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    AppText(
                       '钢与铁',
                       style: TextStyle(
                         fontSize: 19,
@@ -109,8 +110,8 @@ class _Sidebar extends StatelessWidget {
                         height: 1.15,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
+                    SizedBox(height: 3),
+                    AppText(
                       'MEALTAL',
                       style: T.kickerEmber.copyWith(letterSpacing: 3.6),
                     ),
@@ -119,8 +120,8 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Steel.line),
-          const SizedBox(height: 12),
+          Divider(height: 1, color: Steel.line),
+          SizedBox(height: 12),
           for (var i = 0; i < _navItems.length; i++)
             _NavTile(
               key: ValueKey<String>('nav-$i'),
@@ -128,7 +129,7 @@ class _Sidebar extends StatelessWidget {
               selected: i == index,
               onTap: () => onSelect(i),
             ),
-          const Spacer(),
+          Spacer(),
         ],
       ),
     );
@@ -163,7 +164,7 @@ class _NavTileState extends State<_NavTile> {
     final fg = active ? Steel.ember : (_hover ? Steel.text : Steel.dim);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
@@ -172,7 +173,7 @@ class _NavTileState extends State<_NavTile> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 130),
+            duration: Duration(milliseconds: 130),
             height: 44,
             decoration: BoxDecoration(
               color: bg,
@@ -186,11 +187,11 @@ class _NavTileState extends State<_NavTile> {
             ),
             child: Row(
               children: [
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Icon(widget.item.icon, size: 17, color: fg),
-                const SizedBox(width: 11),
+                SizedBox(width: 11),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     widget.item.label,
                     style: TextStyle(
                       fontSize: 13.5,
@@ -200,7 +201,7 @@ class _NavTileState extends State<_NavTile> {
                     ),
                   ),
                 ),
-                Text(
+                AppText(
                   widget.item.en,
                   style: T.mono.copyWith(
                     fontSize: 8.5,
@@ -210,7 +211,7 @@ class _NavTileState extends State<_NavTile> {
                         : Steel.a(Steel.faint, 0.75),
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
               ],
             ),
           ),
@@ -221,7 +222,7 @@ class _NavTileState extends State<_NavTile> {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.index, required this.onSelect});
+  _BottomBar({required this.index, required this.onSelect});
 
   final int index;
   final ValueChanged<int> onSelect;
@@ -229,7 +230,7 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Steel.bgDeep,
         border: Border(top: BorderSide(color: Steel.line)),
       ),
@@ -253,8 +254,8 @@ class _BottomBar extends StatelessWidget {
                           size: 19,
                           color: i == index ? Steel.ember : Steel.faint,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
+                        SizedBox(height: 4),
+                        AppText(
                           _navItems[i].label,
                           style: TextStyle(
                             fontSize: 10,
@@ -276,12 +277,12 @@ class _BottomBar extends StatelessWidget {
 }
 
 class _GridPainter extends CustomPainter {
-  const _GridPainter();
+  _GridPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final line = Paint()
-      ..color = const Color(0x09FFFFFF)
+      ..color = Color(0x09FFFFFF)
       ..strokeWidth = 1;
     const step = 44.0;
     for (var x = 0.0; x < size.width; x += step) {

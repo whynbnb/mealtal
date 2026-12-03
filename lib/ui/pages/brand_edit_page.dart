@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,7 @@ import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 
 class BrandEditPage extends StatefulWidget {
-  const BrandEditPage({super.key, this.brand});
+  BrandEditPage({super.key, this.brand});
 
   final Brand? brand;
 
@@ -19,7 +20,7 @@ class BrandEditPage extends StatefulWidget {
 }
 
 class _BrandEditPageState extends State<BrandEditPage> {
-  static const List<String> _presetCategories = [
+  static List<String> _presetCategories = [
     '快餐',
     '汉堡',
     '炸鸡',
@@ -49,7 +50,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
     _note = TextEditingController(text: brand?.note ?? '');
     _cover = brand?.cover;
     _dishes = [
-      for (final dish in brand?.dishes ?? const <BrandDish>[])
+      for (final dish in brand?.dishes ?? <BrandDish>[])
         _BrandDishDraft.from(dish),
     ];
     if (_dishes.isEmpty) _dishes.add(_BrandDishDraft());
@@ -131,9 +132,9 @@ class _BrandEditPageState extends State<BrandEditPage> {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
+                constraints: BoxConstraints(maxWidth: 840),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 72),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 72),
                   children: [
                     SizedBox(
                       height: 190,
@@ -147,7 +148,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
                               name: _cover,
                               icon: Icons.business_rounded,
                             ),
-                            const DecoratedBox(
+                            DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.center,
@@ -172,7 +173,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
                                       onTap: () =>
                                           setState(() => _cover = null),
                                     ),
-                                    const SizedBox(width: 8),
+                                    SizedBox(width: 8),
                                   ],
                                   SteelButton(
                                     label: _cover == null ? '添加封面' : '更换封面',
@@ -191,20 +192,20 @@ class _BrandEditPageState extends State<BrandEditPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
                     SteelField(
                       label: '品牌名',
                       controller: _name,
                       hint: '例如：KFC / 麦当劳',
                       autofocus: !editing,
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     SteelField(
                       label: '类型',
                       controller: _category,
                       hint: '快餐 / 炸鸡 / 咖啡……',
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -218,21 +219,21 @@ class _BrandEditPageState extends State<BrandEditPage> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     SteelField(
                       label: '标签',
                       controller: _tags,
                       hint: '快餐 自助餐 24 小时',
                       helper: '旗下门店会继承这些标签，随机决定时可以直接按它们筛。',
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     SteelField(
                       label: '备注',
                       controller: _note,
                       hint: '品牌介绍、会员日、外卖偏好……',
                       maxLines: 3,
                     ),
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26),
                     SectionLabel(
                       text: '共享菜单 · SHARED MENU',
                       trailing: SteelButton(
@@ -244,18 +245,18 @@ class _BrandEditPageState extends State<BrandEditPage> {
                             setState(() => _dishes.add(_BrandDishDraft())),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
+                    SizedBox(height: 8),
+                    AppText(
                       '这里维护默认价。门店没有单独定价时，会跟随这里的价格变化。',
                       style: T.tiny,
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     for (var i = 0; i < _dishes.length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: EdgeInsets.only(bottom: 10),
                         child: _dishRow(i),
                       ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: 22),
                     SteelButton(
                       label: _saving ? '保存中…' : '保存品牌',
                       icon: Icons.check_rounded,
@@ -275,7 +276,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
   Widget _dishRow(int index) {
     final draft = _dishes[index];
     return SteelPanel(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -289,7 +290,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
             },
             onClear: () => setState(() => draft.image = null),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               children: [
@@ -303,7 +304,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
                         dense: true,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Expanded(
                       flex: 2,
                       child: SteelField(
@@ -311,14 +312,14 @@ class _BrandEditPageState extends State<BrandEditPage> {
                         hint: '默认价',
                         prefixText: '¥ ',
                         dense: true,
-                        keyboardType: const TextInputType.numberWithOptions(
+                        keyboardType: TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 SteelField(
                   controller: draft.note,
                   hint: '备注（可选）：规格、套餐、辣度……',
@@ -327,7 +328,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
               ],
             ),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
           SteelIconButton(
             icon: Icons.close_rounded,
             tooltip: '删除菜品',

@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,14 +17,14 @@ import 'shop_detail_page.dart';
 
 /// 今天吃什么：先摇模式，再摇店铺 / 菜品 / 菜谱。
 class RandomPage extends StatefulWidget {
-  const RandomPage({super.key});
+  RandomPage({super.key});
 
   @override
   State<RandomPage> createState() => _RandomPageState();
 }
 
 class _RandomPageState extends State<RandomPage> {
-  static const List<double> _presetBudgets = [15, 25, 35, 50, 80];
+  static List<double> _presetBudgets = [15, 25, 35, 50, 80];
 
   final Set<DiceMode> _modes = {...DiceMode.values};
   final TextEditingController _budget = TextEditingController();
@@ -73,7 +74,7 @@ class _RandomPageState extends State<RandomPage> {
     final target = modes[Random().nextInt(modes.length)];
     setState(() => _rollingMode = true);
     for (var step = 0; step < 7; step++) {
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await Future<void>.delayed(Duration(milliseconds: 60));
       if (!mounted) return;
       setState(() => _locked = modes[step % modes.length]);
     }
@@ -96,7 +97,7 @@ class _RandomPageState extends State<RandomPage> {
 
     // 摇的时候只转进度，不预先切换结果卡：不同结果图片高度不同，预切换会闪。
     setState(() => _rolling = true);
-    await Future<void>.delayed(const Duration(milliseconds: 460));
+    await Future<void>.delayed(Duration(milliseconds: 460));
     if (!mounted) return;
     setState(() {
       _pick = pick;
@@ -179,17 +180,17 @@ class _RandomPageState extends State<RandomPage> {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 920),
+                constraints: BoxConstraints(maxWidth: 920),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
                   children: [
                     _controls(app, shownMode),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 200),
+                      duration: Duration(milliseconds: 200),
                       alignment: Alignment.topCenter,
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 160),
+                        duration: Duration(milliseconds: 160),
                         child: _rolling
                             ? _rollingCard()
                             : pick == null
@@ -217,14 +218,14 @@ class _RandomPageState extends State<RandomPage> {
 
   Widget _controls(AppState app, DiceMode? shownMode) {
     return SteelPanel(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('模式 · 可多选', style: T.kicker),
-              const Spacer(),
+              AppText('模式 · 可多选', style: T.kicker),
+              Spacer(),
               SteelChip(
                 label: '全选',
                 icon: Icons.done_all_rounded,
@@ -234,7 +235,7 @@ class _RandomPageState extends State<RandomPage> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -253,12 +254,12 @@ class _RandomPageState extends State<RandomPage> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          const InfoHint(message: '勾选几个模式，就只在这些模式里决定方式。'),
+          SizedBox(height: 8),
+          InfoHint(message: '勾选几个模式，就只在这些模式里决定方式。'),
           if (shownMode != null) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
                 color: Steel.a(Steel.gold, 0.06),
                 borderRadius: BorderRadius.circular(4),
@@ -266,19 +267,19 @@ class _RandomPageState extends State<RandomPage> {
               ),
               child: Row(
                 children: [
-                  Text('这次方式', style: T.kicker),
-                  const SizedBox(width: 8),
+                  AppText('这次方式', style: T.kicker),
+                  SizedBox(width: 8),
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 90),
+                    duration: Duration(milliseconds: 90),
                     child: TagBadge(
                       key: ValueKey(shownMode.name),
                       text: shownMode.label,
                       color: Steel.gold,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       _rollingMode
                           ? '正在换一个方式…'
                           : _locked != null
@@ -298,9 +299,9 @@ class _RandomPageState extends State<RandomPage> {
               ),
             ),
           ],
-          const SizedBox(height: 18),
-          Text('价格目标', style: T.kicker),
-          const SizedBox(height: 8),
+          SizedBox(height: 18),
+          AppText('价格目标', style: T.kicker),
+          SizedBox(height: 8),
           Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -313,7 +314,7 @@ class _RandomPageState extends State<RandomPage> {
                   hint: '不限',
                   prefixText: '¥ ',
                   dense: true,
-                  keyboardType: const TextInputType.numberWithOptions(
+                  keyboardType: TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -335,16 +336,16 @@ class _RandomPageState extends State<RandomPage> {
             ],
           ),
           if (_budgetValue > 0 && _modes.contains(DiceMode.cook)) ...[
-            const SizedBox(height: 6),
-            const InfoHint(
+            SizedBox(height: 6),
+            InfoHint(
               message: '设了价格目标时，做饭会优先摇有价格的菜谱；没设价的菜谱不影响预算。',
             ),
           ],
-          const SizedBox(height: 18),
-          Text('标签', style: T.kicker),
-          const SizedBox(height: 8),
+          SizedBox(height: 18),
+          AppText('标签', style: T.kicker),
+          SizedBox(height: 8),
           if (app.allTags.isEmpty)
-            const InfoHint(message: '还没有标签。给菜谱、店铺或品牌加上标签，就能按标签随机。')
+            InfoHint(message: '还没有标签。给菜谱、店铺或品牌加上标签，就能按标签随机。')
           else
             Wrap(
               spacing: 8,
@@ -360,13 +361,13 @@ class _RandomPageState extends State<RandomPage> {
               ],
             ),
           if (_tags.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
+            SizedBox(height: 8),
+            AppText(
               '命中任一标签即可 · 已选 ${_tags.map((t) => '#$t').join(' ')}',
               style: T.tiny,
             ),
           ],
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -397,15 +398,15 @@ class _RandomPageState extends State<RandomPage> {
   Widget _rollingCard() {
     final labels = _modes.map((mode) => mode.label).join(' / ');
     return SteelPanel(
-      key: const ValueKey('rolling'),
-      padding: const EdgeInsets.all(16),
+      key: ValueKey('rolling'),
+      padding: EdgeInsets.all(16),
       child: SizedBox(
         height: 180,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
@@ -413,8 +414,8 @@ class _RandomPageState extends State<RandomPage> {
                   color: Steel.ember,
                 ),
               ),
-              const SizedBox(height: 14),
-              Text('正在摇 · $labels', style: T.small),
+              SizedBox(height: 14),
+              AppText('正在摇 · $labels', style: T.small),
             ],
           ),
         ),
@@ -424,7 +425,7 @@ class _RandomPageState extends State<RandomPage> {
 
   Widget _placeholder() {
     return EmptyState(
-      key: const ValueKey('empty'),
+      key: ValueKey('empty'),
       icon: Icons.casino_rounded,
       title: '还没摇',
       hint: '选好模式、价格目标和标签，点一下「摇一次」。',
@@ -435,7 +436,7 @@ class _RandomPageState extends State<RandomPage> {
     final recipe = pick.recipe!;
     return SteelPanel(
       key: key,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -450,12 +451,12 @@ class _RandomPageState extends State<RandomPage> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Text('今天开火', style: T.kickerEmber),
-          const SizedBox(height: 6),
-          Text(recipe.title, style: T.h2),
-          const SizedBox(height: 6),
-          Text(
+          SizedBox(height: 16),
+          AppText('今天开火', style: T.kickerEmber),
+          SizedBox(height: 6),
+          AppText(recipe.title, style: T.h2),
+          SizedBox(height: 6),
+          AppText(
             recipe.summary.isEmpty
                 ? '${recipe.ingredients.length} 种材料 · ${recipe.steps.length} 个步骤'
                 : recipe.summary,
@@ -464,7 +465,7 @@ class _RandomPageState extends State<RandomPage> {
             overflow: TextOverflow.ellipsis,
           ),
           if (recipe.tags.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -472,7 +473,7 @@ class _RandomPageState extends State<RandomPage> {
             ),
           ],
           if (pick.total > 0) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             Row(
               children: [
                 Icon(
@@ -482,8 +483,8 @@ class _RandomPageState extends State<RandomPage> {
                   size: 13,
                   color: Steel.faint,
                 ),
-                const SizedBox(width: 6),
-                Text(
+                SizedBox(width: 6),
+                AppText(
                   '预计花费 ¥${fmtMoneyShort(pick.total)}'
                   '${pick.priceInfo.mode == PriceMode.ranged ? ' · ${fmtPriceInfo(pick.priceInfo)}' : ''}',
                   style: T.tiny,
@@ -492,10 +493,10 @@ class _RandomPageState extends State<RandomPage> {
             ),
           ],
           if (pick.tagsHit.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text('命中 ${pick.tagsHit.map((t) => '#$t').join(' ')}', style: T.tiny),
+            SizedBox(height: 8),
+            AppText('命中 ${pick.tagsHit.map((t) => '#$t').join(' ')}', style: T.tiny),
           ],
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -531,19 +532,19 @@ class _RandomPageState extends State<RandomPage> {
 
     return SteelPanel(
       key: key,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('今天就吃这家 · $channelLabel', style: T.kickerEmber),
-          const SizedBox(height: 6),
+          AppText('今天就吃这家 · $channelLabel', style: T.kickerEmber),
+          SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(shop.name, style: T.h2)),
+              Expanded(child: AppText(shop.name, style: T.h2)),
               if (pick.tagsHit.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Text(
+                SizedBox(width: 8),
+                AppText(
                   pick.tagsHit.map((t) => '#$t').join(' '),
                   style: T.tiny,
                 ),
@@ -552,17 +553,17 @@ class _RandomPageState extends State<RandomPage> {
           ),
           if (brand != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(brand.name, style: T.tiny),
+              padding: EdgeInsets.only(top: 4),
+              child: AppText(brand.name, style: T.tiny),
             ),
           if (shop.address.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(shop.address, style: T.small),
+              padding: EdgeInsets.only(top: 4),
+              child: AppText(shop.address, style: T.small),
             ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: Steel.bgDeep,
               borderRadius: BorderRadius.circular(4),
@@ -572,18 +573,18 @@ class _RandomPageState extends State<RandomPage> {
               children: [
                 for (final dish in pick.dishes)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             dish.qty > 1
                                 ? '${dish.name} ×${dish.qty}'
                                 : dish.name,
                             style: T.small.copyWith(color: Steel.text),
                           ),
                         ),
-                        Text(
+                        AppText(
                           '¥${fmtMoneyShort(dish.subtotal)}',
                           style: T.mono,
                         ),
@@ -591,23 +592,23 @@ class _RandomPageState extends State<RandomPage> {
                     ),
                   ),
                 if (pick.priceInfo.configured) ...[
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   InfoHint(
                     message: '按店铺价格设定估算 · ${fmtPriceInfo(pick.priceInfo)}',
                   ),
                 ],
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),
                   child: Divider(height: 1, color: Steel.line),
                 ),
                 Row(
                   children: [
-                    Text(
+                    AppText(
                       pick.priceInfo.configured ? '预计花费' : '合计',
                       style: T.kicker,
                     ),
-                    const Spacer(),
-                    Text(
+                    Spacer(),
+                    AppText(
                       '¥${fmtMoneyShort(pick.total)}',
                       style: T.bodyStrong.copyWith(fontSize: 16),
                     ),
@@ -617,7 +618,7 @@ class _RandomPageState extends State<RandomPage> {
             ),
           ),
           if (pick.budget > 0) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Row(
               children: [
                 Icon(
@@ -627,8 +628,8 @@ class _RandomPageState extends State<RandomPage> {
                   size: 13,
                   color: pick.overBudget ? Steel.red : Steel.faint,
                 ),
-                const SizedBox(width: 6),
-                Text(
+                SizedBox(width: 6),
+                AppText(
                   pick.total <= 0
                       ? '目标 ¥${fmtMoneyShort(pick.budget)} · 这道菜没设价格，不计入预算'
                       : pick.overBudget
@@ -641,7 +642,7 @@ class _RandomPageState extends State<RandomPage> {
               ],
             ),
           ],
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           Wrap(
             spacing: 8,
             runSpacing: 8,

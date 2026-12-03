@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -52,7 +53,7 @@ class _TimerPageState extends State<TimerPage> {
       return;
     }
     setState(() => _running = true);
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _timer = Timer.periodic(Duration(seconds: 1), (_) {
       if (_remaining <= 1) {
         _timer?.cancel();
         setState(() {
@@ -86,15 +87,15 @@ class _TimerPageState extends State<TimerPage> {
           side: BorderSide(color: Steel.a(Steel.ember, 0.6)),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('时间到', style: T.h2),
-              const SizedBox(height: 8),
-              Text('「${widget.title}」这一步该好了。', style: T.small),
-              const SizedBox(height: 20),
+              AppText('时间到', style: T.h2),
+              SizedBox(height: 8),
+              AppText('「${widget.title}」这一步该好了。', style: T.small),
+              SizedBox(height: 20),
               Align(
                 alignment: Alignment.centerRight,
                 child: SteelButton(
@@ -125,17 +126,17 @@ class _TimerPageState extends State<TimerPage> {
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
+                constraints: BoxConstraints(maxWidth: 520),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 30, 24, 64),
+                  padding: EdgeInsets.fromLTRB(24, 30, 24, 64),
                   children: [
                     SteelPanel(
-                      padding: const EdgeInsets.all(24),
+                      padding: EdgeInsets.all(24),
                       child: Column(
                         children: [
-                          Text(
+                          AppText(
                             _label,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 64,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 2,
@@ -143,7 +144,7 @@ class _TimerPageState extends State<TimerPage> {
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(3),
                             child: LinearProgressIndicator(
@@ -153,12 +154,12 @@ class _TimerPageState extends State<TimerPage> {
                               color: Steel.ember,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
+                          SizedBox(height: 8),
+                          AppText(
                             _running ? '正在计时' : (_remaining == 0 ? '完成了' : '已暂停'),
                             style: T.tiny,
                           ),
-                          const SizedBox(height: 26),
+                          SizedBox(height: 26),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -182,7 +183,7 @@ class _TimerPageState extends State<TimerPage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     InfoHint(
                       message: '这一步原本写了 ${widget.minutes} 分钟。计时在应用内运行，切到别的页面也不会停。',
                     ),

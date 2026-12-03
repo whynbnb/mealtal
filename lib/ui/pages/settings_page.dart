@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,11 +17,11 @@ import '../../util/format.dart';
 import '../widgets/steel_widgets.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  SettingsPage({super.key});
 
   Future<void> _export(BuildContext context) async {
     final app = context.read<AppState>();
-    final encoder = const JsonEncoder.withIndent('  ');
+    final encoder = JsonEncoder.withIndent('  ');
     final bytes = Uint8List.fromList(
       utf8.encode(encoder.convert(app.exportMap())),
     );
@@ -44,7 +45,7 @@ class SettingsPage extends StatelessWidget {
     final dir = Directory(p.join(AppDb.root, 'data'));
     if (!dir.existsSync()) await dir.create(recursive: true);
     final file = File(p.join(dir.path, 'auto-backup.json'));
-    final encoder = const JsonEncoder.withIndent('  ');
+    final encoder = JsonEncoder.withIndent('  ');
     await file.writeAsString(encoder.convert(app.exportMap()));
   }
 
@@ -55,22 +56,22 @@ class SettingsPage extends StatelessWidget {
       backgroundColor: Steel.panel,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Steel.lineHi),
+        side: BorderSide(color: Steel.lineHi),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('导入方式', style: T.h2),
-            const SizedBox(height: 10),
-            Text(
+            AppText('导入方式', style: T.h2),
+            SizedBox(height: 10),
+            AppText(
               '覆盖：先清空现有数据，再从备份恢复。\n'
               '合并：保留现有数据，只补进备份里还没有的记录。',
               style: T.small,
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
             Row(
               children: [
                 SteelButton(
@@ -79,14 +80,14 @@ class SettingsPage extends StatelessWidget {
                   dense: true,
                   onTap: () => Navigator.of(context).pop(),
                 ),
-                const Spacer(),
+                Spacer(),
                 SteelButton(
                   label: '合并',
                   kind: SteelButtonKind.ghost,
                   dense: true,
                   onTap: () => Navigator.of(context).pop(false),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 SteelButton(
                   label: '覆盖',
                   kind: SteelButtonKind.danger,
@@ -106,7 +107,7 @@ class SettingsPage extends StatelessWidget {
     try {
       final picked = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['json'],
+        allowedExtensions: ['json'],
         dialogTitle: '选择备份文件',
       );
       if (picked.isEmpty || !context.mounted) return;
@@ -117,7 +118,7 @@ class SettingsPage extends StatelessWidget {
       if (!context.mounted) return;
       final decoded = jsonDecode(await File(path).readAsString());
       if (decoded is! Map<String, dynamic>) {
-        throw const FormatException('备份文件格式不对');
+        throw FormatException('备份文件格式不对');
       }
       if (!context.mounted) return;
       final overwrite = await _askMode(context);
@@ -154,20 +155,20 @@ class SettingsPage extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
+        constraints: BoxConstraints(maxWidth: 900),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 30, 24, 64),
+          padding: EdgeInsets.fromLTRB(24, 30, 24, 64),
           children: [
-            const PageHeader(
+            PageHeader(
               kicker: 'SYSTEM / 设置',
               title: '设置',
               subtitle: '数据只存在这台设备上，不上传、不联网。',
             ),
-            const SizedBox(height: 28),
+            SizedBox(height: 28),
             SectionLabel(text: '数据 · DATA'),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(18),
+              padding: EdgeInsets.all(18),
               child: Row(
                 children: [
                   Expanded(
@@ -201,20 +202,21 @@ class SettingsPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 28),
+            SizedBox(height: 28),
             SectionLabel(text: '备份 · EXPORT'),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(18),
+              padding: EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     '把菜谱、品牌、店铺、用餐、购物清单与设置导出成一个 JSON 文件。'
                     '图片保存在应用数据目录里，换设备时请连同整个数据目录一起拷贝。',
                     style: T.small,
+                    hideInEnglish: true,
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -235,19 +237,81 @@ class SettingsPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 28),
-            SectionLabel(text: '随机 · DICE'),
-            const SizedBox(height: 12),
+            SizedBox(height: 28),
+            SectionLabel(text: '语言 · LANGUAGE'),
+            SizedBox(height: 12),
             SteelPanel(
               padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText('系统跟随设备的语言；手动选择后立刻生效。',
+                      style: T.small, hideInEnglish: true),
+                  SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final item in AppLanguage.values)
+                        SteelChip(
+                          label: switch (item) {
+                            AppLanguage.system => '系统',
+                            AppLanguage.chinese => '中文',
+                            AppLanguage.english => '英文',
+                          },
+                          dense: true,
+                          selected: app.language == item,
+                          onTap: () => app.setLanguage(item),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 28),
+            SectionLabel(text: '外观 · APPEARANCE'),
+            SizedBox(height: 12),
+            SteelPanel(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText('系统跟随设备的明暗设置。',
+                      style: T.small, hideInEnglish: true),
+                  SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final item in AppThemeMode.values)
+                        SteelChip(
+                          label: switch (item) {
+                            AppThemeMode.system => '系统',
+                            AppThemeMode.light => '浅色',
+                            AppThemeMode.dark => '深色',
+                          },
+                          dense: true,
+                          selected: app.themeMode == item,
+                          onTap: () => app.setThemeMode(item),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 28),
+            SectionLabel(text: '随机 · DICE'),
+            SizedBox(height: 12),
+            SteelPanel(
+              padding: EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
                     '随机决定时避开最近 N 天吃过的店和菜。候选全被过滤掉时会自动放宽。',
                     style: T.small,
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -264,18 +328,18 @@ class SettingsPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 28),
+            SizedBox(height: 28),
             SectionLabel(text: '存储位置 · STORAGE'),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(18),
+              padding: EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text('数据目录', style: T.kicker),
-                      const Spacer(),
+                      AppText('数据目录', style: T.kicker),
+                      Spacer(),
                       SteelButton(
                         label: '复制路径',
                         icon: Icons.copy_rounded,
@@ -289,7 +353,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   SelectableText(
                     root.isEmpty ? '（尚未初始化）' : root,
                     style: T.mono.copyWith(
@@ -298,8 +362,8 @@ class SettingsPage extends StatelessWidget {
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
+                  SizedBox(height: 10),
+                  AppText(
                     '图片目录：${media.isEmpty ? '—' : media}',
                     style: T.tiny,
                     maxLines: 2,
@@ -308,21 +372,21 @@ class SettingsPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 28),
+            SizedBox(height: 28),
             SectionLabel(text: '危险操作 · DANGER'),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(18),
+              padding: EdgeInsets.all(18),
               borderColor: Steel.a(Steel.red, 0.28),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       '清空本机上的全部记录。这个操作不可撤销。',
                       style: T.small,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   SteelButton(
                     label: '清空数据',
                     icon: Icons.delete_forever_outlined,
@@ -332,19 +396,19 @@ class SettingsPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 28),
+            SizedBox(height: 28),
             SectionLabel(text: '关于 · ABOUT'),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(18),
+              padding: EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(width: 6, height: 26, color: Steel.ember),
-                      const SizedBox(width: 10),
-                      const Text(
+                      SizedBox(width: 10),
+                      AppText(
                         AppInfo.name,
                         style: TextStyle(
                           fontSize: 17,
@@ -353,21 +417,21 @@ class SettingsPage extends StatelessWidget {
                           color: Steel.text,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Text('MEALTAL · ${AppInfo.versionLabel}', style: T.mono),
+                      SizedBox(width: 10),
+                      AppText('MEALTAL · ${AppInfo.versionLabel}', style: T.mono),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Text(
+                  SizedBox(height: 12),
+                  AppText(
                     'Meal + Metal。给吃饭这件事做一本钢铁质感的本地账本：'
                     '菜谱按步骤拆解，材料和步骤都能配图；品牌共享菜单，各店按需覆盖价格；外卖与堂食都记在同一本账里。',
                     style: T.small,
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: const [
+                    children: [
                       TagBadge(text: 'Android'),
                       TagBadge(text: 'macOS'),
                       TagBadge(text: 'Windows'),
@@ -402,20 +466,21 @@ class _Count extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: T.kicker.copyWith(letterSpacing: 1.6)),
-        const SizedBox(height: 10),
+        AppText(label, style: T.kicker.copyWith(letterSpacing: 1.6)),
+        SizedBox(height: 10),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
+            AppText(
               value,
               style: T.number.copyWith(fontSize: 26),
             ),
-            const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Text(unit, style: T.tiny),
-            ),
+            SizedBox(width: 4),
+            if (!context.watch<AppState>().isEnglish)
+              Padding(
+                padding: EdgeInsets.only(bottom: 3),
+                child: AppText(unit, style: T.tiny),
+              ),
           ],
         ),
       ],

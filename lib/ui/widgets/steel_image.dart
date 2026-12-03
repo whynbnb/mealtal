@@ -47,7 +47,7 @@ class SteelImage extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [Steel.panelHi, Steel.panel],
@@ -117,7 +117,7 @@ class ImageSlot extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                     border: Border.all(color: Steel.lineHi),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.close_rounded,
                     size: 12,
                     color: Steel.text,

@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -10,7 +11,7 @@ import '../widgets/steel_widgets.dart';
 import 'meal_edit_page.dart';
 
 class MealsPage extends StatefulWidget {
-  const MealsPage({super.key});
+  MealsPage({super.key});
 
   @override
   State<MealsPage> createState() => _MealsPageState();
@@ -66,7 +67,7 @@ class _MealsPageState extends State<MealsPage> {
 
     final slivers = <Widget>[
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
+        padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
         sliver: SliverToBoxAdapter(
           child: PageHeader(
             kicker: 'MEALS / 用餐',
@@ -85,7 +86,7 @@ class _MealsPageState extends State<MealsPage> {
         ),
       ),
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+        padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
         sliver: SliverToBoxAdapter(
           child: Wrap(
             spacing: 10,
@@ -99,7 +100,7 @@ class _MealsPageState extends State<MealsPage> {
                   hint: '搜索店名 / 菜品 / 平台',
                   dense: true,
                   onChanged: (value) => setState(() => _query = value),
-                  suffixIcon: const Icon(
+                  suffixIcon: Icon(
                     Icons.search_rounded,
                     size: 16,
                     color: Steel.faint,
@@ -147,7 +148,7 @@ class _MealsPageState extends State<MealsPage> {
                 dense: true,
               ),
               if (tags.isNotEmpty) ...[
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 for (final tag in tags)
                   SteelChip(
                     label: '#$tag',
@@ -177,7 +178,7 @@ class _MealsPageState extends State<MealsPage> {
                     onTap: _openEditor,
                   ),
                 )
-              : const EmptyState(
+              : EmptyState(
                   icon: Icons.search_off_rounded,
                   title: '没有匹配的记录',
                   hint: '换个关键词，或者把筛选条件清掉。',
@@ -192,11 +193,11 @@ class _MealsPageState extends State<MealsPage> {
         );
         slivers.add(
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 26, 24, 0),
+            padding: EdgeInsets.fromLTRB(24, 26, 24, 0),
             sliver: SliverToBoxAdapter(
               child: SectionLabel(
                 text: entry.key,
-                trailing: Text(
+                trailing: AppText(
                   '${entry.value.length} 顿 · ${fmtMoney(total)}',
                   style: T.tiny,
                 ),
@@ -206,12 +207,12 @@ class _MealsPageState extends State<MealsPage> {
         );
         slivers.add(
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+            padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
                 final item = entry.value[index];
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: EdgeInsets.only(bottom: 8),
                   child: MealTile(
                     meal: item,
                     onTap: () => _openEditor(item),
@@ -222,12 +223,12 @@ class _MealsPageState extends State<MealsPage> {
           ),
         );
       }
-      slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 46)));
+      slivers.add(SliverToBoxAdapter(child: SizedBox(height: 46)));
     }
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
+        constraints: BoxConstraints(maxWidth: 1180),
         child: CustomScrollView(slivers: slivers),
       ),
     );

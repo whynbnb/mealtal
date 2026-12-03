@@ -1,3 +1,4 @@
+import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,7 +8,7 @@ import '../../util/format.dart';
 import '../widgets/steel_widgets.dart';
 
 class StatsPage extends StatelessWidget {
-  const StatsPage({super.key});
+  StatsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +33,9 @@ class StatsPage extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
+        constraints: BoxConstraints(maxWidth: 1180),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 30, 24, 56),
+          padding: EdgeInsets.fromLTRB(24, 30, 24, 56),
           children: [
             PageHeader(
               kicker: 'STATS / 统计',
@@ -43,7 +44,7 @@ class StatsPage extends StatelessWidget {
                   '共 ${app.mealCount} 顿 · 累计 ${fmtMoney(app.mealSpend)} · '
                   '数据全部来自本机记录',
             ),
-            const SizedBox(height: 26),
+            SizedBox(height: 26),
             LayoutBuilder(
               builder: (context, constraints) {
                 final columns = constraints.maxWidth >= 880
@@ -101,16 +102,16 @@ class StatsPage extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 30),
+            SizedBox(height: 30),
             SectionLabel(
               text: '月度趋势 · LAST 6 MONTHS',
-              trailing: const InfoHint(message: '花销 / 顿数 / 均价'),
+              trailing: InfoHint(message: '花销 / 顿数 / 均价'),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: months.every((item) => item.total == 0)
-                  ? Text('还没有用餐记录。', style: T.small)
+                  ? AppText('还没有用餐记录。', style: T.small)
                   : Column(
                       children: [
                         for (final item in months)
@@ -124,16 +125,16 @@ class StatsPage extends StatelessWidget {
                       ],
                     ),
             ),
-            const SizedBox(height: 26),
+            SizedBox(height: 26),
             SectionLabel(
               text: '店铺排行 · TOP SHOPS',
-              trailing: const InfoHint(message: '按累计花销'),
+              trailing: InfoHint(message: '按累计花销'),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: shops.isEmpty
-                  ? Text('还没有店铺花销。', style: T.small)
+                  ? AppText('还没有店铺花销。', style: T.small)
                   : Column(
                       children: [
                         for (final item in shops)
@@ -146,11 +147,11 @@ class StatsPage extends StatelessWidget {
                       ],
                     ),
             ),
-            const SizedBox(height: 26),
+            SizedBox(height: 26),
             SectionLabel(text: '渠道占比 · CHANNELS'),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SteelPanel(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: Column(
                 children: [
                   for (final entry in channels.entries)
@@ -164,14 +165,14 @@ class StatsPage extends StatelessWidget {
               ),
             ),
             if (tags.isNotEmpty) ...[
-              const SizedBox(height: 26),
+              SizedBox(height: 26),
               SectionLabel(
                 text: '标签花销 · MEAL TAGS',
-                trailing: const InfoHint(message: '一顿可以计入多个标签'),
+                trailing: InfoHint(message: '一顿可以计入多个标签'),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               SteelPanel(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(16),
                 child: Column(
                   children: [
                     for (final item in tags)
@@ -194,12 +195,12 @@ class StatsPage extends StatelessWidget {
   Widget _bar(String label, double value, double max, String trailing) {
     final ratio = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           SizedBox(
             width: 92,
-            child: Text(
+            child: AppText(
               label,
               style: T.small,
               maxLines: 1,
@@ -225,10 +226,10 @@ class StatsPage extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           SizedBox(
             width: 168,
-            child: Text(
+            child: AppText(
               trailing,
               style: T.mono,
               textAlign: TextAlign.right,
@@ -258,7 +259,7 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SteelPanel(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -272,14 +273,14 @@ class _Tile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(label, style: T.kicker),
+              SizedBox(width: 8),
+              AppText(label, style: T.kicker),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(value, style: T.h2),
-          const SizedBox(height: 4),
-          Text(hint, style: T.tiny),
+          SizedBox(height: 12),
+          AppText(value, style: T.h2),
+          SizedBox(height: 4),
+          AppText(hint, style: T.tiny),
         ],
       ),
     );

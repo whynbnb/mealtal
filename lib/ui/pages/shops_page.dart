@@ -10,7 +10,7 @@ import 'shop_detail_page.dart';
 import 'shop_edit_page.dart';
 
 class ShopsPage extends StatefulWidget {
-  const ShopsPage({super.key});
+  ShopsPage({super.key});
 
   @override
   State<ShopsPage> createState() => _ShopsPageState();
@@ -33,7 +33,7 @@ class _ShopsPageState extends State<ShopsPage> {
 
   void _openEditor() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ShopEditPage()),
+      MaterialPageRoute<void>(builder: (_) => ShopEditPage()),
     );
   }
 
@@ -75,11 +75,11 @@ class _ShopsPageState extends State<ShopsPage> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
+        constraints: BoxConstraints(maxWidth: 1180),
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 30, 24, 0),
+              padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
               sliver: SliverToBoxAdapter(
                 child: PageHeader(
                   kicker: 'PLACES / 店铺',
@@ -99,7 +99,7 @@ class _ShopsPageState extends State<ShopsPage> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+              padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,7 +117,7 @@ class _ShopsPageState extends State<ShopsPage> {
                             dense: true,
                             onChanged: (value) =>
                                 setState(() => _query = value),
-                            suffixIcon: const Icon(
+                            suffixIcon: Icon(
                               Icons.search_rounded,
                               size: 16,
                               color: Steel.faint,
@@ -174,7 +174,7 @@ class _ShopsPageState extends State<ShopsPage> {
                       ],
                     ),
                     if (categories.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -197,7 +197,7 @@ class _ShopsPageState extends State<ShopsPage> {
                       ),
                     ],
                     if (app.allShopTags.isNotEmpty) ...[
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -219,7 +219,7 @@ class _ShopsPageState extends State<ShopsPage> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 52),
+              padding: EdgeInsets.fromLTRB(24, 18, 24, 52),
               sliver: ordered.isEmpty
                   ? SliverToBoxAdapter(
                       child: app.shops.isEmpty
@@ -246,7 +246,7 @@ class _ShopsPageState extends State<ShopsPage> {
                                 ),
                               ),
                             )
-                          : const EmptyState(
+                          : EmptyState(
                               icon: Icons.search_off_rounded,
                               title: '没有匹配的店铺',
                               hint: '换个关键词，或者把筛选条件清掉。',
@@ -254,7 +254,7 @@ class _ShopsPageState extends State<ShopsPage> {
                     )
                   : SliverGrid(
                       gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                          SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 330,
                             mainAxisExtent: 216,
                             crossAxisSpacing: 14,
