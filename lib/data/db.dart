@@ -12,6 +12,7 @@ import 'models.dart';
 ///
 /// v1：recipes / takeouts / shops
 /// v2：外卖并入店铺体系，takeouts → shops + meals
+/// v3：新增 brands（连锁品牌），店铺可挂品牌并覆盖单品价格
 class AppDb {
   AppDb._();
 
@@ -39,7 +40,7 @@ class AppDb {
 
     final db = await sqflite.openDatabase(
       p.join(dir.path, 'mealtal.db'),
-      version: 2,
+      version: 3,
       onConfigure: (db) async {
         await db.execute('PRAGMA journal_mode = WAL');
       },
@@ -67,6 +68,11 @@ class AppDb {
       'id TEXT PRIMARY KEY, data TEXT NOT NULL, eaten_at INTEGER NOT NULL, '
       "shop_id TEXT NOT NULL DEFAULT '')",
     );
+    await db.execute(
+      'CREATE TABLE brands ('
+      'id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+    );
   }
 
   static Future<void> _upgrade(
@@ -77,6 +83,17 @@ class AppDb {
     if (oldVersion < 2) {
       await migrateV1ToV2(db);
     }
+    if (oldVersion < 3) {
+      await migrateV2ToV3(db);
+    }
+  }
+
+  static Future<void> migrateV2ToV3(sqflite.Database db) async {
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS brands ('
+      'id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+    );
   }
 
   /// 把 v1 的外卖记录拆成「店铺 + 一顿」：同名的店合并，渠道从平台推断。

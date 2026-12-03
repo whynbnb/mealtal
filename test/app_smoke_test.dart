@@ -13,9 +13,14 @@ Future<Database> _memoryDb() {
     inMemoryDatabasePath,
     options: OpenDatabaseOptions(
       version: 1,
+      singleInstance: false,
       onCreate: (db, version) async {
         await db.execute(
           'CREATE TABLE recipes (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+          'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE brands (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
           'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
         );
         await db.execute(
@@ -93,6 +98,30 @@ Future<AppState> _seed() async {
   );
   await repo.saveShop(bbq);
 
+  // 连锁品牌：共享菜单 + 门店改价 + 门店特有菜
+  final kfc = Brand(
+    name: 'KFC',
+    category: '快餐',
+    note: '共享菜单，学府路店部分单品单独定价',
+    dishes: [
+      BrandDish(name: '香辣鸡腿堡', price: 21),
+      BrandDish(name: '原味鸡', price: 12),
+    ],
+  );
+  await repo.saveBrand(kfc);
+  await repo.saveShop(
+    Shop(
+      name: 'KFC（学府路店）',
+      category: '快餐',
+      address: '学府路 88 号',
+      brandId: kfc.id,
+      priceOverrides: {kfc.dishes.first.id: 23},
+      delivery: true,
+      dineIn: true,
+      dishes: [ShopDish(name: '限定蛋挞', price: 6)],
+    ),
+  );
+
   final now = DateTime.now();
   for (var i = 0; i < 6; i++) {
     final shop = i.isEven ? noodle : bbq;
@@ -137,8 +166,16 @@ Future<void> _pumpApp(WidgetTester tester, AppState state, Size size) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _tapNav(WidgetTester tester, IconData icon) async {
-  await tester.tap(find.byIcon(icon).first);
+/// 宽屏点侧栏，窄屏点底栏，用固定的 Key 避免误点到页面内容。
+Future<void> _tapTab(WidgetTester tester, int index) async {
+  final sidebar = find.byKey(ValueKey<String>('nav-$index'));
+  final bottom = find.byKey(ValueKey<String>('tab-$index'));
+  await tester.tap(sidebar.evaluate().isNotEmpty ? sidebar : bottom);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _back(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
   await tester.pumpAndSettle();
 }
 
@@ -158,81 +195,101 @@ void main() {
     await _pumpApp(tester, state, const Size(1280, 900));
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.menu_book_rounded);
+    // 菜谱 → 详情
+    await _tapTab(tester, 1);
     expect(find.byType(RecipeCard), findsWidgets);
     expect(tester.takeException(), isNull);
-
     await tester.tap(find.byType(RecipeCard).first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-    await tester.pumpAndSettle();
+    await _back(tester);
 
-    await _tapNav(tester, Icons.storefront_rounded);
+    // 品牌 → 品牌详情
+    await _tapTab(tester, 2);
+    expect(find.byType(BrandCard), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byType(BrandCard).first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _back(tester);
+
+    // 店铺 → 详情 → 记一顿
+    await _tapTab(tester, 3);
     expect(find.byType(ShopCard), findsWidgets);
     expect(tester.takeException(), isNull);
-
     await tester.tap(find.byType(ShopCard).first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-
-    // 店铺详情 → 记一顿（带预选店铺的用餐编辑器）
     await tester.tap(find.text('记一顿').first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-    await tester.pumpAndSettle();
+    await _back(tester);
+    await _back(tester);
 
-    await _tapNav(tester, Icons.restaurant_menu_rounded);
+    // 用餐 → 编辑
+    await _tapTab(tester, 4);
     expect(find.byType(MealTile), findsWidgets);
     expect(tester.takeException(), isNull);
-
-    // 用餐记录 → 编辑这顿饭
     await tester.tap(find.byType(MealTile).first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-    await tester.pumpAndSettle();
+    await _back(tester);
 
-    await _tapNav(tester, Icons.tune_rounded);
+    await _tapTab(tester, 5);
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.grid_view_rounded);
+    await _tapTab(tester, 0);
     expect(tester.takeException(), isNull);
 
     // 空状态的新建用餐页（还没选店）
     await tester.tap(find.text('记一顿').first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-    await tester.pumpAndSettle();
+    await _back(tester);
 
+    // 窄屏
     await _pumpApp(tester, state, const Size(420, 900));
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.menu_book_rounded);
+    await _tapTab(tester, 1);
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.storefront_rounded);
+    await _tapTab(tester, 2);
     expect(tester.takeException(), isNull);
 
-    // 窄屏下带菜单的用餐编辑器
+    // 品牌详情 → 以品牌预选开新店 → 切换品牌弹窗
+    await tester.tap(find.byType(BrandCard).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加店铺').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('更换品牌').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _back(tester);
+    await _back(tester);
+
+    await _tapTab(tester, 3);
+    expect(tester.takeException(), isNull);
     await tester.tap(find.byType(ShopCard).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('记一顿').first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-    await tester.pumpAndSettle();
+    await _back(tester);
+    await _back(tester);
 
-    await _tapNav(tester, Icons.restaurant_menu_rounded);
+    await _tapTab(tester, 4);
     expect(tester.takeException(), isNull);
 
-    await _tapNav(tester, Icons.tune_rounded);
+    await _tapTab(tester, 5);
     expect(tester.takeException(), isNull);
   });
 }

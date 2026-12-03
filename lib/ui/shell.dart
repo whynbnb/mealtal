@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_info.dart';
 import '../theme/steel_theme.dart';
+import 'pages/brands_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/meals_page.dart';
 import 'pages/recipes_page.dart';
@@ -11,6 +12,7 @@ import 'pages/shops_page.dart';
 const List<({String label, String en, IconData icon})> _navItems = [
   (label: '总览', en: 'OVERVIEW', icon: Icons.grid_view_rounded),
   (label: '菜谱', en: 'RECIPES', icon: Icons.menu_book_rounded),
+  (label: '品牌', en: 'BRANDS', icon: Icons.business_rounded),
   (label: '店铺', en: 'PLACES', icon: Icons.storefront_rounded),
   (label: '用餐', en: 'MEALS', icon: Icons.restaurant_menu_rounded),
   (label: '设置', en: 'SYSTEM', icon: Icons.tune_rounded),
@@ -35,6 +37,7 @@ class _ShellPageState extends State<ShellPage> {
     final pages = <Widget>[
       DashboardPage(onNavigate: _go),
       const RecipesPage(),
+      const BrandsPage(),
       const ShopsPage(),
       const MealsPage(),
       const SettingsPage(),
@@ -118,6 +121,7 @@ class _Sidebar extends StatelessWidget {
           const SizedBox(height: 12),
           for (var i = 0; i < _navItems.length; i++)
             _NavTile(
+              key: ValueKey<String>('nav-$i'),
               item: _navItems[i],
               selected: i == index,
               onTap: () => onSelect(i),
@@ -144,6 +148,7 @@ class _Sidebar extends StatelessWidget {
 
 class _NavTile extends StatefulWidget {
   const _NavTile({
+    super.key,
     required this.item,
     required this.selected,
     required this.onTap,
@@ -247,6 +252,7 @@ class _BottomBar extends StatelessWidget {
             children: [
               for (var i = 0; i < _navItems.length; i++)
                 Expanded(
+                  key: ValueKey<String>('tab-$i'),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onSelect(i),

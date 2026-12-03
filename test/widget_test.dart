@@ -57,6 +57,55 @@ void main() {
     expect(restored.delivery, isTrue);
     expect(restored.dineIn, isTrue);
     expect(restored.channelLabel, '外卖 · 堂食');
+    expect(restored.brandId, isEmpty);
+    expect(restored.priceOverrides, isEmpty);
+  });
+
+  test('品牌共享菜单 + 门店覆盖价', () {
+    final brand = Brand(
+      name: 'KFC',
+      category: '快餐',
+      dishes: [
+        BrandDish(id: 'd1', name: '香辣鸡腿堡', price: 21),
+        BrandDish(id: 'd2', name: '原味鸡', price: 12),
+      ],
+    );
+    final shop = Shop(
+      name: 'KFC（学府路店）',
+      brandId: brand.id,
+      priceOverrides: {'d1': 23},
+      dishes: [ShopDish(name: '限定蛋挞', price: 6)],
+    );
+
+    final menu = buildMenu(shop, brand);
+
+    expect(menu.length, 3);
+    expect(menu[0].name, '香辣鸡腿堡');
+    expect(menu[0].price, 23, reason: '门店单独定价优先');
+    expect(menu[0].brandPrice, 21);
+    expect(menu[0].overridden, isTrue);
+    expect(menu[1].price, 12, reason: '没有覆盖时跟随品牌默认价');
+    expect(menu[1].overridden, isFalse);
+    expect(menu[2].fromBrand, isFalse);
+    expect(menu[2].name, '限定蛋挞');
+
+    final restored = Shop.fromJson(shop.toJson());
+    expect(restored.brandId, brand.id);
+    expect(restored.priceOverrides['d1'], 23);
+    expect(restored.priceForBrandDish(brand.dishes.first), 23);
+  });
+
+  test('品牌 JSON 往返', () {
+    final brand = Brand(
+      name: '麦当劳',
+      category: '快餐',
+      note: '24 小时',
+      dishes: [BrandDish(name: '巨无霸', price: 25)],
+    );
+    final restored = Brand.fromJson(brand.toJson());
+    expect(restored.name, '麦当劳');
+    expect(restored.dishes.single.name, '巨无霸');
+    expect(restored.dishes.single.price, 25);
   });
 
   test('一顿由多道菜组成，金额与摘要正确', () {

@@ -61,6 +61,26 @@ class Repository {
     });
   }
 
+  // -- 品牌 ----------------------------------------------------------------
+
+  Future<List<Brand>> brands() async {
+    final rows = await _db.query('brands', orderBy: 'updated_at DESC');
+    return [for (final row in rows) Brand.fromJson(_decode(row['data']))];
+  }
+
+  Future<void> saveBrand(Brand brand) async {
+    await _db.insert('brands', {
+      'id': brand.id,
+      'data': jsonEncode(brand.toJson()),
+      'created_at': brand.createdAt.millisecondsSinceEpoch,
+      'updated_at': brand.updatedAt.millisecondsSinceEpoch,
+    }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteBrand(String id) async {
+    await _db.delete('brands', where: 'id = ?', whereArgs: [id]);
+  }
+
   // -- 用餐 ----------------------------------------------------------------
 
   Future<List<Meal>> meals() async {
@@ -84,7 +104,7 @@ class Repository {
   // -- 全局 ----------------------------------------------------------------
 
   Future<void> clearAll() async {
-    for (final table in ['recipes', 'shops', 'meals']) {
+    for (final table in ['recipes', 'brands', 'shops', 'meals']) {
       await _db.delete(table);
     }
   }

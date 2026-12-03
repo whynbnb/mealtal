@@ -60,20 +60,21 @@ class _MealEditPageState extends State<MealEditPage> {
 
     final shop = _shop;
     if (shop != null) {
-      for (final dish in shop.dishes) {
-        _qty[dish.id] = 0;
+      final menu = app.menuForShop(shop);
+      for (final entry in menu) {
+        _qty[entry.dishId] = 0;
       }
       if (meal != null) {
         for (final item in meal.items) {
-          ShopDish? matched;
-          for (final dish in shop.dishes) {
-            if (dish.id == item.dishId) {
-              matched = dish;
+          MenuEntry? matched;
+          for (final entry in menu) {
+            if (entry.dishId == item.dishId) {
+              matched = entry;
               break;
             }
           }
           if (matched != null) {
-            _qty[matched.id] = item.qty;
+            _qty[matched.dishId] = item.qty;
           } else {
             _custom.add(_CustomLine.fromItem(item));
           }
@@ -109,8 +110,8 @@ class _MealEditPageState extends State<MealEditPage> {
     var sum = 0.0;
     final shop = _shop;
     if (shop != null) {
-      for (final dish in shop.dishes) {
-        sum += dish.price * (_qty[dish.id] ?? 0);
+      for (final entry in context.read<AppState>().menuForShop(shop)) {
+        sum += entry.price * (_qty[entry.dishId] ?? 0);
       }
     }
     for (final line in _custom) {
@@ -148,7 +149,9 @@ class _MealEditPageState extends State<MealEditPage> {
       _shop = picked;
       _qty
         ..clear()
-        ..addEntries(picked.dishes.map((dish) => MapEntry(dish.id, 0)));
+        ..addEntries(
+          app.menuForShop(picked).map((entry) => MapEntry(entry.dishId, 0)),
+        );
       for (final line in _custom) {
         line.dispose();
       }
@@ -192,14 +195,15 @@ class _MealEditPageState extends State<MealEditPage> {
       return;
     }
 
+    final menu = context.read<AppState>().menuForShop(shop);
     final items = <MealItem>[
-      for (final dish in shop.dishes)
-        if ((_qty[dish.id] ?? 0) > 0)
+      for (final entry in menu)
+        if ((_qty[entry.dishId] ?? 0) > 0)
           MealItem(
-            dishId: dish.id,
-            name: dish.name,
-            price: dish.price,
-            qty: _qty[dish.id]!,
+            dishId: entry.dishId,
+            name: entry.name,
+            price: entry.price,
+            qty: _qty[entry.dishId]!,
           ),
       for (final line in _custom)
         if (line.name.text.trim().isNotEmpty) line.toItem(),
@@ -257,6 +261,8 @@ class _MealEditPageState extends State<MealEditPage> {
     final app = context.watch<AppState>();
     final editing = widget.meal != null;
     final shop = _shop;
+    final brand = shop == null ? null : app.brand(shop.brandId);
+    final menu = shop == null ? const <MenuEntry>[] : app.menuForShop(shop);
 
     return Scaffold(
       backgroundColor: Steel.bg,
@@ -290,7 +296,7 @@ class _MealEditPageState extends State<MealEditPage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 22, 24, 72),
                   children: [
-                    _shopBlock(app, shop),
+                    _shopBlock(app, shop, brand),
                     if (shop != null) ...[
                       const SizedBox(height: 18),
                       Text('这顿是', style: T.kicker),
@@ -340,7 +346,7 @@ class _MealEditPageState extends State<MealEditPage> {
                         trailing: Text('已选 $_selectedDishes 道', style: T.tiny),
                       ),
                       const SizedBox(height: 12),
-                      if (shop.dishes.isEmpty)
+                      if (menu.isEmpty)
                         SteelPanel(
                           child: Row(
                             children: [
@@ -373,7 +379,7 @@ class _MealEditPageState extends State<MealEditPage> {
                           ),
                         )
                       else
-                        for (final dish in shop.dishes) _menuRow(dish),
+                        for (final entry in menu) _menuRow(entry),
                       for (var i = 0; i < _custom.length; i++)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
@@ -563,7 +569,7 @@ class _MealEditPageState extends State<MealEditPage> {
     );
   }
 
-  Widget _shopBlock(AppState app, Shop? shop) {
+  Widget _shopBlock(AppState app, Shop? shop, Brand? brand) {
     if (shop == null) {
       return SteelPanel(
         padding: const EdgeInsets.all(16),
@@ -646,6 +652,8 @@ class _MealEditPageState extends State<MealEditPage> {
                             ? Steel.steel
                             : Steel.gold,
                       ),
+                    if (brand != null)
+                      TagBadge(text: brand.name, color: Steel.ember),
                     if (shop.category.isNotEmpty)
                       TagBadge(text: shop.category, color: Steel.dim),
                     Text('${shop.dishes.length} 道菜', style: T.tiny),
@@ -675,8 +683,8 @@ class _MealEditPageState extends State<MealEditPage> {
     );
   }
 
-  Widget _menuRow(ShopDish dish) {
-    final qty = _qty[dish.id] ?? 0;
+  Widget _menuRow(MenuEntry entry) {
+    final qty = _qty[entry.dishId] ?? 0;
     final selected = qty > 0;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -695,13 +703,24 @@ class _MealEditPageState extends State<MealEditPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  dish.name.isEmpty ? '未命名菜品' : dish.name,
+                  entry.name.isEmpty ? '未命名菜品' : entry.name,
                   style: T.bodyStrong.copyWith(fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (dish.price > 0)
-                  Text(fmtMoney(dish.price), style: T.tiny)
+                if (entry.price > 0)
+                  Row(
+                    children: [
+                      Text(fmtMoney(entry.price), style: T.tiny),
+                      if (entry.overridden) ...[
+                        const SizedBox(width: 5),
+                        Text(
+                          '本店价',
+                          style: T.tiny.copyWith(color: Steel.ember),
+                        ),
+                      ],
+                    ],
+                  )
                 else
                   Text('价格未填', style: T.tiny),
               ],
@@ -710,7 +729,7 @@ class _MealEditPageState extends State<MealEditPage> {
           _Stepper(
             qty: qty,
             onChanged: (value) => setState(() {
-              _qty[dish.id] = value;
+              _qty[entry.dishId] = value;
               _refreshTotal();
             }),
           ),

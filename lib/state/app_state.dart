@@ -13,6 +13,7 @@ class AppState extends ChangeNotifier {
   String? error;
 
   List<Recipe> recipes = <Recipe>[];
+  List<Brand> brands = <Brand>[];
   List<Shop> shops = <Shop>[];
   List<Meal> meals = <Meal>[];
 
@@ -21,6 +22,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       recipes = await _repo.recipes();
+      brands = await _repo.brands();
       shops = await _repo.shops();
       meals = await _repo.meals();
       error = null;
@@ -39,6 +41,20 @@ class AppState extends ChangeNotifier {
     }
     return null;
   }
+
+  Brand? brand(String id) {
+    for (final item in brands) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  List<Shop> shopsOfBrand(String brandId) =>
+      shops.where((item) => item.brandId == brandId).toList();
+
+  /// 店铺实际可点的菜单：品牌共享菜单（可覆盖价格）+ 店铺特有菜品。
+  List<MenuEntry> menuForShop(Shop shop) =>
+      buildMenu(shop, brand(shop.brandId));
 
   Shop? shop(String id) {
     for (final item in shops) {
@@ -124,6 +140,61 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // -- 品牌 ----------------------------------------------------------------
+
+  Future<void> saveBrand(Brand brand) async {
+    await _repo.saveBrand(brand);
+    final index = brands.indexWhere((item) => item.id == brand.id);
+    if (index >= 0) {
+      brands[index] = brand;
+    } else {
+      brands.add(brand);
+    }
+    brands.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    notifyListeners();
+  }
+
+  /// 删品牌不会丢菜单：把共享菜单按各店当前价格复制成店铺自有菜品，再解除关联。
+  Future<void> deleteBrand(String id) async {
+    final target = brand(id);
+    if (target == null) return;
+
+    for (final shop in shops.where((item) => item.brandId == id).toList()) {
+      final materialized = Shop(
+        id: shop.id,
+        name: shop.name,
+        category: shop.category,
+        address: shop.address,
+        phone: shop.phone,
+        rating: shop.rating,
+        note: shop.note,
+        images: shop.images,
+        dishes: [
+          for (final dish in target.dishes)
+            ShopDish(
+              name: dish.name,
+              price: shop.priceOverrides[dish.id] ?? dish.price,
+              note: dish.note,
+              image: dish.image,
+            ),
+          ...shop.dishes,
+        ],
+        favorite: shop.favorite,
+        delivery: shop.delivery,
+        dineIn: shop.dineIn,
+        createdAt: shop.createdAt,
+        updatedAt: DateTime.now(),
+      );
+      await _repo.saveShop(materialized);
+      final index = shops.indexWhere((item) => item.id == shop.id);
+      if (index >= 0) shops[index] = materialized;
+    }
+
+    await _repo.deleteBrand(id);
+    brands.removeWhere((item) => item.id == id);
+    notifyListeners();
+  }
+
   // -- 用餐 ----------------------------------------------------------------
 
   Future<void> saveMeal(Meal meal) async {
@@ -149,6 +220,7 @@ class AppState extends ChangeNotifier {
   Future<void> clearAll() async {
     await _repo.clearAll();
     recipes = <Recipe>[];
+    brands = <Brand>[];
     shops = <Shop>[];
     meals = <Meal>[];
     notifyListeners();
@@ -157,6 +229,7 @@ class AppState extends ChangeNotifier {
   // -- 统计 ----------------------------------------------------------------
 
   int get recipeCount => recipes.length;
+  int get brandCount => brands.length;
   int get shopCount => shops.length;
   int get mealCount => meals.length;
 
@@ -197,9 +270,10 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> exportMap() => {
     'app': 'mealtal',
     'name': '钢与铁',
-    'schema': 2,
+    'schema': 3,
     'exportedAt': DateTime.now().toIso8601String(),
     'recipes': [for (final item in recipes) item.toJson()],
+    'brands': [for (final item in brands) item.toJson()],
     'shops': [for (final item in shops) item.toJson()],
     'meals': [for (final item in meals) item.toJson()],
   };

@@ -2,8 +2,8 @@
 abstract final class AppInfo {
   static const String name = '钢与铁';
   static const String nameEn = 'Mealtal';
-  static const String version = '1.1.0';
-  static const String build = '2';
+  static const String version = '1.2.0';
+  static const String build = '3';
   static const String versionLabel = 'v$version';
   static const String bundleId = 'me.whynbnb.mealtal';
 }

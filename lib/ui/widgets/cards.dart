@@ -106,9 +106,15 @@ class RecipeCard extends StatelessWidget {
 }
 
 class ShopCard extends StatelessWidget {
-  const ShopCard({super.key, required this.shop, this.onTap});
+  const ShopCard({
+    super.key,
+    required this.shop,
+    this.brandName,
+    this.onTap,
+  });
 
   final Shop shop;
+  final String? brandName;
   final VoidCallback? onTap;
 
   @override
@@ -169,7 +175,14 @@ class ShopCard extends StatelessWidget {
                                 : Steel.gold,
                           ),
                         ),
-                      if (shop.category.isNotEmpty)
+                      if (brandName != null && brandName!.isNotEmpty)
+                        Flexible(
+                          child: TagBadge(
+                            text: brandName!,
+                            color: Steel.ember,
+                          ),
+                        )
+                      else if (shop.category.isNotEmpty)
                         Flexible(
                           child: TagBadge(
                             text: shop.category,
@@ -289,6 +302,79 @@ class MealTile extends StatelessWidget {
               const SizedBox(height: 4),
               Text(fmtDate(meal.eatenAt), style: T.tiny),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BrandCard extends StatelessWidget {
+  const BrandCard({
+    super.key,
+    required this.brand,
+    this.shopCount = 0,
+    this.onTap,
+  });
+
+  final Brand brand;
+  final int shopCount;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverPanel(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 112,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(5),
+              ),
+              child: SteelImage(
+                name: brand.cover,
+                icon: Icons.business_rounded,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          brand.name.isEmpty ? '未命名品牌' : brand.name,
+                          style: T.h3,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (brand.category.isNotEmpty)
+                        TagBadge(text: brand.category, color: Steel.dim),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '$shopCount 家店 · ${brand.dishes.length} 道共享菜',
+                    style: T.tiny,
+                  ),
+                  const Spacer(),
+                  Text(
+                    brand.note.isEmpty ? '共享菜单，价格可按店单独覆盖' : brand.note,
+                    style: T.tiny,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

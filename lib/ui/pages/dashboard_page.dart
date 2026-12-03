@@ -36,7 +36,7 @@ class DashboardPage extends StatelessWidget {
               title: '今天吃什么',
               subtitle:
                   '${fmtDate(now)} · ${fmtWeekday(now)} · '
-                  '菜谱 ${app.recipeCount} 道 · 店铺 ${app.shopCount} 家 · 用餐 ${app.mealCount} 顿',
+                  '菜谱 ${app.recipeCount} 道 · 品牌 ${app.brandCount} 个 · 店铺 ${app.shopCount} 家 · 用餐 ${app.mealCount} 顿',
               actions: [
                 SteelButton(
                   label: '新建菜谱',
@@ -66,9 +66,9 @@ class DashboardPage extends StatelessWidget {
             const SizedBox(height: 30),
             _RecentRecipes(app: app, onSeeAll: () => onNavigate(1)),
             const SizedBox(height: 32),
-            _RecentMeals(app: app, onSeeAll: () => onNavigate(3)),
+            _RecentMeals(app: app, onSeeAll: () => onNavigate(4)),
             const SizedBox(height: 32),
-            _RecentShops(app: app, onSeeAll: () => onNavigate(2)),
+            _RecentShops(app: app, onSeeAll: () => onNavigate(3)),
           ],
         ),
       ),
@@ -115,7 +115,7 @@ class _Stats extends StatelessWidget {
                 unit: '家',
                 accent: Steel.steel,
                 hint:
-                    '外卖 ${app.deliveryShopCount} · 堂食 ${app.dineInShopCount}',
+                    '品牌 ${app.brandCount} · 外卖 ${app.deliveryShopCount} · 堂食 ${app.dineInShopCount}',
               ),
             ),
             SizedBox(
@@ -399,6 +399,7 @@ class _RecentShops extends StatelessWidget {
                   width: 240,
                   child: ShopCard(
                     shop: shop,
+                    brandName: app.brand(shop.brandId)?.name,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => ShopDetailPage(shopId: shop.id),

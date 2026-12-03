@@ -204,6 +204,7 @@ class _ShopsPageState extends State<ShopsPage> {
                         final shop = list[index];
                         return ShopCard(
                           shop: shop,
+                          brandName: app.brand(shop.brandId)?.name,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => ShopDetailPage(shopId: shop.id),

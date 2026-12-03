@@ -41,6 +41,15 @@ List<String> _strList(Object? v) {
   return <String>[];
 }
 
+Map<String, double> _doubleMap(Object? v) {
+  if (v is Map) {
+    return {
+      for (final entry in v.entries) '${entry.key}': _dbl(entry.value),
+    };
+  }
+  return <String, double>{};
+}
+
 List<Map<String, dynamic>> _mapList(Object? v) {
   if (v is List) {
     return [
@@ -245,11 +254,14 @@ class Shop {
     this.favorite = false,
     this.delivery = true,
     this.dineIn = true,
+    this.brandId = '',
+    Map<String, double>? priceOverrides,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : id = id ?? newId(),
        images = images ?? <String>[],
        dishes = dishes ?? <ShopDish>[],
+       priceOverrides = priceOverrides ?? <String, double>{},
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now();
 
@@ -269,6 +281,8 @@ class Shop {
       // 旧数据没有这两个字段，默认两边都做。
       delivery: m['delivery'] != false,
       dineIn: m['dineIn'] != false,
+      brandId: _str(m['brandId']),
+      priceOverrides: _doubleMap(m['priceOverrides']),
       createdAt: created,
       updatedAt: m['updatedAt'] == null ? created : _date(m['updatedAt']),
     );
@@ -286,8 +300,19 @@ class Shop {
   final bool favorite;
   final bool delivery;
   final bool dineIn;
+
+  /// 所属连锁品牌；独立店铺为空。
+  final String brandId;
+
+  /// 品牌菜品 ID → 本店价格。为空表示跟随品牌默认价。
+  final Map<String, double> priceOverrides;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  bool get hasBrand => brandId.isNotEmpty;
+
+  double priceForBrandDish(BrandDish dish) =>
+      priceOverrides[dish.id] ?? dish.price;
 
   String? get cover => images.isEmpty ? null : images.first;
 
@@ -336,6 +361,8 @@ class Shop {
     'favorite': favorite,
     'delivery': delivery,
     'dineIn': dineIn,
+    'brandId': brandId,
+    'priceOverrides': priceOverrides,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
   };
@@ -499,4 +526,151 @@ class Meal {
     'image': image,
     'favorite': favorite,
   };
+}
+
+// ---------------------------------------------------------------------------
+// 品牌：连锁总部，管共享菜单与默认价
+// ---------------------------------------------------------------------------
+
+class BrandDish {
+  BrandDish({
+    String? id,
+    this.name = '',
+    this.price = 0,
+    this.note = '',
+    this.image,
+  }) : id = id ?? newId();
+
+  factory BrandDish.fromJson(Map<String, dynamic> m) => BrandDish(
+    id: _optStr(m['id']),
+    name: _str(m['name']),
+    price: _dbl(m['price']),
+    note: _str(m['note']),
+    image: _optStr(m['image']),
+  );
+
+  final String id;
+  final String name;
+  final double price;
+  final String note;
+  final String? image;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'price': price,
+    'note': note,
+    'image': image,
+  };
+}
+
+class Brand {
+  Brand({
+    String? id,
+    this.name = '',
+    this.category = '',
+    this.note = '',
+    this.cover,
+    List<BrandDish>? dishes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) : id = id ?? newId(),
+       dishes = dishes ?? <BrandDish>[],
+       createdAt = createdAt ?? DateTime.now(),
+       updatedAt = updatedAt ?? createdAt ?? DateTime.now();
+
+  factory Brand.fromJson(Map<String, dynamic> m) {
+    final created = _date(m['createdAt']);
+    return Brand(
+      id: _optStr(m['id']),
+      name: _str(m['name']),
+      category: _str(m['category']),
+      note: _str(m['note']),
+      cover: _optStr(m['cover']),
+      dishes: [for (final e in _mapList(m['dishes'])) BrandDish.fromJson(e)],
+      createdAt: created,
+      updatedAt: m['updatedAt'] == null ? created : _date(m['updatedAt']),
+    );
+  }
+
+  final String id;
+  final String name;
+  final String category;
+  final String note;
+  final String? cover;
+
+  /// 所有门店共享的菜单与默认价格。
+  final List<BrandDish> dishes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'category': category,
+    'note': note,
+    'cover': cover,
+    'dishes': [for (final e in dishes) e.toJson()],
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
+}
+
+/// 一家店实际可点的菜：品牌共享菜单（可被本店改价）+ 店铺特有菜品。
+class MenuEntry {
+  const MenuEntry({
+    required this.dishId,
+    required this.name,
+    required this.price,
+    required this.note,
+    required this.image,
+    required this.fromBrand,
+    this.brandPrice,
+  });
+
+  final String dishId;
+  final String name;
+  final double price;
+  final String note;
+  final String? image;
+  final bool fromBrand;
+
+  /// 品牌默认价；店铺特有菜为 null。
+  final double? brandPrice;
+
+  bool get overridden =>
+      fromBrand && brandPrice != null && (price - brandPrice!).abs() > 0.001;
+}
+
+List<MenuEntry> buildMenu(Shop shop, Brand? brand) {
+  final entries = <MenuEntry>[];
+  if (brand != null) {
+    for (final dish in brand.dishes) {
+      final override = shop.priceOverrides[dish.id];
+      entries.add(
+        MenuEntry(
+          dishId: dish.id,
+          name: dish.name,
+          price: override ?? dish.price,
+          note: dish.note,
+          image: dish.image,
+          fromBrand: true,
+          brandPrice: dish.price,
+        ),
+      );
+    }
+  }
+  for (final dish in shop.dishes) {
+    entries.add(
+      MenuEntry(
+        dishId: dish.id,
+        name: dish.name,
+        price: dish.price,
+        note: dish.note,
+        image: dish.image,
+        fromBrand: false,
+      ),
+    );
+  }
+  return entries;
 }

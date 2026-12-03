@@ -8,6 +8,7 @@ import '../../util/format.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
+import 'brand_detail_page.dart';
 import 'meal_edit_page.dart';
 import 'shop_edit_page.dart';
 
@@ -42,6 +43,10 @@ class ShopDetailPage extends StatelessWidget {
 
     final meals = app.mealsForShop(shop.id);
     final spend = meals.fold<double>(0, (sum, item) => sum + item.total);
+    final brand = app.brand(shop.brandId);
+    final menu = app.menuForShop(shop);
+    final brandMenu = menu.where((item) => item.fromBrand).toList();
+    final ownMenu = menu.where((item) => !item.fromBrand).toList();
 
     return Scaffold(
       backgroundColor: Steel.bg,
@@ -151,10 +156,26 @@ class ShopDetailPage extends StatelessWidget {
                                 ? Steel.steel
                                 : Steel.gold,
                           ),
+                        if (brand != null)
+                          MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      BrandDetailPage(brandId: brand.id),
+                                ),
+                              ),
+                              child: TagBadge(
+                                text: brand.name,
+                                color: Steel.ember,
+                              ),
+                            ),
+                          ),
                         if (shop.category.isNotEmpty)
                           TagBadge(text: shop.category),
                         Text(
-                          '${shop.dishes.length} 道菜 · 吃过 ${meals.length} 顿',
+                          '${menu.length} 道在售 · 吃过 ${meals.length} 顿',
                           style: T.tiny,
                         ),
                       ],
@@ -185,19 +206,43 @@ class ShopDetailPage extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 30),
-                    SectionLabel(
-                      text: '菜单 · MENU',
-                      trailing: Text(
-                        shop.channelLabel,
-                        style: T.tiny,
+                    if (brand != null) ...[
+                      SectionLabel(
+                        text: '品牌共享菜单 · ${brand.name}',
+                        trailing: Text('价格可按店覆盖', style: T.tiny),
                       ),
+                      const SizedBox(height: 12),
+                      if (brandMenu.isEmpty)
+                        Text('品牌还没有共享菜品。', style: T.small)
+                      else
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final entry in brandMenu)
+                              SizedBox(
+                                width: 272,
+                                child: _MenuTile(entry: entry),
+                              ),
+                          ],
+                        ),
+                      const SizedBox(height: 30),
+                    ],
+                    SectionLabel(
+                      text: brand == null ? '菜单 · MENU' : '本店特色 · ONLY HERE',
+                      trailing: Text(shop.channelLabel, style: T.tiny),
                     ),
                     const SizedBox(height: 12),
-                    if (shop.dishes.isEmpty)
+                    if (ownMenu.isEmpty && brandMenu.isEmpty)
                       Row(
                         children: [
                           Expanded(
-                            child: Text('还没有录入菜品。', style: T.small),
+                            child: Text(
+                              brand == null
+                                  ? '还没有录入菜品。'
+                                  : '还没有品牌共享菜单，也没有本店特有菜品。',
+                              style: T.small,
+                            ),
                           ),
                           SteelButton(
                             label: '去添加菜品',
@@ -212,15 +257,20 @@ class ShopDetailPage extends StatelessWidget {
                           ),
                         ],
                       )
+                    else if (ownMenu.isEmpty)
+                      Text(
+                        '本店没有额外菜品，全部来自品牌共享菜单。',
+                        style: T.small,
+                      )
                     else
                       Wrap(
                         spacing: 10,
                         runSpacing: 10,
                         children: [
-                          for (final dish in shop.dishes)
+                          for (final entry in ownMenu)
                             SizedBox(
                               width: 272,
-                              child: _DishTile(dish: dish),
+                              child: _MenuTile(entry: entry),
                             ),
                         ],
                       ),
@@ -317,10 +367,10 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-class _DishTile extends StatelessWidget {
-  const _DishTile({required this.dish});
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({required this.entry});
 
-  final ShopDish dish;
+  final MenuEntry entry;
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +385,7 @@ class _DishTile extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: SteelImage(
-                name: dish.image,
+                name: entry.image,
                 icon: Icons.ramen_dining_rounded,
               ),
             ),
@@ -350,28 +400,43 @@ class _DishTile extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        dish.name.isEmpty ? '未命名' : dish.name,
+                        entry.name.isEmpty ? '未命名' : entry.name,
                         style: T.bodyStrong,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (dish.price > 0) ...[
+                    if (entry.price > 0) ...[
                       const SizedBox(width: 8),
-                      Text(
-                        fmtMoney(dish.price),
-                        style: T.small.copyWith(
-                          color: Steel.steel,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            fmtMoney(entry.price),
+                            style: T.small.copyWith(
+                              color: entry.overridden
+                                  ? Steel.ember
+                                  : Steel.steel,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (entry.overridden)
+                            Text(
+                              '本店价',
+                              style: T.tiny.copyWith(
+                                color: Steel.a(Steel.ember, 0.8),
+                                fontSize: 9.5,
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ],
                 ),
-                if (dish.note.isNotEmpty) ...[
+                if (entry.note.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(
-                    dish.note,
+                    entry.note,
                     style: T.tiny,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

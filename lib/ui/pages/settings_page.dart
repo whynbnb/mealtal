@@ -41,7 +41,7 @@ class SettingsPage extends StatelessWidget {
     final ok = await confirmAction(
       context,
       title: '清空所有数据？',
-      message: '菜谱、店铺、用餐记录和已保存的图片都会从本机删除，无法恢复。建议先导出备份。',
+      message: '菜谱、品牌、店铺、用餐记录和已保存的图片都会从本机删除，无法恢复。建议先导出备份。',
       confirmLabel: '全部清空',
       danger: true,
     );
@@ -85,6 +85,13 @@ class SettingsPage extends StatelessWidget {
                   ),
                   Expanded(
                     child: _Count(
+                      label: '品牌',
+                      value: '${app.brandCount}',
+                      unit: '个',
+                    ),
+                  ),
+                  Expanded(
+                    child: _Count(
                       label: '店铺',
                       value: '${app.shopCount}',
                       unit: '家',
@@ -109,7 +116,7 @@ class SettingsPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '把菜谱、店铺与用餐记录导出成一个 JSON 文件。图片保存在应用数据目录里，'
+                    '把菜谱、品牌、店铺与用餐记录导出成一个 JSON 文件。图片保存在应用数据目录里，'
                     '换设备时请连同整个数据目录一起拷贝。',
                     style: T.small,
                   ),
@@ -218,7 +225,7 @@ class SettingsPage extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     'Meal + Metal。给吃饭这件事做一本钢铁质感的本地账本：'
-                    '菜谱按步骤拆解，材料和步骤都能配图；店铺菜单一份数据，外卖与堂食都记在同一本账里。',
+                    '菜谱按步骤拆解，材料和步骤都能配图；品牌共享菜单，各店按需覆盖价格；外卖与堂食都记在同一本账里。',
                     style: T.small,
                   ),
                   const SizedBox(height: 12),

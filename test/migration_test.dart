@@ -16,6 +16,7 @@ void main() {
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
         version: 1,
+        singleInstance: false,
         onCreate: (db, version) async {
           await db.execute(
             'CREATE TABLE shops (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
@@ -131,5 +132,49 @@ void main() {
 
     // 迁移出来的店铺能直接用于新的用餐记录。
     expect(mealRows.first['shop_id'], isNotNull);
+  });
+
+  test('v2 数据库升级到 v3 会补上 brands 表且不动原有数据', () async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 2,
+        singleInstance: false,
+        onCreate: (db, version) async {
+          await db.execute(
+            'CREATE TABLE shops (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+            'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+          );
+          await db.execute(
+            'CREATE TABLE meals (id TEXT PRIMARY KEY, data TEXT NOT NULL, '
+            "eaten_at INTEGER NOT NULL, shop_id TEXT NOT NULL DEFAULT '')",
+          );
+        },
+      ),
+    );
+
+    await db.insert('shops', {
+      'id': 'shop-1',
+      'data': jsonEncode({
+        'id': 'shop-1',
+        'name': '老店',
+        'createdAt': DateTime(2026, 1, 1).toIso8601String(),
+        'updatedAt': DateTime(2026, 1, 1).toIso8601String(),
+      }),
+      'created_at': 1,
+      'updated_at': 1,
+    });
+
+    await AppDb.migrateV2ToV3(db);
+
+    final tables = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    );
+    expect(
+      tables.any((row) => row['name'] == 'brands'),
+      isTrue,
+      reason: 'v3 需要 brands 表',
+    );
+    expect((await db.query('shops')).length, 1, reason: '原有店铺不受影响');
   });
 }

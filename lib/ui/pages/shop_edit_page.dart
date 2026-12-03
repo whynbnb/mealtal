@@ -6,13 +6,17 @@ import '../../data/image_store.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
+import '../../util/format.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 
 class ShopEditPage extends StatefulWidget {
-  const ShopEditPage({super.key, this.shop});
+  const ShopEditPage({super.key, this.shop, this.brand});
 
   final Shop? shop;
+
+  /// 从品牌页进来时预选的品牌。
+  final Brand? brand;
 
   @override
   State<ShopEditPage> createState() => _ShopEditPageState();
@@ -38,11 +42,21 @@ class _ShopEditPageState extends State<ShopEditPage> {
   late final List<_DishDraft> _dishes;
   late final List<String> _images;
 
+  final Map<String, TextEditingController> _overrides =
+      <String, TextEditingController>{};
+
   double _rating = 0;
   bool _favorite = false;
   bool _delivery = true;
   bool _dineIn = true;
+  String _brandId = '';
   bool _saving = false;
+
+  Brand? get _brand {
+    final id = _brandId;
+    if (id.isEmpty) return null;
+    return context.read<AppState>().brand(id);
+  }
 
   @override
   void initState() {
@@ -58,11 +72,70 @@ class _ShopEditPageState extends State<ShopEditPage> {
     _delivery = shop?.delivery ?? true;
     _dineIn = shop?.dineIn ?? true;
     _images = [...?shop?.images];
+    _brandId = shop?.brandId ?? widget.brand?.id ?? '';
     _dishes = [
       for (final dish in shop?.dishes ?? const <ShopDish>[])
         _DishDraft.from(dish),
     ];
     if (_dishes.isEmpty) _dishes.add(_DishDraft());
+    _syncOverrides();
+  }
+
+  /// 品牌换了，就重建每个共享菜品的本店价格输入框。
+  void _syncOverrides() {
+    for (final controller in _overrides.values) {
+      controller.dispose();
+    }
+    _overrides.clear();
+    final brand = _brand;
+    if (brand == null) return;
+    final shop = widget.shop;
+    for (final dish in brand.dishes) {
+      final existing = shop?.priceOverrides[dish.id];
+      _overrides[dish.id] = TextEditingController(
+        text: existing == null ? '' : fmtMoneyShort(existing),
+      );
+    }
+  }
+
+  Future<void> _pickBrand() async {
+    final app = context.read<AppState>();
+    final picked = await showDialog<String>(
+      context: context,
+      barrierColor: Steel.a(Colors.black, 0.66),
+      builder: (_) => _BrandPickerDialog(
+        brands: app.brands,
+        selectedId: _brandId,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _setBrand(picked);
+  }
+
+  /// 解除品牌时，把共享菜单按当前价格复制成店铺自有菜品，避免菜单凭空消失。
+  void _setBrand(String id) {
+    if (id == _brandId) return;
+    final previous = _brand;
+    if (id.isEmpty && previous != null) {
+      setState(() {
+        for (final dish in previous.dishes) {
+          _dishes.add(
+            _DishDraft.fromBrand(
+              dish,
+              widget.shop?.priceOverrides[dish.id] ?? dish.price,
+            ),
+          );
+        }
+        _brandId = '';
+        _syncOverrides();
+      });
+      toast(context, '已把共享菜单复制成店铺自有菜品');
+      return;
+    }
+    setState(() {
+      _brandId = id;
+      _syncOverrides();
+    });
   }
 
   @override
@@ -74,6 +147,9 @@ class _ShopEditPageState extends State<ShopEditPage> {
     _note.dispose();
     for (final dish in _dishes) {
       dish.dispose();
+    }
+    for (final controller in _overrides.values) {
+      controller.dispose();
     }
     super.dispose();
   }
@@ -115,6 +191,11 @@ class _ShopEditPageState extends State<ShopEditPage> {
       return;
     }
     setState(() => _saving = true);
+    final overrides = <String, double>{};
+    for (final entry in _overrides.entries) {
+      final value = double.tryParse(entry.value.text.trim());
+      if (value != null && value > 0) overrides[entry.key] = value;
+    }
     final shop = Shop(
       id: widget.shop?.id,
       name: name,
@@ -131,6 +212,8 @@ class _ShopEditPageState extends State<ShopEditPage> {
       favorite: _favorite,
       delivery: _delivery,
       dineIn: _dineIn,
+      brandId: _brandId,
+      priceOverrides: overrides,
       createdAt: widget.shop?.createdAt ?? DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -215,6 +298,65 @@ class _ShopEditPageState extends State<ShopEditPage> {
                             onTap: () => setState(() => _category.text = item),
                           ),
                       ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text('所属品牌', style: T.kicker),
+                    const SizedBox(height: 8),
+                    SteelPanel(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Steel.bgDeep,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: Steel.line),
+                            ),
+                            child: Icon(
+                              _brand == null
+                                  ? Icons.storefront_rounded
+                                  : Icons.business_rounded,
+                              size: 17,
+                              color: Steel.faint,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _brand?.name ?? '独立店铺',
+                                  style: T.bodyStrong.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _brand == null
+                                      ? '不共享菜单，菜品全部自己维护'
+                                      : '共享 ${_brand!.dishes.length} 道菜 · 本店可单独定价',
+                                  style: T.tiny,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          SteelButton(
+                            label: _brand == null ? '关联品牌' : '更换品牌',
+                            kind: SteelButtonKind.ghost,
+                            dense: true,
+                            onTap: _pickBrand,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 18),
                     Text('经营方式', style: T.kicker),
@@ -322,9 +464,27 @@ class _ShopEditPageState extends State<ShopEditPage> {
                           ),
                       ],
                     ),
+                    if (_brand != null) ...[
+                      const SizedBox(height: 26),
+                      SectionLabel(
+                        text: '品牌共享菜单 · 本店价格',
+                        trailing: Text('留空 = 跟随品牌', style: T.tiny),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '改价只影响本店；清空输入框就回到品牌默认价。',
+                        style: T.tiny,
+                      ),
+                      const SizedBox(height: 10),
+                      for (final dish in _brand!.dishes)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _brandDishRow(dish),
+                        ),
+                    ],
                     const SizedBox(height: 26),
                     SectionLabel(
-                      text: '招牌菜 · DISHES',
+                      text: _brand == null ? '菜单 · MENU' : '店铺特有菜品 · OWN DISHES',
                       trailing: SteelButton(
                         label: '添加菜品',
                         icon: Icons.add_rounded,
@@ -341,13 +501,51 @@ class _ShopEditPageState extends State<ShopEditPage> {
                       ),
                     const SizedBox(height: 24),
                     SteelButton(
-                      label: _saving ? '保存中…' : '保存小店',
+                      label: _saving ? '保存中…' : '保存店铺',
                       icon: Icons.check_rounded,
                       expand: true,
                       onTap: _saving ? null : _save,
                     ),
                   ],
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _brandDishRow(BrandDish dish) {
+    return SteelPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dish.name.isEmpty ? '未命名菜品' : dish.name,
+                  style: T.bodyStrong.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text('品牌默认 ${fmtMoney(dish.price)}', style: T.tiny),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 122,
+            child: SteelField(
+              controller: _overrides[dish.id],
+              hint: '跟随品牌',
+              prefixText: '¥ ',
+              dense: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
             ),
           ),
@@ -438,6 +636,17 @@ class _DishDraft {
     image = dish.image;
   }
 
+  _DishDraft.fromBrand(BrandDish dish, double unitPrice) : id = newId() {
+    name.text = dish.name;
+    price.text = unitPrice == 0
+        ? ''
+        : unitPrice.toStringAsFixed(
+            unitPrice == unitPrice.roundToDouble() ? 0 : 2,
+          );
+    note.text = dish.note;
+    image = dish.image;
+  }
+
   final String id;
   final TextEditingController name = TextEditingController();
   final TextEditingController price = TextEditingController();
@@ -457,4 +666,147 @@ class _DishDraft {
     note: note.text.trim(),
     image: image,
   );
+}
+
+
+class _BrandPickerDialog extends StatefulWidget {
+  const _BrandPickerDialog({required this.brands, required this.selectedId});
+
+  final List<Brand> brands;
+  final String selectedId;
+
+  @override
+  State<_BrandPickerDialog> createState() => _BrandPickerDialogState();
+}
+
+class _BrandPickerDialogState extends State<_BrandPickerDialog> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _query.trim().toLowerCase();
+    final list = widget.brands.where((brand) {
+      if (query.isEmpty) return true;
+      return brand.name.toLowerCase().contains(query) ||
+          brand.category.toLowerCase().contains(query);
+    }).toList();
+
+    return Dialog(
+      backgroundColor: Steel.panel,
+      insetPadding: const EdgeInsets.all(20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: const BorderSide(color: Steel.lineHi),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 560),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text('所属品牌', style: T.h2)),
+                  SteelIconButton(
+                    icon: Icons.close_rounded,
+                    tooltip: '关闭',
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SteelField(
+                hint: '搜索品牌',
+                dense: true,
+                autofocus: true,
+                onChanged: (value) => setState(() => _query = value),
+                suffixIcon: const Icon(
+                  Icons.search_rounded,
+                  size: 16,
+                  color: Steel.faint,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    _option(
+                      title: '独立店铺',
+                      subtitle: '不共享菜单，菜品全部自己维护',
+                      icon: Icons.storefront_rounded,
+                      value: '',
+                    ),
+                    for (final brand in list)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: _option(
+                          title: brand.name.isEmpty ? '未命名品牌' : brand.name,
+                          subtitle:
+                              '${brand.dishes.length} 道共享菜${brand.category.isEmpty ? '' : ' · ${brand.category}'}',
+                          icon: Icons.business_rounded,
+                          value: brand.id,
+                        ),
+                      ),
+                    if (list.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 22),
+                        child: Text(
+                          '没有匹配的品牌',
+                          style: T.small,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _option({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required String value,
+  }) {
+    final selected = widget.selectedId == value;
+    return HoverPanel(
+      selected: selected,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: () => Navigator.of(context).pop(value),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 17,
+            color: selected ? Steel.ember : Steel.faint,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: T.bodyStrong.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(subtitle, style: T.tiny),
+              ],
+            ),
+          ),
+          if (selected)
+            const Icon(Icons.check_rounded, size: 16, color: Steel.ember),
+        ],
+      ),
+    );
+  }
 }
