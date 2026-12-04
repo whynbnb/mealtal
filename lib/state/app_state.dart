@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +73,9 @@ class AppState extends ChangeNotifier {
   List<TrashEntry> trash = <TrashEntry>[];
   List<DiceHistoryEntry> diceHistory = <DiceHistoryEntry>[];
 
+  /// 随机结果显示过「不想吃」的指纹，跨页面保留。
+  final Set<String> blockedPicks = <String>{};
+
   /// 随机时避开最近 N 天内吃过的店和菜；0 表示不限。
   int avoidDays = 0;
   double monthlyBudget = 0;
@@ -107,6 +111,14 @@ class AppState extends ChangeNotifier {
       shoppingList = await _repo.shoppingList();
       trash = await _repo.trashEntries();
       diceHistory = await _repo.diceHistory();
+      blockedPicks
+        ..clear()
+        ..addAll(
+          (jsonDecode(
+                    await _repo.pref('diceBlocked') ?? '[]',
+                  ) as List? ?? const <Object>[])
+              .map((value) => value.toString()),
+        );
       avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
       monthlyBudget =
           double.tryParse(await _repo.pref('monthlyBudget') ?? '') ?? 0;
@@ -425,12 +437,14 @@ class AppState extends ChangeNotifier {
 
   Future<void> clearAll() async {
     await _repo.clearAll();
+    await _repo.setPref('diceBlocked', '[]');
     recipes = <Recipe>[];
     brands = <Brand>[];
     shops = <Shop>[];
     meals = <Meal>[];
     trash = <TrashEntry>[];
     diceHistory = <DiceHistoryEntry>[];
+    blockedPicks.clear();
     notifyListeners();
   }
 
@@ -580,6 +594,24 @@ class AppState extends ChangeNotifier {
   Future<void> clearDiceHistory() async {
     await _repo.clearDiceHistory();
     diceHistory = <DiceHistoryEntry>[];
+    notifyListeners();
+  }
+
+  Future<void> addBlockedPick(String fingerprint) async {
+    if (!blockedPicks.add(fingerprint)) return;
+    await _repo.setPref('diceBlocked', jsonEncode(blockedPicks.toList()));
+    notifyListeners();
+  }
+
+  Future<void> removeBlockedPick(String fingerprint) async {
+    if (!blockedPicks.remove(fingerprint)) return;
+    await _repo.setPref('diceBlocked', jsonEncode(blockedPicks.toList()));
+    notifyListeners();
+  }
+
+  Future<void> clearBlockedPicks() async {
+    blockedPicks.clear();
+    await _repo.setPref('diceBlocked', '[]');
     notifyListeners();
   }
 
@@ -1012,6 +1044,14 @@ class AppState extends ChangeNotifier {
     if (settings is Map && settings['theme'] != null) {
       await setThemeMode(AppThemeMode.parse(settings['theme']));
     }
+    final blocked = settings is Map ? settings['blockedPicks'] : null;
+    if (overwrite) blockedPicks.clear();
+    if (blocked is List) {
+      for (final value in blocked) {
+        blockedPicks.add(value.toString());
+      }
+      await _repo.setPref('diceBlocked', jsonEncode(blockedPicks.toList()));
+    }
     await load();
   }
 
@@ -1289,6 +1329,7 @@ class AppState extends ChangeNotifier {
     'settings': {
       'avoidDays': avoidDays,
       'monthlyBudget': monthlyBudget,
+      'blockedPicks': blockedPicks.toList(),
       'language': language.code,
       'theme': themeMode.code,
     },

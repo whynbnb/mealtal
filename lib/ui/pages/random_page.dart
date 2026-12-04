@@ -31,7 +31,6 @@ class _RandomPageState extends State<RandomPage> {
   DiceMode? _locked;
   bool _rollingMode = false;
   final Set<String> _tags = <String>{};
-  final Set<String> _disliked = <String>{};
 
   DicePick? _pick;
   bool _rolling = false;
@@ -65,7 +64,7 @@ class _RandomPageState extends State<RandomPage> {
         : {_locked!},
     budget: _budgetValue,
     tags: _tags,
-    blocked: Set<String>.unmodifiable(_disliked),
+    blocked: context.read<AppState>().blockedPicks,
   );
 
   /// 先帮我决定方式：从勾选的模式里随机一个，不立刻摇内容。
@@ -109,11 +108,17 @@ class _RandomPageState extends State<RandomPage> {
     await app.addDiceHistory(pick.toHistory());
   }
 
-  void _dislikeCurrent() {
+  Future<void> _dislikeCurrent() async {
     final pick = _pick;
     if (pick == null) return;
-    _disliked.add(pick.fingerprint);
-    _roll();
+    final app = context.read<AppState>();
+    final nextBlocked = {...app.blockedPicks, pick.fingerprint};
+    if (DiceEngine(app).candidateCount(_modes, _tags, blocked: nextBlocked) == 0) {
+      toast(context, '没有其他候选了，先清除「不想吃」再摇');
+      return;
+    }
+    await app.addBlockedPick(pick.fingerprint);
+    await _roll();
   }
 
   String _emptyHint() {
@@ -237,11 +242,23 @@ class _RandomPageState extends State<RandomPage> {
       children: [
         SectionLabel(
           text: '最近摇到 · HISTORY',
-          trailing: SteelButton(
-            label: '清空',
-            kind: SteelButtonKind.ghost,
-            dense: true,
-            onTap: () => app.clearDiceHistory(),
+          trailing: Wrap(
+            spacing: 6,
+            children: [
+              if (app.blockedPicks.isNotEmpty)
+                SteelButton(
+                  label: '清除不想吃',
+                  kind: SteelButtonKind.ghost,
+                  dense: true,
+                  onTap: () => app.clearBlockedPicks(),
+                ),
+              SteelButton(
+                label: '清空',
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: () => app.clearDiceHistory(),
+              ),
+            ],
           ),
         ),
         SizedBox(height: 10),

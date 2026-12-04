@@ -172,12 +172,24 @@ class DiceEngine {
   }
 
   /// 选中的模式里有多少个候选，用来提示「今天没有符合条件的店」。
-  int candidateCount(Set<DiceMode> modes, Set<String> tags) {
+  int candidateCount(
+    Set<DiceMode> modes,
+    Set<String> tags, {
+    Set<String> blocked = const <String>{},
+  }) {
     var total = 0;
     for (final mode in modes) {
-      total += mode == DiceMode.cook
-          ? _recipes(tags).length
-          : _shops(mode, tags).length;
+      if (mode == DiceMode.cook) {
+        total += _recipes(tags)
+            .where((recipe) => !blocked.contains('cook:${recipe.id}'))
+            .length;
+      } else {
+        total += _shops(mode, tags)
+            .where(
+              (shop) => !blocked.any((key) => key.startsWith('${shop.id}|')),
+            )
+            .length;
+      }
     }
     return total;
   }
@@ -385,7 +397,9 @@ class DiceEngine {
     final maxTake = min(3, affordable.length);
     for (var attempt = 0; attempt < 100; attempt++) {
       final take = 1 + _random.nextInt(maxTake);
-      final pool = affordable;
+      final pool = [
+        ..._weightedPool(affordable, frequent, const <String>{}),
+      ]..shuffle(_random);
       final picked = pool.take(take).toList();
       final total = picked.fold(0.0, (sum, entry) => sum + entry.price);
       if (total <= budget + 0.001 && total > bestTotal) {

@@ -92,6 +92,19 @@ void main() {
     expect(app.shops.single.dishes.map((dish) => dish.name), containsAll(['牛肉面', '卤蛋']));
   });
 
+  test('不想吃的结果会跨页面保留', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.addBlockedPick('shop:1|dish');
+    expect(app.blockedPicks, contains('shop:1|dish'));
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.blockedPicks, contains('shop:1|dish'));
+    await reloaded.clearBlockedPicks();
+    expect(reloaded.blockedPicks, isEmpty);
+  });
+
   test('最近摇到的结果可持久化和清空', () async {
     final fixture = await _fresh();
     final app = fixture.app;
@@ -263,6 +276,7 @@ void main() {
     expect(app.exportMap()['settings'], {
       'avoidDays': 0,
       'monthlyBudget': 2000.0,
+      'blockedPicks': <String>[],
       'language': 'en',
       'theme': 'light',
     });

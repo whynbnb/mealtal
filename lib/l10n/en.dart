@@ -339,6 +339,7 @@ const Map<String, String> enStrings = {
   '最近摇到 · HISTORY': 'RECENT PICKS',
   '清空': 'Clear',
   '不想吃': 'Not this',
+  '清除不想吃': 'Clear skips',
   'MEDIA / 图片清理': 'MEDIA CLEANUP',
   '图片清理': 'Photo cleanup',
   '清理全部': 'Clean all',
