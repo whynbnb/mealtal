@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../app_info.dart';
+import '../../data/backup_zip.dart';
 import '../../data/db.dart';
 import '../../data/image_store.dart';
 import '../../state/app_state.dart';
@@ -35,6 +36,28 @@ class SettingsPage extends StatelessWidget {
       );
       if (!context.mounted) return;
       if (uri != null) toast(context, '备份已导出');
+    } catch (e) {
+      if (!context.mounted) return;
+      toast(context, '导出失败：$e');
+    }
+  }
+
+  /// 导出 JSON + media 图片为一个 ZIP，换设备只需带走一个文件。
+  Future<void> _exportZip(BuildContext context) async {
+    final app = context.read<AppState>();
+    final bytes = BackupZip.build(
+      app.exportMap(),
+      mediaPath: ImageStore.basePath,
+    );
+    try {
+      final uri = await FilePicker.saveFile(
+        fileName: 'mealtal-${fmtFileStamp(DateTime.now())}.zip',
+        bytes: bytes,
+        mimeType: 'application/zip',
+        dialogTitle: '导出整包备份',
+      );
+      if (!context.mounted) return;
+      if (uri != null) toast(context, '整包备份已导出');
     } catch (e) {
       if (!context.mounted) return;
       toast(context, '导出失败：$e');
@@ -226,6 +249,12 @@ class SettingsPage extends StatelessWidget {
                         label: '导出全部数据',
                         icon: Icons.file_download_outlined,
                         onTap: () => _export(context),
+                      ),
+                      SteelButton(
+                        label: '导出整包 ZIP',
+                        icon: Icons.folder_zip_outlined,
+                        kind: SteelButtonKind.ghost,
+                        onTap: () => _exportZip(context),
                       ),
                       SteelButton(
                         label: '导入备份',

@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mealtal/data/backup_zip.dart';
 import 'package:mealtal/data/models.dart';
 import 'package:mealtal/data/repository.dart';
 import 'package:mealtal/state/app_state.dart';
@@ -50,6 +55,23 @@ void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+  });
+
+  test('整包备份包含 JSON 与图片', () async {
+    final dir = await Directory.systemTemp.createTemp('mealtal-zip-');
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/one.jpg').writeAsBytes(const [1, 2, 3]);
+
+    final bytes = BackupZip.build(
+      {'app': 'mealtal', 'recipes': []},
+      mediaPath: dir.path,
+    );
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final names = archive.files.map((file) => file.name).toList();
+    expect(names, contains('mealtal.json'));
+    expect(names, contains('media/one.jpg'));
+    final jsonFile = archive.files.firstWhere((file) => file.name == 'mealtal.json');
+    expect(jsonDecode(utf8.decode(jsonFile.content as List<int>))['app'], 'mealtal');
   });
 
   test('购物清单从菜谱材料生成，不重复添加，可勾选', () async {
