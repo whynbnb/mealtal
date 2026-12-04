@@ -16,9 +16,10 @@ import 'search_page.dart';
 import 'shop_detail_page.dart';
 
 class DashboardPage extends StatelessWidget {
-  DashboardPage({super.key, required this.onNavigate});
+  DashboardPage({super.key, required this.onNavigate, this.onMore});
 
   final ValueChanged<int> onNavigate;
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +39,13 @@ class DashboardPage extends StatelessWidget {
                   '${fmtDate(now)} · ${fmtWeekday(now)} · '
                   '菜谱 ${app.recipeCount} 道 · 品牌 ${app.brandCount} 个 · 店铺 ${app.shopCount} 家 · 用餐 ${app.mealCount} 顿',
               actions: [
+                if (onMore != null)
+                  SteelButton(
+                    label: '更多',
+                    icon: Icons.more_horiz_rounded,
+                    kind: SteelButtonKind.ghost,
+                    onTap: onMore,
+                  ),
                 SteelButton(
                   label: '日历',
                   icon: Icons.calendar_month_rounded,

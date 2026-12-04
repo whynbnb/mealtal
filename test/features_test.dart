@@ -341,6 +341,7 @@ void main() {
     expect(app.exportMap()['settings'], {
       'avoidDays': 0,
       'trashLimit': 100,
+      'mobileTabs': ['overview', 'recipes', 'shops', 'meals'],
       'monthlyBudget': 2000.0,
       'monthlyBudgets': {AppState.monthKey(DateTime.now()): 2000.0},
       'blockedPicks': <String>[],
@@ -354,6 +355,27 @@ void main() {
     expect(reloaded.language, AppLanguage.english);
     expect(reloaded.themeMode, AppThemeMode.light);
     expect(reloaded.monthlyBudget, 2000);
+  });
+
+  test('手机底栏导航可自定义、排序并随备份恢复', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    expect(app.mobileTabs, ['overview', 'recipes', 'shops', 'meals']);
+
+    await app.setMobileTabs(['overview', 'settings', 'meals']);
+    expect(app.mobileTabs, ['overview', 'settings', 'meals']);
+    await app.moveMobileTab('meals', -1);
+    expect(app.mobileTabs, ['overview', 'meals', 'settings']);
+    await app.setMobileTabCount(4);
+    expect(app.mobileTabs, ['overview', 'meals', 'settings', 'recipes']);
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.mobileTabs, app.mobileTabs);
+    expect(reloaded.exportMap()['settings']['mobileTabs'], app.mobileTabs);
+
+    await app.resetMobileTabs();
+    expect(app.mobileTabs, AppState.defaultMobileTabs);
   });
 
   test('统计按店铺、渠道与标签汇总', () async {

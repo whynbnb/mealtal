@@ -201,6 +201,13 @@ Future<void> _tapTab(WidgetTester tester, int index) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _openMorePage(WidgetTester tester, String label) async {
+  await tester.tap(find.text('更多').first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).first);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _back(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
   await tester.pumpAndSettle();
@@ -367,7 +374,8 @@ void main() {
     await _tapTab(tester, 1);
     expect(tester.takeException(), isNull);
 
-    await _tapTab(tester, 2);
+    await _tapTab(tester, 0);
+    await _openMorePage(tester, '品牌');
     expect(tester.takeException(), isNull);
 
     // 品牌详情 → 以品牌预选开新店 → 切换品牌弹窗
@@ -402,7 +410,8 @@ void main() {
     await _tapTab(tester, 4);
     expect(tester.takeException(), isNull);
 
-    await _tapTab(tester, 5);
+    await _tapTab(tester, 0);
+    await _openMorePage(tester, '统计');
     expect(tester.takeException(), isNull);
   });
 
@@ -538,6 +547,25 @@ void main() {
     expect(find.text('Settings'), findsWidgets);
     expect(find.text('数据 · DATA'), findsNothing);
     expect(find.text('DATA'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('设置页可以调整手机底栏导航', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    await _tapTab(tester, 6);
+    expect(find.text('导航 · NAVIGATION'), findsOneWidget);
+    await tester.ensureVisible(find.text('3 个入口'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3 个入口'));
+    await tester.pumpAndSettle();
+    expect(state.mobileTabs.length, 3);
+    expect(state.mobileTabs.first, 'overview');
     expect(tester.takeException(), isNull);
   });
 

@@ -1,10 +1,13 @@
 import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../state/app_state.dart';
 import '../state/timer_service.dart';
 import '../theme/steel_theme.dart';
 import 'widgets/command_palette.dart';
+import 'widgets/navigation_menu.dart';
 import 'pages/brands_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/meals_page.dart';
@@ -14,14 +17,14 @@ import 'pages/stats_page.dart';
 import 'pages/timer_page.dart';
 import 'pages/shops_page.dart';
 
-List<({String label, String en, IconData icon})> _navItems = [
-  (label: '总览', en: 'OVERVIEW', icon: Icons.grid_view_rounded),
-  (label: '菜谱', en: 'RECIPES', icon: Icons.menu_book_rounded),
-  (label: '品牌', en: 'BRANDS', icon: Icons.business_rounded),
-  (label: '店铺', en: 'PLACES', icon: Icons.storefront_rounded),
-  (label: '用餐', en: 'MEALS', icon: Icons.restaurant_menu_rounded),
-  (label: '统计', en: 'STATS', icon: Icons.bar_chart_rounded),
-  (label: '设置', en: 'SYSTEM', icon: Icons.tune_rounded),
+List<({String id, String label, String en, IconData icon})> _navItems = [
+  (id: 'overview', label: '总览', en: 'OVERVIEW', icon: Icons.grid_view_rounded),
+  (id: 'recipes', label: '菜谱', en: 'RECIPES', icon: Icons.menu_book_rounded),
+  (id: 'brands', label: '品牌', en: 'BRANDS', icon: Icons.business_rounded),
+  (id: 'shops', label: '店铺', en: 'PLACES', icon: Icons.storefront_rounded),
+  (id: 'meals', label: '用餐', en: 'MEALS', icon: Icons.restaurant_menu_rounded),
+  (id: 'stats', label: '统计', en: 'STATS', icon: Icons.bar_chart_rounded),
+  (id: 'settings', label: '设置', en: 'SYSTEM', icon: Icons.tune_rounded),
 ];
 
 class ShellPage extends StatefulWidget {
@@ -46,10 +49,15 @@ class _ShellPageState extends State<ShellPage> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    final tabIndices = [
+      for (final id in app.mobileTabs)
+        _navItems.indexWhere((item) => item.id == id),
+    ]..removeWhere((index) => index < 0);
 
     final pages = <Widget>[
-      DashboardPage(onNavigate: _go),
+      DashboardPage(onNavigate: _go, onMore: () => MoreSheet.show(context, _go)),
       RecipesPage(),
       BrandsPage(),
       ShopsPage(),
@@ -97,7 +105,11 @@ class _ShellPageState extends State<ShellPage> {
       ),
         bottomNavigationBar: wide
             ? null
-            : _BottomBar(index: _index, onSelect: _go),
+            : _BottomBar(
+              indices: tabIndices,
+              index: _index,
+              onSelect: _go,
+            ),
         ),
       ),
     );
@@ -169,6 +181,7 @@ class _Sidebar extends StatelessWidget {
           _NavTile(
             key: const ValueKey<String>('nav-commands'),
             item: (
+              id: 'commands',
               label: '命令面板',
               en: '⌘K',
               icon: Icons.keyboard_command_key_rounded,
@@ -191,7 +204,7 @@ class _NavTile extends StatefulWidget {
     required this.onTap,
   });
 
-  final ({String label, String en, IconData icon}) item;
+  final ({String id, String label, String en, IconData icon}) item;
   final bool selected;
   final VoidCallback onTap;
 
@@ -269,8 +282,13 @@ class _NavTileState extends State<_NavTile> {
 }
 
 class _BottomBar extends StatelessWidget {
-  _BottomBar({required this.index, required this.onSelect});
+  const _BottomBar({
+    required this.indices,
+    required this.index,
+    required this.onSelect,
+  });
 
+  final List<int> indices;
   final int index;
   final ValueChanged<int> onSelect;
 
@@ -287,7 +305,7 @@ class _BottomBar extends StatelessWidget {
           height: 58,
           child: Row(
             children: [
-              for (var i = 0; i < _navItems.length; i++)
+              for (final i in indices)
                 Expanded(
                   key: ValueKey<String>('tab-$i'),
                   child: GestureDetector(
@@ -321,6 +339,7 @@ class _BottomBar extends StatelessWidget {
       ),
     );
   }
+
 }
 
 class _TimerBadge extends StatelessWidget {

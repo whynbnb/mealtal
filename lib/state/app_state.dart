@@ -76,6 +76,24 @@ class AppState extends ChangeNotifier {
   List<DiceHistoryEntry> diceHistory = <DiceHistoryEntry>[];
   List<String> recentSearches = <String>[];
 
+  /// 手机底栏固定第一个入口，其余最多再选 3 个；0 表示未设置。
+  static const List<String> defaultMobileTabs = [
+    'overview',
+    'recipes',
+    'shops',
+    'meals',
+  ];
+  static const List<String> validMobileTabs = [
+    'overview',
+    'recipes',
+    'brands',
+    'shops',
+    'meals',
+    'stats',
+    'settings',
+  ];
+  List<String> mobileTabs = <String>[...defaultMobileTabs];
+
   /// 回收站最多保留多少条；0 表示不限。
   int trashLimit = 100;
 
@@ -109,6 +127,29 @@ class AppState extends ChangeNotifier {
 
   static String monthKey(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}';
+
+  static List<String> _decodeMobileTabs(String? raw) {
+    if (raw == null || raw.trim().isEmpty) {
+      return <String>[...defaultMobileTabs];
+    }
+    final values = raw
+        .split(',')
+        .map((value) => value.trim())
+        .where((value) => validMobileTabs.contains(value))
+        .toList();
+    final seen = <String>{};
+    final result = <String>['overview'];
+    for (final value in values) {
+      if (value == 'overview' || !seen.add(value)) continue;
+      if (result.length >= 4) break;
+      result.add(value);
+    }
+    for (final value in defaultMobileTabs) {
+      if (result.length >= 3) break;
+      if (!result.contains(value)) result.add(value);
+    }
+    return result;
+  }
 
   static Map<String, double> _decodeBudgets(String? raw) {
     if (raw == null || raw.isEmpty) return <String, double>{};
@@ -165,6 +206,7 @@ class AppState extends ChangeNotifier {
       shops = await _repo.shops();
       meals = await _repo.meals();
       shoppingList = await _repo.shoppingList();
+      mobileTabs = _decodeMobileTabs(await _repo.pref('mobileTabs'));
       trashLimit = int.tryParse(await _repo.pref('trashLimit') ?? '') ?? 100;
       await _repo.pruneTrash(trashLimit);
       trash = await _repo.trashEntries();
@@ -1115,6 +1157,39 @@ class AppState extends ChangeNotifier {
 
   // -- 设置 ----------------------------------------------------------------
 
+  /// 设置手机底栏：总览固定在第一位，其余按传入顺序保留最多 3 个。
+  Future<void> setMobileTabs(Iterable<String> ids) async {
+    mobileTabs = _decodeMobileTabs(ids.join(','));
+    await _repo.setPref('mobileTabs', mobileTabs.join(','));
+    notifyListeners();
+  }
+
+  Future<void> setMobileTabCount(int count) async {
+    final target = count >= 4 ? 4 : 3;
+    final next = [...mobileTabs];
+    if (target > next.length) {
+      for (final id in defaultMobileTabs) {
+        if (next.length >= target) break;
+        if (!next.contains(id)) next.add(id);
+      }
+    }
+    await setMobileTabs(next.take(target).toList());
+  }
+
+  Future<void> moveMobileTab(String id, int delta) async {
+    if (id == 'overview' || delta == 0) return;
+    final next = [...mobileTabs];
+    final index = next.indexOf(id);
+    if (index <= 0) return;
+    final target = index + delta;
+    if (target < 1 || target >= next.length) return;
+    final item = next.removeAt(index);
+    next.insert(target, item);
+    await setMobileTabs(next);
+  }
+
+  Future<void> resetMobileTabs() => setMobileTabs(defaultMobileTabs);
+
   Future<void> setAvoidDays(int days) async {
     avoidDays = days < 0 ? 0 : days;
     await _repo.setPref('avoidDays', '$avoidDays');
@@ -1200,6 +1275,11 @@ class AppState extends ChangeNotifier {
     }
     if (settings is Map && settings['trashLimit'] != null) {
       await setTrashLimit(int.tryParse('${settings['trashLimit']}') ?? 100);
+    }
+    if (settings is Map && settings['mobileTabs'] is List) {
+      await setMobileTabs(
+        (settings['mobileTabs'] as List).map((value) => value.toString()),
+      );
     }
     if (settings is Map && settings['monthlyBudget'] != null) {
       await setMonthlyBudget(
@@ -1569,6 +1649,7 @@ class AppState extends ChangeNotifier {
       'avoidDays': avoidDays,
       'monthlyBudget': monthlyBudget,
       'trashLimit': trashLimit,
+      'mobileTabs': mobileTabs.toList(),
       'monthlyBudgets': monthlyBudgets,
       'blockedPicks': blockedPicks.toList(),
       'recentSearches': recentSearches.toList(),

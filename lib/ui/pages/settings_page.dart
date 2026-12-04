@@ -18,6 +18,7 @@ import '../../util/format.dart';
 import '../widgets/steel_widgets.dart';
 import 'duplicate_merge_page.dart';
 import 'media_cleanup_page.dart';
+import '../widgets/navigation_menu.dart';
 import 'trash_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -378,6 +379,64 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             SizedBox(height: 28),
+            SectionLabel(text: '导航 · NAVIGATION'),
+            SizedBox(height: 12),
+            SteelPanel(
+              padding: EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
+                    '手机底栏显示 3 或 4 个入口；总览固定，其余页面可自选和排序。'
+                    '没放进底栏的页面可以从总览的「更多」进入。',
+                    style: T.small,
+                    hideInEnglish: true,
+                  ),
+                  SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final count in [3, 4])
+                        SteelChip(
+                          label: '$count 个入口',
+                          dense: true,
+                          selected: app.mobileTabs.length == count,
+                          onTap: () => app.setMobileTabCount(count),
+                        ),
+                      SteelButton(
+                        label: '恢复默认',
+                        icon: Icons.restart_alt_rounded,
+                        kind: SteelButtonKind.ghost,
+                        dense: true,
+                        onTap: () => app.resetMobileTabs(),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 14),
+                  Divider(height: 1, color: Steel.line),
+                  SizedBox(height: 6),
+                  for (final page in MoreSheet.pages) ...[
+                    _NavRow(
+                      icon: page.icon,
+                      label: page.label,
+                      fixed: page.index == 0,
+                      selected: app.mobileTabs.contains(_navId(page.index)),
+                      canMoveUp: app.mobileTabs.indexOf(_navId(page.index)) > 1,
+                      canMoveDown:
+                          app.mobileTabs.indexOf(_navId(page.index)) > 0 &&
+                          app.mobileTabs.indexOf(_navId(page.index)) <
+                              app.mobileTabs.length - 1,
+                      onToggle: () => _toggleNav(context, app, page.index),
+                      onMove: (delta) =>
+                          app.moveMobileTab(_navId(page.index), delta),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SizedBox(height: 28),
             SectionLabel(text: '随机 · DICE'),
             SizedBox(height: 12),
             SteelPanel(
@@ -552,6 +611,96 @@ class SettingsPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+String _navId(int index) => [
+  'overview',
+  'recipes',
+  'brands',
+  'shops',
+  'meals',
+  'stats',
+  'settings',
+][index];
+
+void _toggleNav(BuildContext context, AppState app, int index) {
+  final id = _navId(index);
+  if (id == 'overview') {
+    toast(context, '总览固定在底栏');
+    return;
+  }
+  final selected = app.mobileTabs.contains(id);
+  if (selected && app.mobileTabs.length <= 3) {
+    toast(context, '至少保留 3 个入口');
+    return;
+  }
+  if (!selected && app.mobileTabs.length >= 4) {
+    toast(context, '最多 4 个入口');
+    return;
+  }
+  final next = [
+    for (final item in app.mobileTabs)
+      if (item != id) item,
+    if (!selected) id,
+  ];
+  app.setMobileTabs(next);
+}
+
+class _NavRow extends StatelessWidget {
+  const _NavRow({
+    required this.icon,
+    required this.label,
+    required this.fixed,
+    required this.selected,
+    required this.canMoveUp,
+    required this.canMoveDown,
+    required this.onToggle,
+    required this.onMove,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool fixed;
+  final bool selected;
+  final bool canMoveUp;
+  final bool canMoveDown;
+  final VoidCallback onToggle;
+  final ValueChanged<int> onMove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: selected ? Steel.ember : Steel.faint),
+          SizedBox(width: 10),
+          Expanded(child: AppText(label, style: T.small)),
+          if (fixed)
+            AppText('固定', style: T.tiny)
+          else ...[
+            SteelIconButton(
+              icon: Icons.arrow_upward_rounded,
+              tooltip: '上移',
+              onTap: canMoveUp ? () => onMove(-1) : null,
+            ),
+            SteelIconButton(
+              icon: Icons.arrow_downward_rounded,
+              tooltip: '下移',
+              onTap: canMoveDown ? () => onMove(1) : null,
+            ),
+            SizedBox(width: 4),
+            SteelChip(
+              label: selected ? '已显示' : '显示',
+              dense: true,
+              selected: selected,
+              onTap: onToggle,
+            ),
+          ],
+        ],
       ),
     );
   }
