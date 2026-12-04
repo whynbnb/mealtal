@@ -246,6 +246,8 @@ void main() {
     await app.setMonthlyBudget(2000);
     expect(app.isEnglish, isTrue);
     expect(app.tr('今天吃什么'), 'What to eat today');
+    expect(app.tr('吃饭日历'), 'Food calendar');
+    expect(app.tr('命令面板'), 'Command palette');
     expect(app.exportMap()['settings'], {
       'avoidDays': 0,
       'monthlyBudget': 2000.0,
