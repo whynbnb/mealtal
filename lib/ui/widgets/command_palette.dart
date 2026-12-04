@@ -1,6 +1,9 @@
 import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../widgets/steel_widgets.dart';
 import '../pages/duplicate_merge_page.dart';
@@ -38,15 +41,19 @@ class CommandPalette extends StatefulWidget {
 
 class _CommandPaletteState extends State<CommandPalette> {
   final TextEditingController _controller = TextEditingController();
+  final FocusNode _focus = FocusNode();
   String _query = '';
+  int _selected = 0;
 
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
   List<Command> _commands(BuildContext context) {
+    final app = context.read<AppState>();
     final root = Navigator.of(context);
     void closeThen(VoidCallback action) {
       root.pop();
@@ -72,6 +79,38 @@ class _CommandPaletteState extends State<CommandPalette> {
             widget.onNavigate(i);
           },
         ),
+      Command(
+        label: '浅色主题',
+        hint: '切换外观',
+        icon: Icons.light_mode_outlined,
+        run: () => closeThen(
+          () => app.setThemeMode(AppThemeMode.light),
+        ),
+      ),
+      Command(
+        label: '深色主题',
+        hint: '切换外观',
+        icon: Icons.dark_mode_outlined,
+        run: () => closeThen(
+          () => app.setThemeMode(AppThemeMode.dark),
+        ),
+      ),
+      Command(
+        label: '英文界面',
+        hint: '切换语言',
+        icon: Icons.language_rounded,
+        run: () => closeThen(
+          () => app.setLanguage(AppLanguage.english),
+        ),
+      ),
+      Command(
+        label: '中文界面',
+        hint: '切换语言',
+        icon: Icons.language_rounded,
+        run: () => closeThen(
+          () => app.setLanguage(AppLanguage.chinese),
+        ),
+      ),
       Command(
         label: '新建菜谱',
         hint: '写一道新菜',
@@ -159,6 +198,28 @@ class _CommandPaletteState extends State<CommandPalette> {
     ];
   }
 
+  void _handleKey(KeyEvent event, List<Command> results) {
+    if (event is! KeyDownEvent) return;
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (results.isEmpty) return;
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      setState(() => _selected = (_selected + 1) % results.length);
+      return;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      setState(
+        () => _selected = (_selected - 1 + results.length) % results.length,
+      );
+      return;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.enter) {
+      results[_selected.clamp(0, results.length - 1)].run();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
@@ -181,8 +242,12 @@ class _CommandPaletteState extends State<CommandPalette> {
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 520, maxHeight: 560),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: KeyboardListener(
+          focusNode: _focus,
+          autofocus: true,
+          onKeyEvent: (event) => _handleKey(event, results),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(18, 18, 18, 10),
@@ -211,6 +276,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                         for (final command in results)
                           HoverPanel(
                             onTap: command.run,
+                            selected: results.indexOf(command) == _selected,
                             padding: EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 10,
@@ -241,9 +307,10 @@ class _CommandPaletteState extends State<CommandPalette> {
                     ),
               ),
             ),
-          ],
+              ],
+            ),
+          ),
         ),
-      ),
     );
   }
 }
