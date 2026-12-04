@@ -449,13 +449,15 @@ class AppState extends ChangeNotifier {
     for (final ingredient in recipe.ingredients) {
       final name = ingredient.name.trim();
       if (name.isEmpty) continue;
+      final amount = parseAmountUnit(ingredient.amount);
       final item = ShoppingItem(
         name: name,
         amount: ingredient.amount,
         note: ingredient.note,
         recipe: recipe.title,
         category: '菜谱',
-        quantity: _parseShoppingQuantity(ingredient.amount),
+        quantity: amount.quantity,
+        unit: amount.unit,
       );
       final index = next.indexWhere((current) => _sameShoppingItem(current, item));
       if (index >= 0) {
@@ -485,7 +487,8 @@ class AppState extends ChangeNotifier {
   static bool _sameShoppingItem(ShoppingItem a, ShoppingItem b) =>
       a.name.trim().toLowerCase() == b.name.trim().toLowerCase() &&
       a.recipe.trim().toLowerCase() == b.recipe.trim().toLowerCase() &&
-      a.category.trim().toLowerCase() == b.category.trim().toLowerCase();
+      a.category.trim().toLowerCase() == b.category.trim().toLowerCase() &&
+      a.unit.trim().toLowerCase() == b.unit.trim().toLowerCase();
 
   static ShoppingItem _mergeShoppingItem(ShoppingItem old, ShoppingItem incoming) {
     final quantity = old.quantity + incoming.quantity;
@@ -504,12 +507,6 @@ class AppState extends ChangeNotifier {
       quantity: quantity,
       store: old.store.isEmpty ? incoming.store : old.store,
     );
-  }
-
-  static double _parseShoppingQuantity(String text) {
-    final match = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(text);
-    if (match == null) return 0;
-    return double.tryParse(match.group(1) ?? '') ?? 0;
   }
 
   // -- 回收站 ---------------------------------------------------------------

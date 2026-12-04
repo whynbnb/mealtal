@@ -121,6 +121,52 @@ List<String> splitTags(String text) {
   return tags;
 }
 
+/// 把「800g」「2 个」「半勺」拆成数量与单位；解析不出来时数量为 0。
+({double quantity, String unit}) parseAmountUnit(String text) {
+  final value = text.trim();
+  if (value.isEmpty) return (quantity: 0, unit: '');
+
+  final match = RegExp(
+    r'(\d+\s*/\s*\d+|\d+(?:\.\d+)?)\s*([\u4e00-\u9fa5a-zA-Z]+)?',
+  ).firstMatch(value);
+  if (match != null) {
+    final raw = match.group(1)!.replaceAll(RegExp(r'\s+'), '');
+    double? quantity;
+    if (raw.contains('/')) {
+      final parts = raw.split('/');
+      final a = double.tryParse(parts[0]);
+      final b = double.tryParse(parts[1]);
+      if (a != null && b != null && b != 0) quantity = a / b;
+    } else {
+      quantity = double.tryParse(raw);
+    }
+    if (quantity != null) {
+      return (quantity: quantity, unit: (match.group(2) ?? '').trim());
+    }
+  }
+
+  const chinese = {
+    '半': 0.5,
+    '一': 1.0,
+    '两': 2.0,
+    '二': 2.0,
+    '三': 3.0,
+    '四': 4.0,
+    '五': 5.0,
+    '六': 6.0,
+    '七': 7.0,
+    '八': 8.0,
+    '九': 9.0,
+    '十': 10.0,
+  };
+  for (final entry in chinese.entries) {
+    if (!value.startsWith(entry.key)) continue;
+    final rest = value.substring(entry.key.length).trim();
+    return (quantity: entry.value, unit: rest);
+  }
+  return (quantity: 0, unit: '');
+}
+
 List<String> _strList(Object? v) {
   if (v is List) {
     return [

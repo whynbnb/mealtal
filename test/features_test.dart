@@ -156,6 +156,16 @@ void main() {
     expect(jsonDecode(utf8.decode(jsonFile.content as List<int>))['app'], 'mealtal');
   });
 
+  test('材料用量能解析数量与单位', () {
+    expect(parseAmountUnit('800g').quantity, 800);
+    expect(parseAmountUnit('800g').unit, 'g');
+    expect(parseAmountUnit('2 个').quantity, 2);
+    expect(parseAmountUnit('2 个').unit, '个');
+    expect(parseAmountUnit('半勺').quantity, 0.5);
+    expect(parseAmountUnit('半勺').unit, '勺');
+    expect(parseAmountUnit('适量').quantity, 0);
+  });
+
   test('购物清单从菜谱材料生成，不重复添加，可勾选', () async {
     final fixture = await _fresh();
     final app = fixture.app;
@@ -172,6 +182,8 @@ void main() {
     expect(await app.addRecipeToShopping(recipe), 0);
     expect(app.shoppingList.items.length, 2);
     expect(app.shoppingList.items.first.quantity, 1600);
+    expect(app.shoppingList.items.first.unit, 'g');
+    expect(app.shoppingList.items.first.amountLabel, '1600g');
     expect(app.shoppingList.items.first.category, '菜谱');
 
     await app.addShoppingItem(
