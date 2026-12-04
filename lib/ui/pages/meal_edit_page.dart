@@ -21,6 +21,7 @@ class MealEditPage extends StatefulWidget {
     this.shop,
     this.initialItems,
     this.initialChannel,
+    this.initialDate,
   });
 
   final Meal? meal;
@@ -33,6 +34,9 @@ class MealEditPage extends StatefulWidget {
 
   /// 随机决定的是外卖还是堂食。
   final MealChannel? initialChannel;
+
+  /// 从日历点某天新增时，默认日期。
+  final DateTime? initialDate;
 
   @override
   State<MealEditPage> createState() => _MealEditPageState();
@@ -63,7 +67,7 @@ class _MealEditPageState extends State<MealEditPage> {
     final meal = widget.meal;
     final app = context.read<AppState>();
     _shop = widget.shop ?? (meal == null ? null : app.shop(meal.shopId));
-    _date = meal?.eatenAt ?? DateTime.now();
+    _date = meal?.eatenAt ?? widget.initialDate ?? DateTime.now();
     _note = TextEditingController(text: meal?.note ?? '');
     _tags = TextEditingController(text: meal?.tags.join(' ') ?? '');
     _total = TextEditingController(

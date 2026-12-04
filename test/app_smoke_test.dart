@@ -413,6 +413,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('日历按月展示用餐', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    await tester.tap(find.text('日历'));
+    await tester.pumpAndSettle();
+    expect(find.text('吃饭日历'), findsOneWidget);
+    expect(find.textContaining('年'), findsWidgets);
+    expect(find.text('记一顿'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('英文与浅色主题能正常渲染', (tester) async {
     late AppState state;
     await tester.runAsync(() async {
