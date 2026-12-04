@@ -547,7 +547,7 @@ const Map<String, String> enPhrases = {
   '备份文件格式不对': 'Backup file format is wrong',
   '已覆盖导入备份': 'Backup imported with overwrite',
   '已合并导入备份': 'Backup merged',
-  '菜谱、品牌、店铺、用餐记录和已保存的图片都会从本机删除，无法恢复。建议先导出备份。': 'Recipes, brands, shops, meals and saved photos will be removed from this device. Export a backup first.',
+  '菜谱、品牌、店铺、用餐记录和已保存的图片都会从本机删除。建议先导出备份。': 'Recipes, brands, shops, meals and saved photos will be removed from this device. Export a backup first.',
   '已清空全部数据': 'All data cleared',
   '数据只存在这台设备上，不上传、不联网。': 'Data stays on this device. No upload, no network.',
   '数据 · DATA': 'Data · DATA',

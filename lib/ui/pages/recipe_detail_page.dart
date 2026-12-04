@@ -114,7 +114,7 @@ class RecipeDetailPage extends StatelessWidget {
                   final ok = await confirmAction(
                     context,
                     title: '删除这道菜谱？',
-                    message: '「${recipe.title}」的材料、步骤和图片记录都会被移除，无法恢复。',
+                    message: '「${recipe.title}」的材料、步骤和图片记录都会被移除，会先放进回收站，可从设置里的回收站恢复。。',
                     confirmLabel: '删除',
                     danger: true,
                   );

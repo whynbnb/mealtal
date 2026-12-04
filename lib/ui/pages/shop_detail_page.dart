@@ -93,8 +93,8 @@ class ShopDetailPage extends StatelessWidget {
                     context,
                     title: '删除这家店铺？',
                     message: meals.isEmpty
-                        ? '「${shop.name}」的菜单和照片都会被移除，无法恢复。'
-                        : '「${shop.name}」的菜单、照片，以及关联的 ${meals.length} 条用餐记录都会被移除，无法恢复。',
+                        ? '「${shop.name}」的菜单和照片都会被移除，会先放进回收站，可从设置里的回收站恢复。。'
+                        : '「${shop.name}」的菜单、照片，以及关联的 ${meals.length} 条用餐记录都会被移除，会先放进回收站，可从设置里的回收站恢复。。',
                     confirmLabel: '删除',
                     danger: true,
                   );

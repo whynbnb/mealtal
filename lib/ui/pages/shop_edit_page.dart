@@ -240,7 +240,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
     final ok = await confirmAction(
       context,
       title: '删除这家店铺？',
-      message: '「${shop.name}」的菜单、照片和用餐记录都会被移除，无法恢复。',
+      message: '「${shop.name}」的菜单、照片和用餐记录都会被移除，会先放进回收站，可从设置里的回收站恢复。。',
       confirmLabel: '删除',
       danger: true,
     );

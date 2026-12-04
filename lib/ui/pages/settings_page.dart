@@ -180,7 +180,7 @@ class SettingsPage extends StatelessWidget {
     final ok = await confirmAction(
       context,
       title: '清空所有数据？',
-      message: '菜谱、品牌、店铺、用餐记录和已保存的图片都会从本机删除，无法恢复。建议先导出备份。',
+      message: '菜谱、品牌、店铺、用餐记录和已保存的图片都会从本机删除。建议先导出备份。',
       confirmLabel: '全部清空',
       danger: true,
     );

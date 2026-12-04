@@ -88,7 +88,7 @@ class BrandDetailPage extends StatelessWidget {
                     context,
                     title: '删除这个品牌？',
                     message: shops.isEmpty
-                        ? '「${brand.name}」的共享菜单会被移除，无法恢复。'
+                        ? '「${brand.name}」的共享菜单会被移除，会先放进回收站，可从设置里的回收站恢复。。'
                         : '「${brand.name}」的共享菜单会被移除。旗下 ${shops.length} 家店铺会变成独立店铺，'
                               '共享菜单会按各店当前价格复制成自己的菜单，店铺特有菜品保留。',
                     confirmLabel: '删除品牌',

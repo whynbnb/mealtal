@@ -297,7 +297,7 @@ class _MealEditPageState extends State<MealEditPage> {
     final ok = await confirmAction(
       context,
       title: '删除这顿记录？',
-      message: '「${meal.shopName}」的这顿饭会被移除，无法恢复。',
+      message: '「${meal.shopName}」的这顿饭会被移除，会先放进回收站，可从设置里的回收站恢复。。',
       confirmLabel: '删除',
       danger: true,
     );
