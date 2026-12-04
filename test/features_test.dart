@@ -83,6 +83,8 @@ void main() {
     final keep = group.ids.first;
     final remove = group.ids.last;
     expect(keep == remove, isFalse);
+    expect(group.scores.length, 2);
+    expect(group.scores.last, greaterThanOrEqualTo(0.82));
 
     final merged = await app.mergeShops(keep, [remove]);
     expect(merged, 1);
@@ -90,6 +92,11 @@ void main() {
     expect(app.meals.single.shopId, keep);
     expect(app.meals.single.shopName, app.shops.single.name);
     expect(app.shops.single.dishes.map((dish) => dish.name), containsAll(['牛肉面', '卤蛋']));
+
+    final snapshot = app.trash.firstWhere((entry) => entry.kind == 'merge');
+    await app.restoreTrash(snapshot.id);
+    expect(app.shops.length, 2);
+    expect(app.shops.map((shop) => shop.name), containsAll(['楼下牛肉面', '楼下 牛肉面']));
   });
 
   test('不想吃的结果会跨页面保留', () async {

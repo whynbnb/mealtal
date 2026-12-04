@@ -49,11 +49,13 @@ class DuplicateGroup {
     required this.kind,
     required this.label,
     required this.ids,
+    required this.scores,
   });
 
   final String kind;
   final String label;
   final List<String> ids;
+  final List<double> scores;
 }
 
 /// 全应用共享的数据状态。
@@ -623,6 +625,29 @@ class AppState extends ChangeNotifier {
         if (raw is Map) {
           await _repo.saveMeal(Meal.fromJson(Map<String, dynamic>.from(raw)));
         }
+      case 'merge':
+        final records = payload['records'];
+        if (records is! Map) break;
+        final values = Map<String, dynamic>.from(records);
+        for (final json in _jsonMaps(values['recipes'])) {
+          await _repo.saveRecipe(Recipe.fromJson(json));
+        }
+        for (final json in _jsonMaps(values['brands'])) {
+          await _repo.saveBrand(Brand.fromJson(json));
+        }
+        for (final json in _jsonMaps(values['shops'])) {
+          await _repo.saveShop(Shop.fromJson(json));
+        }
+        for (final json in _jsonMaps(values['meals'])) {
+          await _repo.saveMeal(Meal.fromJson(json));
+        }
+        if (values['shopping'] is Map) {
+          await _repo.saveShoppingList(
+            ShoppingList.fromJson(
+              Map<String, dynamic>.from(values['shopping'] as Map),
+            ),
+          );
+        }
     }
     await _repo.deleteTrash(id);
     await load();
@@ -698,14 +723,16 @@ class AppState extends ChangeNotifier {
     return previous[b.length];
   }
 
-  static bool _looksSame(String a, String b) {
+  static double _similarity(String a, String b) {
     final x = _nameKey(a);
     final y = _nameKey(b);
-    if (x.isEmpty || y.isEmpty) return false;
-    if (x == y) return true;
+    if (x.isEmpty || y.isEmpty) return 0;
+    if (x == y) return 1;
     final max = x.length > y.length ? x.length : y.length;
-    return 1 - _editDistance(x, y) / max >= 0.82;
+    return 1 - _editDistance(x, y) / max;
   }
+
+  static bool _looksSame(String a, String b) => _similarity(a, b) >= 0.82;
 
   List<DuplicateGroup> duplicateGroups() {
     List<DuplicateGroup> build<T>({
@@ -734,6 +761,9 @@ class AppState extends ChangeNotifier {
             kind: kind,
             label: name(group.first),
             ids: [for (final item in group) id(item)],
+            scores: [
+              for (final item in group) _similarity(name(group.first), name(item)),
+            ],
           ),
       ];
     }
@@ -760,11 +790,37 @@ class AppState extends ChangeNotifier {
     ];
   }
 
+  Future<void> _saveMergeSnapshot(
+    String label,
+    Map<String, dynamic> records,
+  ) async {
+    await _repo.saveTrash(
+      TrashEntry(
+        kind: 'merge',
+        label: '合并前快照 · $label',
+        payload: {'records': records},
+      ),
+    );
+    await _refreshTrash();
+  }
+
   Future<int> mergeShops(String keepId, Iterable<String> removeIds) async {
     final keep = shop(keepId);
     if (keep == null) return 0;
     final removes = removeIds.where((id) => id != keepId).toList();
     if (removes.isEmpty) return 0;
+
+    final allShopIds = {keepId, ...removes};
+    await _saveMergeSnapshot(keep.name, {
+      'shops': [
+        for (final item in shops.where((shop) => allShopIds.contains(shop.id)))
+          item.toJson(),
+      ],
+      'meals': [
+        for (final item in meals.where((meal) => allShopIds.contains(meal.shopId)))
+          item.toJson(),
+      ],
+    });
 
     final dishes = <String, ShopDish>{
       for (final dish in keep.dishes) _nameKey(dish.name): dish,
@@ -851,6 +907,15 @@ class AppState extends ChangeNotifier {
     final removes = removeIds.where((id) => id != keepId).toList();
     if (removes.isEmpty) return 0;
 
+    final allIds = {keepId, ...removes};
+    await _saveMergeSnapshot(keep.title, {
+      'recipes': [
+        for (final item in recipes.where((recipe) => allIds.contains(recipe.id)))
+          item.toJson(),
+      ],
+      'shopping': shoppingList.toJson(),
+    });
+
     final ingredients = <String, Ingredient>{
       for (final item in keep.ingredients) _nameKey(item.name): item,
     };
@@ -924,6 +989,18 @@ class AppState extends ChangeNotifier {
     if (keep == null) return 0;
     final removes = removeIds.where((id) => id != keepId).toList();
     if (removes.isEmpty) return 0;
+
+    final allIds = {keepId, ...removes};
+    await _saveMergeSnapshot(keep.name, {
+      'brands': [
+        for (final item in brands.where((brand) => allIds.contains(brand.id)))
+          item.toJson(),
+      ],
+      'shops': [
+        for (final item in shops.where((shop) => allIds.contains(shop.brandId)))
+          item.toJson(),
+      ],
+    });
 
     final dishes = <String, BrandDish>{
       for (final dish in keep.dishes) _nameKey(dish.name): dish,

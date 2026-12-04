@@ -16,6 +16,7 @@ class TrashPage extends StatelessWidget {
     'brand' => '品牌',
     'shop' => '店铺',
     'meal' => '用餐',
+    'merge' => '合并快照',
     _ => kind,
   };
 
@@ -24,6 +25,7 @@ class TrashPage extends StatelessWidget {
     'brand' => Icons.business_rounded,
     'shop' => Icons.storefront_rounded,
     'meal' => Icons.restaurant_menu_rounded,
+    'merge' => Icons.merge_type_rounded,
     _ => Icons.delete_outline_rounded,
   };
 
@@ -71,7 +73,7 @@ class TrashPage extends StatelessWidget {
                     SteelPanel(
                       padding: EdgeInsets.all(16),
                       child: AppText(
-                        '删除菜谱、品牌、店铺或用餐时会先放进这里。'
+                        '删除菜谱、品牌、店铺、用餐或合并重复记录时会先放进这里。'
                         '恢复店铺时会连同当时一起删掉的用餐记录恢复。',
                         style: T.small,
                       ),

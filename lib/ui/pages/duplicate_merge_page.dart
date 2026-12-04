@@ -31,24 +31,45 @@ class DuplicateMergePage extends StatelessWidget {
     _ => id,
   };
 
+  Future<int> _runMerge(AppState app, DuplicateGroup group) async => switch (
+    group.kind
+  ) {
+    'shop' => await app.mergeShops(group.ids.first, group.ids.skip(1)),
+    'recipe' => await app.mergeRecipes(group.ids.first, group.ids.skip(1)),
+    'brand' => await app.mergeBrands(group.ids.first, group.ids.skip(1)),
+    _ => 0,
+  };
+
   Future<void> _merge(BuildContext context, DuplicateGroup group) async {
     final app = context.read<AppState>();
     final ok = await confirmAction(
       context,
       title: '合并重复${_kindLabel(group.kind)}？',
       message: '保留「${_name(app, group.kind, group.ids.first)}」，'
-          '其余记录会被移除，菜单与历史用餐会尽量保留到这条记录上。',
+          '其余记录会被移除；合并前的快照会放进回收站。',
       confirmLabel: '合并',
       danger: true,
     );
     if (!ok || !context.mounted) return;
-    final count = switch (group.kind) {
-      'shop' => await app.mergeShops(group.ids.first, group.ids.skip(1)),
-      'recipe' => await app.mergeRecipes(group.ids.first, group.ids.skip(1)),
-      'brand' => await app.mergeBrands(group.ids.first, group.ids.skip(1)),
-      _ => 0,
-    };
+    final count = await _runMerge(app, group);
     if (context.mounted) toast(context, '已合并 $count 条重复记录');
+  }
+
+  Future<void> _mergeAll(BuildContext context, List<DuplicateGroup> groups) async {
+    final app = context.read<AppState>();
+    final ok = await confirmAction(
+      context,
+      title: '合并全部重复组？',
+      message: '共 ${groups.length} 组。每组都会先留一份快照到回收站。',
+      confirmLabel: '全部合并',
+      danger: true,
+    );
+    if (!ok || !context.mounted) return;
+    var total = 0;
+    for (final group in groups) {
+      total += await _runMerge(app, group);
+    }
+    if (context.mounted) toast(context, '已合并 $total 条重复记录');
   }
 
   @override
@@ -64,6 +85,15 @@ class DuplicateMergePage extends StatelessWidget {
             kicker: 'MERGE / 重复合并',
             title: '重复数据',
             onBack: () => Navigator.of(context).maybePop(),
+            actions: [
+              SteelButton(
+                label: '合并全部',
+                icon: Icons.merge_type_rounded,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: groups.isEmpty ? null : () => _mergeAll(context, groups),
+              ),
+            ],
           ),
           Expanded(
             child: Center(
@@ -123,7 +153,8 @@ class DuplicateMergePage extends StatelessWidget {
                                     padding: EdgeInsets.only(bottom: 4),
                                     child: AppText(
                                       '${i == 0 ? '保留' : '合并'}：'
-                                      '${_name(app, group.kind, group.ids[i])}',
+                                      '${_name(app, group.kind, group.ids[i])} · '
+                                      '相似度 ${(group.scores[i] * 100).round()}%',
                                       style: T.small.copyWith(
                                         color: i == 0 ? Steel.ember : Steel.dim,
                                       ),
