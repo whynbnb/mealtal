@@ -100,6 +100,21 @@ void main() {
     expect(app.shops.map((shop) => shop.name), containsAll(['楼下牛肉面', '楼下 牛肉面']));
   });
 
+  test('最近搜索会去重并持久化', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.addRecentSearch('牛腩');
+    await app.addRecentSearch('KFC');
+    await app.addRecentSearch('牛腩');
+    expect(app.recentSearches, ['牛腩', 'KFC']);
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.recentSearches, ['牛腩', 'KFC']);
+    await reloaded.clearRecentSearches();
+    expect(reloaded.recentSearches, isEmpty);
+  });
+
   test('不想吃的结果会跨页面保留', () async {
     final fixture = await _fresh();
     final app = fixture.app;
@@ -308,6 +323,7 @@ void main() {
       'monthlyBudget': 2000.0,
       'monthlyBudgets': {AppState.monthKey(DateTime.now()): 2000.0},
       'blockedPicks': <String>[],
+      'recentSearches': <String>[],
       'language': 'en',
       'theme': 'light',
     });

@@ -395,6 +395,7 @@ const Map<String, String> enStrings = {
   '搜遍所有记录': 'Search all records',
   '恢复删除的记录': 'Restore deleted records',
   '菜谱 / 品牌 / 店铺': 'Recipes / Brands / Places',
+  '最近搜索 · RECENT': 'RECENT SEARCHES',
   '没有匹配的命令。': 'No matching command.',
 };
 

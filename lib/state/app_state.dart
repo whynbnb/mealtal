@@ -74,6 +74,7 @@ class AppState extends ChangeNotifier {
   ShoppingList shoppingList = ShoppingList();
   List<TrashEntry> trash = <TrashEntry>[];
   List<DiceHistoryEntry> diceHistory = <DiceHistoryEntry>[];
+  List<String> recentSearches = <String>[];
 
   /// 随机结果显示过「不想吃」的指纹，跨页面保留。
   final Set<String> blockedPicks = <String>{};
@@ -163,6 +164,10 @@ class AppState extends ChangeNotifier {
       shoppingList = await _repo.shoppingList();
       trash = await _repo.trashEntries();
       diceHistory = await _repo.diceHistory();
+      recentSearches = (
+        jsonDecode(await _repo.pref('recentSearches') ?? '[]') as List? ??
+        const <Object>[]
+      ).map((value) => value.toString()).toList();
       blockedPicks
         ..clear()
         ..addAll(
@@ -502,6 +507,7 @@ class AppState extends ChangeNotifier {
     trash = <TrashEntry>[];
     diceHistory = <DiceHistoryEntry>[];
     blockedPicks.clear();
+    recentSearches = <String>[];
     notifyListeners();
   }
 
@@ -674,6 +680,26 @@ class AppState extends ChangeNotifier {
   Future<void> clearDiceHistory() async {
     await _repo.clearDiceHistory();
     diceHistory = <DiceHistoryEntry>[];
+    notifyListeners();
+  }
+
+  Future<void> addRecentSearch(String text) async {
+    final value = text.trim();
+    if (value.isEmpty) return;
+    recentSearches.removeWhere(
+      (item) => item.toLowerCase() == value.toLowerCase(),
+    );
+    recentSearches.insert(0, value);
+    if (recentSearches.length > 10) {
+      recentSearches = recentSearches.sublist(0, 10);
+    }
+    await _repo.setPref('recentSearches', jsonEncode(recentSearches));
+    notifyListeners();
+  }
+
+  Future<void> clearRecentSearches() async {
+    recentSearches = <String>[];
+    await _repo.setPref('recentSearches', '[]');
     notifyListeners();
   }
 
@@ -1176,13 +1202,19 @@ class AppState extends ChangeNotifier {
     if (settings is Map && settings['theme'] != null) {
       await setThemeMode(AppThemeMode.parse(settings['theme']));
     }
-    final blocked = settings is Map ? settings['blockedPicks'] : null;
-    if (overwrite) blockedPicks.clear();
-    if (blocked is List) {
+    if (settings is Map && settings['blockedPicks'] is List) {
+      final blocked = settings['blockedPicks'] as List;
+      if (overwrite) blockedPicks.clear();
       for (final value in blocked) {
         blockedPicks.add(value.toString());
       }
       await _repo.setPref('diceBlocked', jsonEncode(blockedPicks.toList()));
+    }
+    if (settings is Map && settings['recentSearches'] is List) {
+      recentSearches = (settings['recentSearches'] as List)
+          .map((value) => value.toString())
+          .toList();
+      await _repo.setPref('recentSearches', jsonEncode(recentSearches));
     }
     await load();
   }
@@ -1484,6 +1516,7 @@ class AppState extends ChangeNotifier {
       'monthlyBudget': monthlyBudget,
       'monthlyBudgets': monthlyBudgets,
       'blockedPicks': blockedPicks.toList(),
+      'recentSearches': recentSearches.toList(),
       'language': language.code,
       'theme': themeMode.code,
     },

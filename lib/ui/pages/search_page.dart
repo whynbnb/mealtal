@@ -21,6 +21,7 @@ class SearchHit {
     required this.title,
     required this.subtitle,
     required this.icon,
+    this.score = 0,
   });
 
   final SearchKind kind;
@@ -28,6 +29,16 @@ class SearchHit {
   final String title;
   final String subtitle;
   final IconData icon;
+  final double score;
+
+  SearchHit withScore(double value) => SearchHit(
+    kind: kind,
+    id: id,
+    title: title,
+    subtitle: subtitle,
+    icon: icon,
+    score: value,
+  );
 }
 
 /// 一次搜遍菜谱、品牌、店铺、用餐和购物清单。
@@ -43,6 +54,7 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _controller = TextEditingController();
   String _query = '';
+  SearchKind? _kind;
 
   @override
   void dispose() {
@@ -165,7 +177,23 @@ class _SearchPageState extends State<SearchPage> {
         );
       }
     }
-    return hits;
+    return hits
+        .map((hit) => hit.withScore(_score(query, hit)))
+        .toList()
+      ..sort((a, b) {
+        final byScore = b.score.compareTo(a.score);
+        return byScore != 0 ? byScore : a.title.compareTo(b.title);
+      });
+  }
+
+  static double _score(String query, SearchHit hit) {
+    final title = hit.title.toLowerCase();
+    final subtitle = hit.subtitle.toLowerCase();
+    if (title == query) return 120;
+    if (title.startsWith(query)) return 90;
+    if (title.contains(query)) return 60;
+    if (subtitle.contains(query)) return 30;
+    return 10;
   }
 
   void _open(BuildContext context, SearchHit hit) {
@@ -210,9 +238,17 @@ class _SearchPageState extends State<SearchPage> {
     final app = context.watch<AppState>();
     final query = _query.trim().toLowerCase();
     final hits = query.isEmpty ? const <SearchHit>[] : _search(app, query);
+    final visible = _kind == null
+        ? hits
+        : hits.where((hit) => hit.kind == _kind).toList();
     final groups = <SearchKind, List<SearchHit>>{};
-    for (final hit in hits) {
+    for (final hit in visible) {
       groups.putIfAbsent(hit.kind, () => <SearchHit>[]).add(hit);
+    }
+    void openFirst() {
+      if (visible.isEmpty) return;
+      app.addRecentSearch(_query.trim());
+      _open(context, visible.first);
     }
 
     return Scaffold(
@@ -233,11 +269,43 @@ class _SearchPageState extends State<SearchPage> {
                 hint: '搜菜名、材料、品牌、店铺、菜品、用餐或购物项',
                 autofocus: true,
                 onChanged: (value) => setState(() => _query = value),
+                onSubmitted: (_) => openFirst(),
                 suffixIcon: Icon(
                   Icons.search_rounded,
                   size: 16,
                   color: Steel.faint,
                 ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 860),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  SteelChip(
+                    label: '全部',
+                    dense: true,
+                    selected: _kind == null,
+                    onTap: () => setState(() => _kind = null),
+                  ),
+                  for (final kind in SearchKind.values)
+                    SteelChip(
+                      label: switch (kind) {
+                        SearchKind.recipe => '菜谱',
+                        SearchKind.brand => '品牌',
+                        SearchKind.shop => '店铺',
+                        SearchKind.meal => '用餐',
+                        SearchKind.shopping => '购物',
+                      },
+                      dense: true,
+                      selected: _kind == kind,
+                      onTap: () => setState(() => _kind = kind),
+                    ),
+                ],
               ),
             ),
           ),
@@ -248,13 +316,41 @@ class _SearchPageState extends State<SearchPage> {
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(24, 24, 24, 56),
                   children: [
-                    if (query.isEmpty)
+                    if (query.isEmpty) ...[
                       EmptyState(
                         icon: Icons.travel_explore_rounded,
                         title: '输入关键词开始搜索',
                         hint: '一个搜索框覆盖菜谱、品牌、店铺、用餐和购物清单。',
-                      )
-                    else if (hits.isEmpty)
+                      ),
+                      if (app.recentSearches.isNotEmpty) ...[
+                        SectionLabel(
+                          text: '最近搜索 · RECENT',
+                          trailing: SteelButton(
+                            label: '清空',
+                            kind: SteelButtonKind.ghost,
+                            dense: true,
+                            onTap: () => app.clearRecentSearches(),
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final text in app.recentSearches)
+                              SteelChip(
+                                label: text,
+                                dense: true,
+                                onTap: () {
+                                  _controller.text = text;
+                                  setState(() => _query = text);
+                                },
+                              ),
+                          ],
+                        ),
+                      ],
+                    ]
+                    else if (visible.isEmpty)
                       EmptyState(
                         icon: Icons.search_off_rounded,
                         title: '没有找到相关记录',
