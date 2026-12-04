@@ -869,6 +869,51 @@ class TrashEntry {
   };
 }
 
+class DiceHistoryEntry {
+  DiceHistoryEntry({
+    String? id,
+    required this.fingerprint,
+    required this.mode,
+    required this.title,
+    this.detail = '',
+    this.total = 0,
+    this.tagsHit = const <String>[],
+    DateTime? createdAt,
+  }) : id = id ?? newId(),
+       createdAt = createdAt ?? DateTime.now();
+
+  factory DiceHistoryEntry.fromJson(Map<String, dynamic> m) => DiceHistoryEntry(
+    id: _optStr(m['id']),
+    fingerprint: _str(m['fingerprint']),
+    mode: _str(m['mode']),
+    title: _str(m['title']),
+    detail: _str(m['detail']),
+    total: _dbl(m['total']),
+    tagsHit: _strList(m['tagsHit']),
+    createdAt: _date(m['createdAt']),
+  );
+
+  final String id;
+  final String fingerprint;
+  final String mode;
+  final String title;
+  final String detail;
+  final double total;
+  final List<String> tagsHit;
+  final DateTime createdAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'fingerprint': fingerprint,
+    'mode': mode,
+    'title': title,
+    'detail': detail,
+    'total': total,
+    'tagsHit': tagsHit,
+    'createdAt': createdAt.toIso8601String(),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 品牌：连锁总部，管共享菜单与默认价
 // ---------------------------------------------------------------------------

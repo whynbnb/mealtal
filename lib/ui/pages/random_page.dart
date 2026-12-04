@@ -31,6 +31,7 @@ class _RandomPageState extends State<RandomPage> {
   DiceMode? _locked;
   bool _rollingMode = false;
   final Set<String> _tags = <String>{};
+  final Set<String> _disliked = <String>{};
 
   DicePick? _pick;
   bool _rolling = false;
@@ -64,6 +65,7 @@ class _RandomPageState extends State<RandomPage> {
         : {_locked!},
     budget: _budgetValue,
     tags: _tags,
+    blocked: Set<String>.unmodifiable(_disliked),
   );
 
   /// 先帮我决定方式：从勾选的模式里随机一个，不立刻摇内容。
@@ -87,7 +89,8 @@ class _RandomPageState extends State<RandomPage> {
 
   Future<void> _roll() async {
     if (_rolling || _rollingMode) return;
-    final engine = DiceEngine(context.read<AppState>());
+    final app = context.read<AppState>();
+    final engine = DiceEngine(app);
     final request = _request;
     final pick = engine.roll(request, avoid: _pick?.fingerprint);
     if (pick == null) {
@@ -103,6 +106,14 @@ class _RandomPageState extends State<RandomPage> {
       _pick = pick;
       _rolling = false;
     });
+    await app.addDiceHistory(pick.toHistory());
+  }
+
+  void _dislikeCurrent() {
+    final pick = _pick;
+    if (pick == null) return;
+    _disliked.add(pick.fingerprint);
+    _roll();
   }
 
   String _emptyHint() {
@@ -206,6 +217,8 @@ class _RandomPageState extends State<RandomPage> {
                                     )),
                       ),
                     ),
+                    SizedBox(height: 24),
+                    _history(app),
                   ],
                 ),
               ),
@@ -213,6 +226,71 @@ class _RandomPageState extends State<RandomPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _history(AppState app) {
+    final entries = app.diceHistory;
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(
+          text: '最近摇到 · HISTORY',
+          trailing: SteelButton(
+            label: '清空',
+            kind: SteelButtonKind.ghost,
+            dense: true,
+            onTap: () => app.clearDiceHistory(),
+          ),
+        ),
+        SizedBox(height: 10),
+        SteelPanel(
+          padding: EdgeInsets.all(12),
+          child: Column(
+            children: [
+              for (final entry in entries.take(8))
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.history_rounded, size: 15, color: Steel.faint),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              '${entry.mode} · ${entry.title}',
+                              style: T.small,
+                            ),
+                            if (entry.detail.isNotEmpty)
+                              AppText(
+                                entry.detail,
+                                style: T.tiny,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            if (entry.tagsHit.isNotEmpty)
+                              AppText(
+                                entry.tagsHit.map((tag) => '#$tag').join(' '),
+                                style: T.tiny.copyWith(color: Steel.ember),
+                              ),
+                          ],
+                        ),
+                      ),
+                      AppText(
+                        entry.total > 0 ? fmtMoney(entry.total) : fmtDate(entry.createdAt),
+                        style: T.tiny,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -518,6 +596,13 @@ class _RandomPageState extends State<RandomPage> {
                 dense: true,
                 onTap: _rolling ? null : _roll,
               ),
+              SteelButton(
+                label: '不想吃',
+                icon: Icons.block_rounded,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: _rolling ? null : _dislikeCurrent,
+              ),
             ],
           ),
         ],
@@ -688,6 +773,13 @@ class _RandomPageState extends State<RandomPage> {
                 kind: SteelButtonKind.ghost,
                 dense: true,
                 onTap: _rolling ? null : _roll,
+              ),
+              SteelButton(
+                label: '不想吃',
+                icon: Icons.block_rounded,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: _rolling ? null : _dislikeCurrent,
               ),
             ],
           ),

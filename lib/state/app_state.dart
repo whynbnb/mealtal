@@ -56,6 +56,7 @@ class AppState extends ChangeNotifier {
   List<Meal> meals = <Meal>[];
   ShoppingList shoppingList = ShoppingList();
   List<TrashEntry> trash = <TrashEntry>[];
+  List<DiceHistoryEntry> diceHistory = <DiceHistoryEntry>[];
 
   /// 随机时避开最近 N 天内吃过的店和菜；0 表示不限。
   int avoidDays = 0;
@@ -91,6 +92,7 @@ class AppState extends ChangeNotifier {
       meals = await _repo.meals();
       shoppingList = await _repo.shoppingList();
       trash = await _repo.trashEntries();
+      diceHistory = await _repo.diceHistory();
       avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
       monthlyBudget =
           double.tryParse(await _repo.pref('monthlyBudget') ?? '') ?? 0;
@@ -414,6 +416,7 @@ class AppState extends ChangeNotifier {
     shops = <Shop>[];
     meals = <Meal>[];
     trash = <TrashEntry>[];
+    diceHistory = <DiceHistoryEntry>[];
     notifyListeners();
   }
 
@@ -557,6 +560,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> addDiceHistory(DiceHistoryEntry entry) async {
+    await _repo.saveDiceHistory(entry);
+    diceHistory = await _repo.diceHistory();
+    notifyListeners();
+  }
+
+  Future<void> clearDiceHistory() async {
+    await _repo.clearDiceHistory();
+    diceHistory = <DiceHistoryEntry>[];
+    notifyListeners();
+  }
+
   // -- 设置 ----------------------------------------------------------------
 
   Future<void> setAvoidDays(int days) async {
@@ -633,6 +648,14 @@ class AppState extends ChangeNotifier {
       final item = TrashEntry.fromJson(json);
       if (overwrite || !trash.any((current) => current.id == item.id)) {
         await _repo.saveTrash(item);
+      }
+    }
+    if (overwrite) await _repo.clearDiceHistory();
+    for (final json in rows('diceHistory')) {
+      final item = DiceHistoryEntry.fromJson(json);
+      if (overwrite ||
+          !diceHistory.any((current) => current.id == item.id)) {
+        await _repo.saveDiceHistory(item);
       }
     }
     final settings = data['settings'];
@@ -884,6 +907,7 @@ class AppState extends ChangeNotifier {
     'meals': [for (final item in meals) item.toJson()],
     'shopping': shoppingList.toJson(),
     'trash': [for (final item in trash) item.toJson()],
+    'diceHistory': [for (final item in diceHistory) item.toJson()],
     'settings': {
       'avoidDays': avoidDays,
       'monthlyBudget': monthlyBudget,

@@ -23,6 +23,7 @@ class DiceRequest {
     },
     this.budget = 0,
     this.tags = const <String>{},
+    this.blocked = const <String>{},
   });
 
   /// 参与随机的模式，可以多选；摇一次会从这些模式里随机一个。
@@ -33,6 +34,9 @@ class DiceRequest {
 
   /// 命中的标签（任一命中即可）；空集表示不限。
   final Set<String> tags;
+
+  /// 本轮不想再摇到的结果指纹。
+  final Set<String> blocked;
 }
 
 class DiceDish {
@@ -87,6 +91,17 @@ class DicePick {
     final items = dishes.map((d) => '${d.dishId}x${d.qty}').join(',');
     return '${s.id}|$items';
   }
+
+  DiceHistoryEntry toHistory() => DiceHistoryEntry(
+    fingerprint: fingerprint,
+    mode: mode.label,
+    title: recipe?.title ?? shop?.name ?? '没摇到',
+    detail: isCook
+        ? (recipe?.summary ?? '')
+        : dishes.map((dish) => '${dish.name}×${dish.qty}').join(' + '),
+    total: total,
+    tagsHit: tagsHit,
+  );
 }
 
 /// 纯逻辑的随机器，方便单独测试。不依赖 Flutter。
@@ -180,13 +195,17 @@ class DiceEngine {
   }
 
   DicePick? roll(DiceRequest request, {String? avoid}) {
-    for (var attempt = 0; attempt < 4; attempt++) {
+    final avoided = <String>{...request.blocked};
+    if (avoid != null) avoided.add(avoid);
+    DicePick? last;
+    for (var attempt = 0; attempt < 6; attempt++) {
       final pick = _once(request);
-      if (pick == null) return null;
-      if (avoid == null || pick.fingerprint != avoid) return pick;
-      if (attempt == 3) return pick;
+      if (pick == null) return last;
+      last = pick;
+      if (!avoided.contains(pick.fingerprint)) return pick;
+      avoided.add(pick.fingerprint);
     }
-    return null;
+    return last;
   }
 
   DicePick? _once(DiceRequest request) {

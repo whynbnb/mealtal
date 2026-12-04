@@ -42,6 +42,9 @@ Future<Database> _memoryDb() {
     await db.execute(
     'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
   );
+    await db.execute(
+'CREATE TABLE dice_history (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
+  );
       },
     ),
   );
@@ -333,11 +336,13 @@ void main() {
     // 随机决定：进入随机页，自动摇一次，再摇一次
     await tester.tap(find.text('摇一次').first);
     await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: 80)));
     expect(find.text('DICE / 随机决定'), findsOneWidget);
     expect(find.text('#快手'), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('摇一次').first);
     await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: 80)));
     expect(tester.takeException(), isNull);
     await _back(tester);
 

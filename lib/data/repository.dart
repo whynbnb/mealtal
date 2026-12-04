@@ -143,6 +143,29 @@ class Repository {
     await _db.delete('trash');
   }
 
+  Future<List<DiceHistoryEntry>> diceHistory({int limit = 20}) async {
+    final rows = await _db.query(
+      'dice_history',
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return [
+      for (final row in rows) DiceHistoryEntry.fromJson(_decode(row['data'])),
+    ];
+  }
+
+  Future<void> saveDiceHistory(DiceHistoryEntry entry) async {
+    await _db.insert('dice_history', {
+      'id': entry.id,
+      'data': jsonEncode(entry.toJson()),
+      'created_at': entry.createdAt.millisecondsSinceEpoch,
+    }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
+  }
+
+  Future<void> clearDiceHistory() async {
+    await _db.delete('dice_history');
+  }
+
   // -- 设置 ----------------------------------------------------------------
 
   Future<String?> pref(String key) async {
@@ -160,7 +183,15 @@ class Repository {
   // -- 全局 ----------------------------------------------------------------
 
   Future<void> clearAll() async {
-    for (final table in ['recipes', 'brands', 'shops', 'meals', 'shopping', 'trash']) {
+    for (final table in [
+      'recipes',
+      'brands',
+      'shops',
+      'meals',
+      'shopping',
+      'trash',
+      'dice_history',
+    ]) {
       await _db.delete(table);
     }
   }

@@ -42,6 +42,9 @@ Future<({Repository repo, AppState app})> _fresh() async {
     await db.execute(
     'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
   );
+    await db.execute(
+'CREATE TABLE dice_history (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
+  );
       },
     ),
   );
@@ -55,6 +58,29 @@ void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+  });
+
+  test('最近摇到的结果可持久化和清空', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.addDiceHistory(
+      DiceHistoryEntry(
+        fingerprint: 'cook:1',
+        mode: '做饭',
+        title: '番茄牛腩',
+        detail: '慢炖',
+        total: 30,
+        tagsHit: const ['炖菜'],
+      ),
+    );
+    expect(app.diceHistory.single.title, '番茄牛腩');
+
+    final backup = app.exportMap();
+    final target = await _fresh();
+    await target.app.importData(backup, overwrite: true);
+    expect(target.app.diceHistory.single.fingerprint, 'cook:1');
+    await target.app.clearDiceHistory();
+    expect(target.app.diceHistory, isEmpty);
   });
 
   test('整包备份包含 JSON 与图片', () async {

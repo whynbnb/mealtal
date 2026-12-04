@@ -57,6 +57,10 @@ class AppDb {
       'id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, '
       'deleted_at INTEGER NOT NULL)',
     );
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS dice_history ('
+      'id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
+    );
 
     _instance = db;
     return db;
@@ -94,6 +98,10 @@ class AppDb {
       'CREATE TABLE trash ('
       'id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, '
       'deleted_at INTEGER NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE dice_history ('
+      'id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
     );
   }
 }
