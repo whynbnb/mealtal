@@ -112,10 +112,12 @@ void main() {
 
     await app.setLanguage(AppLanguage.english);
     await app.setThemeMode(AppThemeMode.light);
+    await app.setMonthlyBudget(2000);
     expect(app.isEnglish, isTrue);
     expect(app.tr('今天吃什么'), 'What to eat today');
     expect(app.exportMap()['settings'], {
       'avoidDays': 0,
+      'monthlyBudget': 2000.0,
       'language': 'en',
       'theme': 'light',
     });
@@ -124,6 +126,7 @@ void main() {
     await reloaded.load();
     expect(reloaded.language, AppLanguage.english);
     expect(reloaded.themeMode, AppThemeMode.light);
+    expect(reloaded.monthlyBudget, 2000);
   });
 
   test('统计按店铺、渠道与标签汇总', () async {

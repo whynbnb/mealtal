@@ -103,6 +103,8 @@ class StatsPage extends StatelessWidget {
               },
             ),
             SizedBox(height: 30),
+            _budgetPanel(context, app),
+            SizedBox(height: 30),
             SectionLabel(
               text: '月度趋势 · LAST 6 MONTHS',
               trailing: InfoHint(message: '花销 / 顿数 / 均价'),
@@ -189,6 +191,155 @@ class StatsPage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _editBudget(BuildContext context) async {
+    final app = context.read<AppState>();
+    final controller = TextEditingController(
+      text: app.monthlyBudget <= 0 ? '' : app.monthlyBudget.toStringAsFixed(0),
+    );
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierColor: Steel.a(Colors.black, 0.66),
+      builder: (_) => Dialog(
+        backgroundColor: Steel.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: Steel.lineHi),
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 380),
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppText('本月预算', style: T.h2),
+                SizedBox(height: 14),
+                SteelField(
+                  label: '金额',
+                  controller: controller,
+                  hint: '例如：2000',
+                  autofocus: true,
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                ),
+                SizedBox(height: 18),
+                Row(
+                  children: [
+                    SteelButton(
+                      label: '取消',
+                      kind: SteelButtonKind.ghost,
+                      dense: true,
+                      onTap: () => Navigator.of(context).pop(false),
+                    ),
+                    Spacer(),
+                    SteelButton(
+                      label: '保存',
+                      dense: true,
+                      onTap: () => Navigator.of(context).pop(true),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final value = double.tryParse(controller.text.trim()) ?? 0;
+    controller.dispose();
+    if (ok == true && context.mounted) {
+      await app.setMonthlyBudget(value);
+    }
+  }
+
+  Widget _budgetPanel(BuildContext context, AppState app) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(
+          text: '月度预算 · BUDGET',
+          trailing: SteelButton(
+            label: app.monthlyBudget <= 0 ? '设置预算' : '修改预算',
+            icon: Icons.tune_rounded,
+            dense: true,
+            kind: SteelButtonKind.ghost,
+            onTap: () => _editBudget(context),
+          ),
+        ),
+        SizedBox(height: 12),
+        SteelPanel(
+          padding: EdgeInsets.all(16),
+          child: app.monthlyBudget <= 0
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText('还没设置本月预算。', style: T.small),
+                    SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final value in [1000.0, 1500.0, 2000.0, 3000.0])
+                          SteelChip(
+                            label: '¥${fmtMoneyShort(value)}',
+                            dense: true,
+                            onTap: () => app.setMonthlyBudget(value),
+                          ),
+                      ],
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppText(
+                            '预算 ${fmtMoney(app.monthlyBudget)}',
+                            style: T.bodyStrong,
+                          ),
+                        ),
+                        AppText(
+                          app.budgetRemaining >= 0
+                              ? '剩余 ${fmtMoney(app.budgetRemaining)}'
+                              : '超出 ${fmtMoney(-app.budgetRemaining)}',
+                          style: T.bodyStrong.copyWith(
+                            color: app.budgetRemaining >= 0
+                                ? Steel.green
+                                : Steel.red,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: SizedBox(
+                        height: 8,
+                        child: LinearProgressIndicator(
+                          value: app.budgetRatio,
+                          minHeight: 8,
+                          backgroundColor: Steel.bgDeep,
+                          color: app.budgetRemaining >= 0
+                              ? Steel.ember
+                              : Steel.red,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    AppText(
+                      '本月已用 ${(app.budgetRatio * 100).round()}% · '
+                      '${app.mealCountThisMonth} 顿 · 均 ${fmtMoney(app.mealCountThisMonth == 0 ? 0 : app.mealSpendThisMonth / app.mealCountThisMonth)}',
+                      style: T.tiny,
+                    ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 

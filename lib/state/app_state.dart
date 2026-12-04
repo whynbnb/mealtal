@@ -58,6 +58,7 @@ class AppState extends ChangeNotifier {
 
   /// 随机时避开最近 N 天内吃过的店和菜；0 表示不限。
   int avoidDays = 0;
+  double monthlyBudget = 0;
   AppLanguage language = AppLanguage.system;
   AppThemeMode themeMode = AppThemeMode.system;
 
@@ -89,6 +90,8 @@ class AppState extends ChangeNotifier {
       meals = await _repo.meals();
       shoppingList = await _repo.shoppingList();
       avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
+      monthlyBudget =
+          double.tryParse(await _repo.pref('monthlyBudget') ?? '') ?? 0;
       language = AppLanguage.parse(await _repo.pref('language'));
       themeMode = AppThemeMode.parse(await _repo.pref('theme'));
       error = null;
@@ -405,6 +408,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setMonthlyBudget(double value) async {
+    monthlyBudget = value < 0 ? 0 : value;
+    notifyListeners();
+    await _repo.setPref('monthlyBudget', '$monthlyBudget');
+  }
+
+  double get budgetRemaining => monthlyBudget - mealSpendThisMonth;
+
+  double get budgetRatio => monthlyBudget <= 0
+      ? 0
+      : (mealSpendThisMonth / monthlyBudget).clamp(0.0, 1.0);
+
   Future<void> setLanguage(AppLanguage value) async {
     language = value;
     await _repo.setPref('language', value.code);
@@ -459,6 +474,11 @@ class AppState extends ChangeNotifier {
     final settings = data['settings'];
     if (settings is Map && settings['avoidDays'] != null) {
       await setAvoidDays(int.tryParse('${settings['avoidDays']}') ?? 0);
+    }
+    if (settings is Map && settings['monthlyBudget'] != null) {
+      await setMonthlyBudget(
+        double.tryParse('${settings['monthlyBudget']}') ?? 0,
+      );
     }
     if (settings is Map && settings['language'] != null) {
       await setLanguage(AppLanguage.parse(settings['language']));
@@ -637,6 +657,7 @@ class AppState extends ChangeNotifier {
     'shopping': shoppingList.toJson(),
     'settings': {
       'avoidDays': avoidDays,
+      'monthlyBudget': monthlyBudget,
       'language': language.code,
       'theme': themeMode.code,
     },

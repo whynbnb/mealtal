@@ -429,6 +429,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('月度预算能在统计页设置', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    await _tapTab(tester, 5);
+    expect(find.text('月度预算 · BUDGET'), findsOneWidget);
+    await tester.ensureVisible(find.text('¥2000'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('¥2000'));
+    await tester.pumpAndSettle();
+    expect(state.monthlyBudget, 2000);
+    expect(find.textContaining('预算 ¥2000'), findsOneWidget);
+    expect(find.textContaining('剩余 ¥'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('英文与浅色主题能正常渲染', (tester) async {
     late AppState state;
     await tester.runAsync(() async {
