@@ -372,32 +372,74 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 把一道菜谱的材料并入购物清单；同名且同来源的条目不重复添加。
+  /// 把一道菜谱的材料并入购物清单；同名且同来源的材料会合并数量。
   Future<int> addRecipeToShopping(Recipe recipe) async {
-    final seen = <String>{
-      for (final item in shoppingList.items)
-        '${item.name.toLowerCase()}|${item.recipe.toLowerCase()}',
-    };
-    final added = <ShoppingItem>[];
+    var added = 0;
+    final next = [...shoppingList.items];
     for (final ingredient in recipe.ingredients) {
       final name = ingredient.name.trim();
       if (name.isEmpty) continue;
-      final key = '${name.toLowerCase()}|${recipe.title.toLowerCase()}';
-      if (!seen.add(key)) continue;
-      added.add(
-        ShoppingItem(
-          name: name,
-          amount: ingredient.amount,
-          note: ingredient.note,
-          recipe: recipe.title,
-        ),
+      final item = ShoppingItem(
+        name: name,
+        amount: ingredient.amount,
+        note: ingredient.note,
+        recipe: recipe.title,
+        category: '菜谱',
+        quantity: _parseShoppingQuantity(ingredient.amount),
       );
+      final index = next.indexWhere((current) => _sameShoppingItem(current, item));
+      if (index >= 0) {
+        next[index] = _mergeShoppingItem(next[index], item);
+      } else {
+        next.add(item);
+        added++;
+      }
     }
-    if (added.isEmpty) return 0;
-    await saveShoppingList(
-      shoppingList.withItems([...shoppingList.items, ...added]),
+    if (next.isEmpty) return 0;
+    await saveShoppingList(shoppingList.withItems(next));
+    return added;
+  }
+
+  /// 手动添加时也按名称、来源与分类合并。
+  Future<void> addShoppingItem(ShoppingItem item) async {
+    final next = [...shoppingList.items];
+    final index = next.indexWhere((current) => _sameShoppingItem(current, item));
+    if (index >= 0) {
+      next[index] = _mergeShoppingItem(next[index], item);
+    } else {
+      next.add(item);
+    }
+    await saveShoppingList(shoppingList.withItems(next));
+  }
+
+  static bool _sameShoppingItem(ShoppingItem a, ShoppingItem b) =>
+      a.name.trim().toLowerCase() == b.name.trim().toLowerCase() &&
+      a.recipe.trim().toLowerCase() == b.recipe.trim().toLowerCase() &&
+      a.category.trim().toLowerCase() == b.category.trim().toLowerCase();
+
+  static ShoppingItem _mergeShoppingItem(ShoppingItem old, ShoppingItem incoming) {
+    final quantity = old.quantity + incoming.quantity;
+    final notes = [old.note, incoming.note]
+        .where((value) => value.trim().isNotEmpty)
+        .toList();
+    return ShoppingItem(
+      id: old.id,
+      name: old.name,
+      amount: quantity > 0 ? '' : [old.amount, incoming.amount].where((e) => e.trim().isNotEmpty).join(' + '),
+      note: notes.toSet().join(' · '),
+      recipe: old.recipe,
+      checked: old.checked,
+      category: old.category,
+      unit: old.unit.isEmpty ? incoming.unit : old.unit,
+      quantity: quantity,
+      store: old.store.isEmpty ? incoming.store : old.store,
     );
-    return added.length;
+  }
+
+  static double _parseShoppingQuantity(String text) {
+    final match = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(text);
+    if (match == null) return 0;
+    return double.tryParse(match.group(1) ?? '') ?? 0;
   }
 
   // -- 设置 ----------------------------------------------------------------

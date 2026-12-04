@@ -13,6 +13,10 @@ class ShoppingPage extends StatelessWidget {
   Future<void> _add(BuildContext context) async {
     final name = TextEditingController();
     final amount = TextEditingController();
+    final unit = TextEditingController();
+    final quantity = TextEditingController();
+    final category = TextEditingController();
+    final store = TextEditingController();
     final note = TextEditingController();
     final result = await showDialog<bool>(
       context: context,
@@ -24,51 +28,87 @@ class ShoppingPage extends StatelessWidget {
           side: BorderSide(color: Steel.lineHi),
         ),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppText('添加一项', style: T.h2),
-                SizedBox(height: 16),
-                SteelField(
-                  label: '名称',
-                  controller: name,
-                  hint: '例如：牛腩',
-                  autofocus: true,
-                ),
-                SizedBox(height: 12),
-                SteelField(
-                  label: '用量',
-                  controller: amount,
-                  hint: '例如：800g',
-                ),
-                SizedBox(height: 12),
-                SteelField(
-                  label: '备注',
-                  controller: note,
-                  hint: '选填',
-                ),
-                SizedBox(height: 20),
-                Row(
-                  children: [
-                    SteelButton(
-                      label: '取消',
-                      kind: SteelButtonKind.ghost,
-                      dense: true,
-                      onTap: () => Navigator.of(context).pop(false),
-                    ),
-                    Spacer(),
-                    SteelButton(
-                      label: '添加',
-                      dense: true,
-                      onTap: () => Navigator.of(context).pop(true),
-                    ),
-                  ],
-                ),
-              ],
+          constraints: BoxConstraints(maxWidth: 420, maxHeight: 700),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppText('添加一项', style: T.h2),
+                  SizedBox(height: 16),
+                  SteelField(
+                    label: '名称',
+                    controller: name,
+                    hint: '例如：牛腩',
+                    autofocus: true,
+                  ),
+                  SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SteelField(
+                          label: '数量',
+                          controller: quantity,
+                          hint: '例如：2',
+                          keyboardType:
+                              TextInputType.numberWithOptions(decimal: true),
+                        ),
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: SteelField(
+                          label: '单位',
+                          controller: unit,
+                          hint: '个 / g',
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  SteelField(
+                    label: '用量说明',
+                    controller: amount,
+                    hint: '例如：800g',
+                  ),
+                  SizedBox(height: 12),
+                  SteelField(
+                    label: '分类',
+                    controller: category,
+                    hint: '蔬菜 / 肉类 / 调料',
+                  ),
+                  SizedBox(height: 12),
+                  SteelField(
+                    label: '购买地点',
+                    controller: store,
+                    hint: '选填',
+                  ),
+                  SizedBox(height: 12),
+                  SteelField(
+                    label: '备注',
+                    controller: note,
+                    hint: '选填',
+                  ),
+                  SizedBox(height: 20),
+                  Row(
+                    children: [
+                      SteelButton(
+                        label: '取消',
+                        kind: SteelButtonKind.ghost,
+                        dense: true,
+                        onTap: () => Navigator.of(context).pop(false),
+                      ),
+                      Spacer(),
+                      SteelButton(
+                        label: '添加',
+                        dense: true,
+                        onTap: () => Navigator.of(context).pop(true),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -78,24 +118,61 @@ class ShoppingPage extends StatelessWidget {
     if (!context.mounted || result != true || text.isEmpty) {
       name.dispose();
       amount.dispose();
+      unit.dispose();
+      quantity.dispose();
+      category.dispose();
+      store.dispose();
       note.dispose();
       return;
     }
     final app = context.read<AppState>();
-    await app.saveShoppingList(
-      app.shoppingList.withItems([
-        ...app.shoppingList.items,
-        ShoppingItem(
-          name: text,
-          amount: amount.text.trim(),
-          note: note.text.trim(),
-          recipe: '手动添加',
-        ),
-      ]),
+    await app.addShoppingItem(
+      ShoppingItem(
+        name: text,
+        amount: amount.text.trim(),
+        unit: unit.text.trim(),
+        quantity: double.tryParse(quantity.text.trim()) ?? 0,
+        category: category.text.trim().isEmpty ? '其他' : category.text.trim(),
+        store: store.text.trim(),
+        note: note.text.trim(),
+        recipe: '手动添加',
+      ),
     );
     name.dispose();
     amount.dispose();
+    unit.dispose();
+    quantity.dispose();
+    category.dispose();
+    store.dispose();
     note.dispose();
+  }
+
+  Map<String, List<ShoppingItem>> _group(List<ShoppingItem> items) {
+    final groups = <String, List<ShoppingItem>>{};
+    for (final item in items) {
+      groups.putIfAbsent(item.group, () => <ShoppingItem>[]).add(item);
+    }
+    final keys = groups.keys.toList()..sort();
+    return {for (final key in keys) key: groups[key]!};
+  }
+
+  Widget _groupRows(BuildContext context, List<ShoppingItem> items) {
+    final groups = _group(items);
+    if (groups.isEmpty) return AppText('这里空着。', style: T.small);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in groups.entries) ...[
+          AppText(
+            entry.key,
+            style: T.kicker.copyWith(color: Steel.ember),
+          ),
+          SizedBox(height: 6),
+          for (final item in entry.value) _row(context, item),
+          SizedBox(height: 8),
+        ],
+      ],
+    );
   }
 
   Widget _row(BuildContext context, ShoppingItem item) {
@@ -145,7 +222,8 @@ class ShoppingPage extends StatelessWidget {
                 SizedBox(height: 3),
                 AppText(
                   [
-                    if (item.amount.isNotEmpty) item.amount,
+                    if (item.amountLabel.isNotEmpty) item.amountLabel,
+                    if (item.store.isNotEmpty) item.store,
                     if (item.note.isNotEmpty) item.note,
                     if (item.recipe.isNotEmpty) '#${item.recipe}',
                   ].join(' · '),
@@ -245,12 +323,7 @@ class ShoppingPage extends StatelessWidget {
                         padding: EdgeInsets.all(14),
                         child: pending.isEmpty
                             ? AppText('都买齐了。', style: T.small)
-                            : Column(
-                                children: [
-                                  for (final item in pending)
-                                    _row(context, item),
-                                ],
-                              ),
+                            : _groupRows(context, pending),
                       ),
                       if (bought.isNotEmpty) ...[
                         SizedBox(height: 24),
@@ -261,11 +334,7 @@ class ShoppingPage extends StatelessWidget {
                         SizedBox(height: 8),
                         SteelPanel(
                           padding: EdgeInsets.all(14),
-                          child: Column(
-                            children: [
-                              for (final item in bought) _row(context, item),
-                            ],
-                          ),
+                          child: _groupRows(context, bought),
                         ),
                       ],
                     ],

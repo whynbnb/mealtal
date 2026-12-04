@@ -672,6 +672,10 @@ class ShoppingItem {
     this.note = '',
     this.recipe = '',
     this.checked = false,
+    this.category = '',
+    this.unit = '',
+    this.quantity = 0,
+    this.store = '',
   }) : id = id ?? newId();
 
   factory ShoppingItem.fromJson(Map<String, dynamic> m) => ShoppingItem(
@@ -681,6 +685,10 @@ class ShoppingItem {
     note: _str(m['note']),
     recipe: _str(m['recipe']),
     checked: m['checked'] == true,
+    category: _str(m['category']),
+    unit: _str(m['unit']),
+    quantity: _dbl(m['quantity']),
+    store: _str(m['store']),
   );
 
   final String id;
@@ -689,6 +697,10 @@ class ShoppingItem {
   final String note;
   final String recipe;
   final bool checked;
+  final String category;
+  final String unit;
+  final double quantity;
+  final String store;
 
   ShoppingItem withChecked(bool value) => ShoppingItem(
     id: id,
@@ -697,7 +709,25 @@ class ShoppingItem {
     note: note,
     recipe: recipe,
     checked: value,
+    category: category,
+    unit: unit,
+    quantity: quantity,
+    store: store,
   );
+
+  String get group => category.trim().isEmpty ? '其他' : category.trim();
+
+  String get amountLabel {
+    if (quantity > 0) {
+      return '${_trimQuantity(quantity)}$unit';
+    }
+    return [amount, unit].where((e) => e.trim().isNotEmpty).join(' ');
+  }
+
+  static String _trimQuantity(double value) {
+    if (value == value.roundToDouble()) return value.toStringAsFixed(0);
+    return value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -706,6 +736,10 @@ class ShoppingItem {
     'note': note,
     'recipe': recipe,
     'checked': checked,
+    'category': category,
+    'unit': unit,
+    'quantity': quantity,
+    'store': store,
   };
 }
 

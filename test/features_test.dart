@@ -64,6 +64,30 @@ void main() {
     expect(app.shoppingList.items.length, 2);
     expect(await app.addRecipeToShopping(recipe), 0);
     expect(app.shoppingList.items.length, 2);
+    expect(app.shoppingList.items.first.quantity, 1600);
+    expect(app.shoppingList.items.first.category, '菜谱');
+
+    await app.addShoppingItem(
+      ShoppingItem(
+        name: '牛腩',
+        quantity: 200,
+        unit: 'g',
+        category: '肉类',
+        recipe: '手动添加',
+      ),
+    );
+    await app.addShoppingItem(
+      ShoppingItem(
+        name: '牛腩',
+        quantity: 300,
+        unit: 'g',
+        category: '肉类',
+        recipe: '手动添加',
+      ),
+    );
+    expect(app.shoppingList.items.length, 3);
+    expect(app.shoppingList.items.last.quantity, 500);
+    expect(app.shoppingList.items.last.group, '肉类');
 
     final first = app.shoppingList.items.first;
     await app.saveShoppingList(
@@ -72,7 +96,7 @@ void main() {
           item.id == first.id ? item.withChecked(true) : item,
       ]),
     );
-    expect(app.shoppingList.remaining, 1);
+    expect(app.shoppingList.remaining, 2);
     expect(app.exportMap()['shopping'], isA<Map<String, dynamic>>());
   });
 
