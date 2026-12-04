@@ -83,7 +83,7 @@ class _CalendarPageState extends State<CalendarPage> {
         selected == null ? const <Meal>[] : (byDay[selected] ?? const <Meal>[]);
     final selectedTotal = selectedMeals.fold<double>(
       0,
-      (sum, meal) => sum + meal.total,
+      (sum, meal) => sum + meal.effectiveTotal,
     );
     final today = DateUtils.dateOnly(DateTime.now());
 
@@ -176,7 +176,7 @@ class _CalendarPageState extends State<CalendarPage> {
                               final isSelected = day == selected;
                               final spend = meals.fold<double>(
                                 0,
-                                (sum, meal) => sum + meal.total,
+                                (sum, meal) => sum + meal.effectiveTotal,
                               );
                               return HoverPanel(
                                 onTap: () => setState(() => _selected = day),
@@ -292,7 +292,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                             ),
                                           ),
                                           AppText(
-                                            fmtMoney(meal.total),
+                                            fmtMoney(meal.effectiveTotal),
                                             style: T.mono,
                                           ),
                                         ],

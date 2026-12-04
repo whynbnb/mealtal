@@ -57,6 +57,10 @@ class _MealEditPageState extends State<MealEditPage> {
   late final TextEditingController _note;
   late final TextEditingController _tags;
   late final TextEditingController _total;
+  late final TextEditingController _actualTotal;
+  late final TextEditingController _discount;
+  late final TextEditingController _people;
+  MealSlot _slot = MealSlot.lunch;
   String? _image;
   bool _favorite = false;
   bool _saving = false;
@@ -73,6 +77,18 @@ class _MealEditPageState extends State<MealEditPage> {
     _total = TextEditingController(
       text: meal == null ? '' : fmtMoneyShort(meal.total),
     );
+    _actualTotal = TextEditingController(
+      text: meal == null || meal.actualTotal <= 0
+          ? ''
+          : fmtMoneyShort(meal.actualTotal),
+    );
+    _discount = TextEditingController(
+      text: meal == null || meal.discount <= 0
+          ? ''
+          : fmtMoneyShort(meal.discount),
+    );
+    _people = TextEditingController(text: '${meal?.people ?? 1}');
+    _slot = meal?.slot ?? MealSlot.guess(_date);
     _rating = meal?.rating ?? 0;
     _favorite = meal?.favorite ?? false;
     _image = meal?.image;
@@ -115,6 +131,9 @@ class _MealEditPageState extends State<MealEditPage> {
     _note.dispose();
     _tags.dispose();
     _total.dispose();
+    _actualTotal.dispose();
+    _discount.dispose();
+    _people.dispose();
     for (final line in _custom) {
       line.dispose();
     }
@@ -261,6 +280,10 @@ class _MealEditPageState extends State<MealEditPage> {
       tags: splitTags(_tags.text),
       image: _image,
       favorite: _favorite,
+      slot: _slot,
+      actualTotal: _parsePrice(_actualTotal.text),
+      discount: _parsePrice(_discount.text),
+      people: int.tryParse(_people.text.trim()) ?? 1,
     );
 
     await context.read<AppState>().saveMeal(meal);
@@ -489,6 +512,57 @@ class _MealEditPageState extends State<MealEditPage> {
                                   ],
                                 ),
                               ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AppText('餐次', style: T.kicker),
+                          for (final item in MealSlot.values)
+                            SteelChip(
+                              label: item.label,
+                              dense: true,
+                              selected: _slot == item,
+                              onTap: () => setState(() => _slot = item),
+                            ),
+                        ],
+                      ),
+                      SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SteelField(
+                              label: '实付',
+                              controller: _actualTotal,
+                              hint: '0 = 同合计',
+                              prefixText: '¥ ',
+                              keyboardType:
+                                  TextInputType.numberWithOptions(decimal: true),
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: SteelField(
+                              label: '优惠',
+                              controller: _discount,
+                              hint: '选填',
+                              prefixText: '¥ ',
+                              keyboardType:
+                                  TextInputType.numberWithOptions(decimal: true),
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: SteelField(
+                              label: '人数',
+                              controller: _people,
+                              hint: '1',
+                              keyboardType: TextInputType.number,
                             ),
                           ),
                         ],

@@ -514,6 +514,34 @@ enum MealChannel {
   }
 }
 
+enum MealSlot {
+  breakfast('breakfast', '早餐'),
+  lunch('lunch', '午餐'),
+  dinner('dinner', '晚餐'),
+  snack('snack', '夜宵');
+
+  const MealSlot(this.code, this.label);
+
+  final String code;
+  final String label;
+
+  static MealSlot parse(Object? value) {
+    final text = value?.toString() ?? '';
+    for (final item in values) {
+      if (item.code == text || item.label == text) return item;
+    }
+    return MealSlot.lunch;
+  }
+
+  static MealSlot guess(DateTime time) {
+    final hour = time.hour;
+    if (hour < 10) return MealSlot.breakfast;
+    if (hour < 15) return MealSlot.lunch;
+    if (hour < 21) return MealSlot.dinner;
+    return MealSlot.snack;
+  }
+}
+
 class MealItem {
   MealItem({
     String? id,
@@ -566,10 +594,15 @@ class Meal {
     this.image,
     this.favorite = false,
     List<String>? tags,
+    MealSlot? slot,
+    this.actualTotal = 0,
+    this.discount = 0,
+    this.people = 1,
   }) : id = id ?? newId(),
        tags = tags ?? <String>[],
        items = items ?? <MealItem>[],
-       eatenAt = eatenAt ?? DateTime.now();
+       eatenAt = eatenAt ?? DateTime.now(),
+       slot = slot ?? MealSlot.guess(eatenAt ?? DateTime.now());
 
   factory Meal.fromJson(Map<String, dynamic> m) => Meal(
     id: _optStr(m['id']),
@@ -586,6 +619,10 @@ class Meal {
     image: _optStr(m['image']),
     favorite: m['favorite'] == true,
     tags: _strList(m['tags']),
+    slot: m['slot'] == null ? null : MealSlot.parse(m['slot']),
+    actualTotal: _dbl(m['actualTotal']),
+    discount: _dbl(m['discount']),
+    people: _int(m['people']) <= 0 ? 1 : _int(m['people']),
   );
 
   final String id;
@@ -610,6 +647,19 @@ class Meal {
   final String note;
   final String? image;
   final bool favorite;
+
+  /// 餐次，旧数据按用餐时间推断。
+  final MealSlot slot;
+
+  /// 实际支付金额；0 表示沿用 total。
+  final double actualTotal;
+  final double discount;
+  final int people;
+
+  double get effectiveTotal => actualTotal > 0 ? actualTotal : total;
+
+  double get perPerson =>
+      people <= 0 ? effectiveTotal : effectiveTotal / people;
 
   double get computedTotal =>
       items.fold(0, (sum, item) => sum + item.subtotal);
@@ -640,6 +690,10 @@ class Meal {
     image: image,
     favorite: value,
     tags: tags,
+    slot: slot,
+    actualTotal: actualTotal,
+    discount: discount,
+    people: people,
   );
 
   Map<String, dynamic> toJson() => {
@@ -657,6 +711,10 @@ class Meal {
     'image': image,
     'favorite': favorite,
     'tags': tags,
+    'slot': slot.code,
+    'actualTotal': actualTotal,
+    'discount': discount,
+    'people': people,
   };
 }
 

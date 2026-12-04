@@ -141,7 +141,7 @@ class _SearchPageState extends State<SearchPage> {
             subtitle: [
               fmtDate(meal.eatenAt),
               meal.summary,
-              fmtMoney(meal.total),
+              fmtMoney(meal.effectiveTotal),
             ].where((value) => value.isNotEmpty).join(' · '),
             icon: Icons.restaurant_menu_rounded,
           ),

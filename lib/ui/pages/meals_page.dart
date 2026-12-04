@@ -189,7 +189,7 @@ class _MealsPageState extends State<MealsPage> {
       for (final entry in groups.entries) {
         final total = entry.value.fold<double>(
           0,
-          (sum, item) => sum + item.total,
+          (sum, item) => sum + item.effectiveTotal,
         );
         slivers.add(
           SliverPadding(

@@ -189,6 +189,33 @@ void main() {
     expect(app.monthlyStats(1).first.total, 50);
   });
 
+  test('用餐支持餐次、实付与人数', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.saveMeal(
+      Meal(
+        shopName: '面馆',
+        total: 30,
+        actualTotal: 28,
+        discount: 2,
+        people: 2,
+        slot: MealSlot.dinner,
+        eatenAt: DateTime(2026, 12, 3, 19),
+      ),
+    );
+    final meal = app.meals.single;
+    expect(meal.effectiveTotal, 28);
+    expect(meal.perPerson, 14);
+    expect(app.slotCounts()[MealSlot.dinner], 1);
+    expect(app.mealSpend, 28);
+
+    final backup = app.exportMap();
+    final target = await _fresh();
+    await target.app.importData(backup, overwrite: true);
+    expect(target.app.meals.single.actualTotal, 28);
+    expect(target.app.meals.single.slot, MealSlot.dinner);
+  });
+
   test('菜品排行按份数与花销聚合', () async {
     final fixture = await _fresh();
     final app = fixture.app;

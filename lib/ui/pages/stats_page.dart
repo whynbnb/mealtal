@@ -30,6 +30,8 @@ class StatsPage extends StatelessWidget {
       (max, item) => item.total > max ? item.total : max,
     );
     final totalChannel = channels.values.fold(0, (sum, count) => sum + count);
+    final slots = app.slotCounts();
+    final totalSlot = slots.values.fold(0, (sum, count) => sum + count);
 
     return Center(
       child: ConstrainedBox(
@@ -161,6 +163,23 @@ class StatsPage extends StatelessWidget {
                       entry.key.label,
                       entry.value.toDouble(),
                       totalChannel.toDouble(),
+                      '${entry.value} 顿',
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(height: 26),
+            SectionLabel(text: '餐次分布 · MEAL SLOTS'),
+            SizedBox(height: 12),
+            SteelPanel(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  for (final entry in slots.entries)
+                    _bar(
+                      entry.key.label,
+                      entry.value.toDouble(),
+                      totalSlot.toDouble(),
                       '${entry.value} 顿',
                     ),
                 ],

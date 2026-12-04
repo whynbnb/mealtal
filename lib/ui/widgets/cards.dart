@@ -309,7 +309,7 @@ class MealTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               AppText(
-                fmtMoney(meal.total),
+                fmtMoney(meal.effectiveTotal),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,

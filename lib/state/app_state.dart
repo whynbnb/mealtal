@@ -543,7 +543,7 @@ class AppState extends ChangeNotifier {
   int get deliveryShopCount => shops.where((item) => item.delivery).length;
   int get dineInShopCount => shops.where((item) => item.dineIn).length;
 
-  double get mealSpend => meals.fold(0, (sum, item) => sum + item.total);
+  double get mealSpend => meals.fold(0, (sum, item) => sum + item.effectiveTotal);
 
   double get mealSpendThisMonth {
     final now = DateTime.now();
@@ -552,7 +552,7 @@ class AppState extends ChangeNotifier {
           (item) =>
               item.eatenAt.year == now.year && item.eatenAt.month == now.month,
         )
-        .fold(0, (sum, item) => sum + item.total);
+        .fold(0, (sum, item) => sum + item.effectiveTotal);
   }
 
   int get mealCountThisMonth {
@@ -574,6 +574,16 @@ class AppState extends ChangeNotifier {
 
   int get totalSteps => recipes.fold(0, (sum, item) => sum + item.steps.length);
 
+  double get averagePeople {
+    if (meals.isEmpty) return 0;
+    return meals.fold<int>(0, (sum, item) => sum + item.people) / meals.length;
+  }
+
+  Map<MealSlot, int> slotCounts() => {
+    for (final slot in MealSlot.values)
+      slot: meals.where((item) => item.slot == slot).length,
+  };
+
   /// 最近几个月每月的顿数与花销，从早到晚。
   List<({String label, double total, int count})> monthlyStats(int months) {
     final now = DateTime.now();
@@ -590,7 +600,7 @@ class AppState extends ChangeNotifier {
               .toList();
           return (
             label: '${month.month}月',
-            total: items.fold<double>(0, (sum, item) => sum + item.total),
+            total: items.fold<double>(0, (sum, item) => sum + item.effectiveTotal),
             count: items.length,
           );
         }(),
@@ -605,7 +615,7 @@ class AppState extends ChangeNotifier {
     for (final meal in meals) {
       final key = meal.shopId.isEmpty ? 'name:${meal.shopName}' : meal.shopId;
       names.putIfAbsent(key, () => meal.shopName);
-      totals[key] = (totals[key] ?? 0) + meal.total;
+      totals[key] = (totals[key] ?? 0) + meal.effectiveTotal;
       counts[key] = (counts[key] ?? 0) + 1;
     }
     final keys = totals.keys.toList()
@@ -628,7 +638,7 @@ class AppState extends ChangeNotifier {
     for (final meal in meals) {
       for (final tag in meal.tags) {
         if (tag.trim().isEmpty) continue;
-        totals[tag] = (totals[tag] ?? 0) + meal.total;
+        totals[tag] = (totals[tag] ?? 0) + meal.effectiveTotal;
         counts[tag] = (counts[tag] ?? 0) + 1;
       }
     }

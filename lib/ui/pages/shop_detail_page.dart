@@ -43,7 +43,7 @@ class ShopDetailPage extends StatelessWidget {
     }
 
     final meals = app.mealsForShop(shop.id);
-    final spend = meals.fold<double>(0, (sum, item) => sum + item.total);
+    final spend = meals.fold<double>(0, (sum, item) => sum + item.effectiveTotal);
     final brand = app.brand(shop.brandId);
     final menu = app.menuForShop(shop);
     final similar = app.similarShops(shop);
