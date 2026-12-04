@@ -276,6 +276,7 @@ void main() {
     expect(app.exportMap()['settings'], {
       'avoidDays': 0,
       'monthlyBudget': 2000.0,
+      'monthlyBudgets': {AppState.monthKey(DateTime.now()): 2000.0},
       'blockedPicks': <String>[],
       'language': 'en',
       'theme': 'light',
@@ -322,6 +323,22 @@ void main() {
     expect(app.mealTagSpending().first.total, 50);
     expect(app.allMealTags, containsAll(['加班餐', '聚餐']));
     expect(app.monthlyStats(1).first.total, 50);
+  });
+
+  test('预算按月份保存并进入备份', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final november = DateTime(2026, 11);
+    await app.setBudgetFor(november, 1500);
+    expect(app.budgetFor(november), 1500);
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.budgetFor(november), 1500);
+    expect(reloaded.exportMap()['settings']['monthlyBudgets'], containsPair(
+      AppState.monthKey(november),
+      1500.0,
+    ));
   });
 
   test('用餐支持餐次、实付与人数', () async {

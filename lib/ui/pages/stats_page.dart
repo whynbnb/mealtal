@@ -7,16 +7,34 @@ import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../widgets/steel_widgets.dart';
 
-class StatsPage extends StatelessWidget {
+class StatsPage extends StatefulWidget {
   StatsPage({super.key});
+
+  @override
+  State<StatsPage> createState() => _StatsPageState();
+}
+
+class _StatsPageState extends State<StatsPage> {
+  DateTime? _month;
+
+  bool get _allTime => _month == null;
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final months = app.monthlyStats(6);
-    final shops = app.shopSpending();
-    final channels = app.channelCounts();
-    final tags = app.mealTagSpending();
+    final month = _month;
+    final months = app.monthlyStats(6, end: month ?? DateTime.now());
+    final shops = app.shopSpending(month: month);
+    final channels = app.channelCounts(month: month);
+    final tags = app.mealTagSpending(month: month);
+    final slots = app.slotCounts(month: month);
+    final spend = month == null ? app.mealSpend : app.spendForMonth(month);
+    final count = month == null ? app.mealCount : app.countForMonth(month);
+    final budget = month == null ? app.monthlyBudget : app.budgetFor(month);
+    final remaining = month == null
+        ? app.budgetRemaining
+        : app.budgetRemainingFor(month);
+    final ratio = month == null ? app.budgetRatio : app.budgetRatioFor(month);
     final maxMonth = months.fold<double>(
       0,
       (max, item) => item.total > max ? item.total : max,
@@ -30,7 +48,6 @@ class StatsPage extends StatelessWidget {
       (max, item) => item.total > max ? item.total : max,
     );
     final totalChannel = channels.values.fold(0, (sum, count) => sum + count);
-    final slots = app.slotCounts();
     final totalSlot = slots.values.fold(0, (sum, count) => sum + count);
 
     return Center(
@@ -43,10 +60,66 @@ class StatsPage extends StatelessWidget {
               kicker: 'STATS / 统计',
               title: '吃饭账本',
               subtitle:
-                  '共 ${app.mealCount} 顿 · 累计 ${fmtMoney(app.mealSpend)} · '
+                  '共 $count 顿 · 累计 ${fmtMoney(spend)} · '
                   '数据全部来自本机记录',
             ),
-            SizedBox(height: 26),
+            SizedBox(height: 18),
+            Row(
+              children: [
+                SteelIconButton(
+                  icon: Icons.chevron_left_rounded,
+                  onTap: () {
+                    final base = _month ?? DateTime.now();
+                    setState(
+                      () => _month = DateTime(base.year, base.month - 1),
+                    );
+                  },
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Center(
+                    child: AppText(
+                      _allTime
+                          ? '全部时间'
+                          : '${_month!.year} 年 ${_month!.month} 月',
+                      style: T.bodyStrong,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8),
+                SteelIconButton(
+                  icon: Icons.chevron_right_rounded,
+                  onTap: () {
+                    final base = _month ?? DateTime.now();
+                    setState(
+                      () => _month = DateTime(base.year, base.month + 1),
+                    );
+                  },
+                ),
+                SizedBox(width: 8),
+                SteelChip(
+                  label: '全部时间',
+                  dense: true,
+                  selected: _allTime,
+                  onTap: () => setState(() => _month = null),
+                ),
+                SizedBox(width: 8),
+                SteelChip(
+                  label: '本月',
+                  dense: true,
+                  selected: !_allTime &&
+                      _month!.year == DateTime.now().year &&
+                      _month!.month == DateTime.now().month,
+                  onTap: () {
+                    final now = DateTime.now();
+                    setState(
+                      () => _month = DateTime(now.year, now.month),
+                    );
+                  },
+                ),
+              ],
+            ),
+            SizedBox(height: 18),
             LayoutBuilder(
               builder: (context, constraints) {
                 final columns = constraints.maxWidth >= 880
@@ -55,9 +128,7 @@ class StatsPage extends StatelessWidget {
                 const gap = 12.0;
                 final width =
                     (constraints.maxWidth - gap * (columns - 1)) / columns;
-                final avg = app.mealCount == 0
-                    ? 0.0
-                    : app.mealSpend / app.mealCount;
+                final avg = count == 0 ? 0.0 : spend / count;
                 return Wrap(
                   spacing: gap,
                   runSpacing: gap,
@@ -65,9 +136,9 @@ class StatsPage extends StatelessWidget {
                     SizedBox(
                       width: width,
                       child: _Tile(
-                        label: '本月花销',
-                        value: fmtMoney(app.mealSpendThisMonth),
-                        hint: '${app.mealCountThisMonth} 顿',
+                        label: _allTime ? '总花销' : '当月花销',
+                        value: fmtMoney(spend),
+                        hint: '$count 顿',
                         color: Steel.ember,
                       ),
                     ),
@@ -105,7 +176,16 @@ class StatsPage extends StatelessWidget {
               },
             ),
             SizedBox(height: 30),
-            _budgetPanel(context, app),
+            _budgetPanel(
+              context,
+              app,
+              month: month,
+              budget: budget,
+              remaining: remaining,
+              ratio: ratio,
+              spend: spend,
+              count: count,
+            ),
             SizedBox(height: 30),
             SectionLabel(
               text: '月度趋势 · LAST 6 MONTHS',
@@ -245,10 +325,10 @@ class StatsPage extends StatelessWidget {
     );
   }
 
-  Future<void> _editBudget(BuildContext context) async {
+  Future<void> _editBudget(BuildContext context, DateTime? month, double budget) async {
     final app = context.read<AppState>();
     final controller = TextEditingController(
-      text: app.monthlyBudget <= 0 ? '' : app.monthlyBudget.toStringAsFixed(0),
+      text: budget <= 0 ? '' : budget.toStringAsFixed(0),
     );
     final ok = await showDialog<bool>(
       context: context,
@@ -302,32 +382,42 @@ class StatsPage extends StatelessWidget {
     final value = double.tryParse(controller.text.trim()) ?? 0;
     controller.dispose();
     if (ok == true && context.mounted) {
-      await app.setMonthlyBudget(value);
+      await app.setBudgetFor(month ?? DateTime.now(), value);
     }
   }
 
-  Widget _budgetPanel(BuildContext context, AppState app) {
+  Widget _budgetPanel(
+    BuildContext context,
+    AppState app, {
+    required DateTime? month,
+    required double budget,
+    required double remaining,
+    required double ratio,
+    required double spend,
+    required int count,
+  }) {
+    final monthLabel = month == null ? '当前月' : '${month.month} 月';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(
           text: '月度预算 · BUDGET',
           trailing: SteelButton(
-            label: app.monthlyBudget <= 0 ? '设置预算' : '修改预算',
+            label: budget <= 0 ? '设置预算' : '修改预算',
             icon: Icons.tune_rounded,
             dense: true,
             kind: SteelButtonKind.ghost,
-            onTap: () => _editBudget(context),
+            onTap: () => _editBudget(context, month, budget),
           ),
         ),
         SizedBox(height: 12),
         SteelPanel(
           padding: EdgeInsets.all(16),
-          child: app.monthlyBudget <= 0
+          child: budget <= 0
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppText('还没设置本月预算。', style: T.small),
+                    AppText('还没设置$monthLabel预算。', style: T.small),
                     SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -337,7 +427,8 @@ class StatsPage extends StatelessWidget {
                           SteelChip(
                             label: '¥${fmtMoneyShort(value)}',
                             dense: true,
-                            onTap: () => app.setMonthlyBudget(value),
+                            onTap: () =>
+                                app.setBudgetFor(month ?? DateTime.now(), value),
                           ),
                       ],
                     ),
@@ -350,18 +441,16 @@ class StatsPage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: AppText(
-                            '预算 ${fmtMoney(app.monthlyBudget)}',
+                            '$monthLabel预算 ${fmtMoney(budget)}',
                             style: T.bodyStrong,
                           ),
                         ),
                         AppText(
-                          app.budgetRemaining >= 0
-                              ? '剩余 ${fmtMoney(app.budgetRemaining)}'
-                              : '超出 ${fmtMoney(-app.budgetRemaining)}',
+                          remaining >= 0
+                              ? '剩余 ${fmtMoney(remaining)}'
+                              : '超出 ${fmtMoney(-remaining)}',
                           style: T.bodyStrong.copyWith(
-                            color: app.budgetRemaining >= 0
-                                ? Steel.green
-                                : Steel.red,
+                            color: remaining >= 0 ? Steel.green : Steel.red,
                           ),
                         ),
                       ],
@@ -372,19 +461,17 @@ class StatsPage extends StatelessWidget {
                       child: SizedBox(
                         height: 8,
                         child: LinearProgressIndicator(
-                          value: app.budgetRatio,
+                          value: ratio,
                           minHeight: 8,
                           backgroundColor: Steel.bgDeep,
-                          color: app.budgetRemaining >= 0
-                              ? Steel.ember
-                              : Steel.red,
+                          color: remaining >= 0 ? Steel.ember : Steel.red,
                         ),
                       ),
                     ),
                     SizedBox(height: 8),
                     AppText(
-                      '本月已用 ${(app.budgetRatio * 100).round()}% · '
-                      '${app.mealCountThisMonth} 顿 · 均 ${fmtMoney(app.mealCountThisMonth == 0 ? 0 : app.mealSpendThisMonth / app.mealCountThisMonth)}',
+                      '$monthLabel已用 ${(ratio * 100).round()}% · '
+                      '$count 顿 · 均 ${fmtMoney(count == 0 ? 0 : spend / count)}',
                       style: T.tiny,
                     ),
                   ],

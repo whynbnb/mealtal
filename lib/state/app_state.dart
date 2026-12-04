@@ -79,6 +79,7 @@ class AppState extends ChangeNotifier {
   /// 随机时避开最近 N 天内吃过的店和菜；0 表示不限。
   int avoidDays = 0;
   double monthlyBudget = 0;
+  Map<String, double> monthlyBudgets = <String, double>{};
   AppLanguage language = AppLanguage.system;
   AppThemeMode themeMode = AppThemeMode.system;
 
@@ -100,6 +101,55 @@ class AppState extends ChangeNotifier {
   /// 中文原文在英文模式下查字典；没收录的文案保留中文。
   String tr(String text) => isEnglish ? (enStrings[text] ?? text) : text;
 
+  static String monthKey(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}';
+
+  static Map<String, double> _decodeBudgets(String? raw) {
+    if (raw == null || raw.isEmpty) return <String, double>{};
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return <String, double>{};
+    final result = <String, double>{};
+    for (final entry in decoded.entries) {
+      final value = double.tryParse(entry.value.toString());
+      if (value != null) result[entry.key.toString()] = value;
+    }
+    return result;
+  }
+
+  double budgetFor(DateTime month) => monthlyBudgets[monthKey(month)] ?? 0;
+
+  Future<void> setBudgetFor(DateTime month, double value) async {
+    final key = monthKey(month);
+    if (value <= 0) {
+      monthlyBudgets.remove(key);
+    } else {
+      monthlyBudgets[key] = value;
+    }
+    monthlyBudget = budgetFor(DateTime.now());
+    notifyListeners();
+    await _repo.setPref('monthlyBudgets', jsonEncode(monthlyBudgets));
+    await _repo.setPref('monthlyBudget', '$monthlyBudget');
+  }
+
+  List<Meal> mealsInMonth(DateTime month) => meals.where((meal) {
+    return meal.eatenAt.year == month.year &&
+        meal.eatenAt.month == month.month;
+  }).toList();
+
+  double spendForMonth(DateTime month) =>
+      mealsInMonth(month).fold(0, (sum, meal) => sum + meal.effectiveTotal);
+
+  int countForMonth(DateTime month) => mealsInMonth(month).length;
+
+  double budgetRemainingFor(DateTime month) =>
+      budgetFor(month) - spendForMonth(month);
+
+  double budgetRatioFor(DateTime month) {
+    final budget = budgetFor(month);
+    if (budget <= 0) return 0;
+    return (spendForMonth(month) / budget).clamp(0.0, 1.0);
+  }
+
   Future<void> load() async {
     loading = true;
     notifyListeners();
@@ -120,8 +170,13 @@ class AppState extends ChangeNotifier {
               .map((value) => value.toString()),
         );
       avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
-      monthlyBudget =
+      monthlyBudgets = _decodeBudgets(await _repo.pref('monthlyBudgets'));
+      final legacy =
           double.tryParse(await _repo.pref('monthlyBudget') ?? '') ?? 0;
+      if (monthlyBudgets.isEmpty && legacy > 0) {
+        monthlyBudgets[monthKey(DateTime.now())] = legacy;
+      }
+      monthlyBudget = budgetFor(DateTime.now());
       language = AppLanguage.parse(await _repo.pref('language'));
       themeMode = AppThemeMode.parse(await _repo.pref('theme'));
       error = null;
@@ -951,17 +1006,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setMonthlyBudget(double value) async {
-    monthlyBudget = value < 0 ? 0 : value;
-    notifyListeners();
-    await _repo.setPref('monthlyBudget', '$monthlyBudget');
-  }
+  Future<void> setMonthlyBudget(double value) =>
+      setBudgetFor(DateTime.now(), value);
 
-  double get budgetRemaining => monthlyBudget - mealSpendThisMonth;
+  double get budgetRemaining => budgetRemainingFor(DateTime.now());
 
-  double get budgetRatio => monthlyBudget <= 0
-      ? 0
-      : (mealSpendThisMonth / monthlyBudget).clamp(0.0, 1.0);
+  double get budgetRatio => budgetRatioFor(DateTime.now());
 
   Future<void> setLanguage(AppLanguage value) async {
     language = value;
@@ -1038,6 +1088,11 @@ class AppState extends ChangeNotifier {
         double.tryParse('${settings['monthlyBudget']}') ?? 0,
       );
     }
+    if (settings is Map && settings['monthlyBudgets'] is Map) {
+      monthlyBudgets = _decodeBudgets(jsonEncode(settings['monthlyBudgets']));
+      await _repo.setPref('monthlyBudgets', jsonEncode(monthlyBudgets));
+      monthlyBudget = budgetFor(DateTime.now());
+    }
     if (settings is Map && settings['language'] != null) {
       await setLanguage(AppLanguage.parse(settings['language']));
     }
@@ -1103,28 +1158,36 @@ class AppState extends ChangeNotifier {
     return meals.fold<int>(0, (sum, item) => sum + item.people) / meals.length;
   }
 
-  Map<MealSlot, int> slotCounts() => {
+  static bool _inMonth(Meal meal, DateTime month) =>
+      meal.eatenAt.year == month.year && meal.eatenAt.month == month.month;
+
+  Map<MealSlot, int> slotCounts({DateTime? month}) => {
     for (final slot in MealSlot.values)
-      slot: meals.where((item) => item.slot == slot).length,
+      slot: meals
+          .where(
+            (item) =>
+                item.slot == slot && (month == null || _inMonth(item, month)),
+          )
+          .length,
   };
 
   /// 最近几个月每月的顿数与花销，从早到晚。
-  List<({String label, double total, int count})> monthlyStats(int months) {
-    final now = DateTime.now();
+  List<({String label, double total, int count})> monthlyStats(
+    int months, {
+    DateTime? end,
+  }) {
+    final anchor = end ?? DateTime.now();
     return [
       for (var i = months - 1; i >= 0; i--)
         () {
-          final month = DateTime(now.year, now.month - i);
-          final items = meals
-              .where(
-                (item) =>
-                    item.eatenAt.year == month.year &&
-                    item.eatenAt.month == month.month,
-              )
-              .toList();
+          final month = DateTime(anchor.year, anchor.month - i);
+          final items = meals.where((item) => _inMonth(item, month)).toList();
           return (
             label: '${month.month}月',
-            total: items.fold<double>(0, (sum, item) => sum + item.effectiveTotal),
+            total: items.fold<double>(
+              0,
+              (sum, item) => sum + item.effectiveTotal,
+            ),
             count: items.length,
           );
         }(),
@@ -1132,11 +1195,15 @@ class AppState extends ChangeNotifier {
   }
 
   /// 按店铺汇总花销，店被删掉的记录用当时记下的店名。
-  List<({String name, double total, int count})> shopSpending({int limit = 8}) {
+  List<({String name, double total, int count})> shopSpending({
+    int limit = 8,
+    DateTime? month,
+  }) {
     final totals = <String, double>{};
     final names = <String, String>{};
     final counts = <String, int>{};
     for (final meal in meals) {
+      if (month != null && !_inMonth(meal, month)) continue;
       final key = meal.shopId.isEmpty ? 'name:${meal.shopName}' : meal.shopId;
       names.putIfAbsent(key, () => meal.shopName);
       totals[key] = (totals[key] ?? 0) + meal.effectiveTotal;
@@ -1150,16 +1217,25 @@ class AppState extends ChangeNotifier {
     ];
   }
 
-  Map<MealChannel, int> channelCounts() => {
+  Map<MealChannel, int> channelCounts({DateTime? month}) => {
     for (final channel in MealChannel.values)
-      channel: meals.where((item) => item.channel == channel).length,
+      channel: meals
+          .where(
+            (item) =>
+                item.channel == channel &&
+                (month == null || _inMonth(item, month)),
+          )
+          .length,
   };
 
   /// 用餐标签对应的总花销，按金额从高到低。
-  List<({String tag, double total, int count})> mealTagSpending() {
+  List<({String tag, double total, int count})> mealTagSpending({
+    DateTime? month,
+  }) {
     final totals = <String, double>{};
     final counts = <String, int>{};
     for (final meal in meals) {
+      if (month != null && !_inMonth(meal, month)) continue;
       for (final tag in meal.tags) {
         if (tag.trim().isEmpty) continue;
         totals[tag] = (totals[tag] ?? 0) + meal.effectiveTotal;
@@ -1329,6 +1405,7 @@ class AppState extends ChangeNotifier {
     'settings': {
       'avoidDays': avoidDays,
       'monthlyBudget': monthlyBudget,
+      'monthlyBudgets': monthlyBudgets,
       'blockedPicks': blockedPicks.toList(),
       'language': language.code,
       'theme': themeMode.code,
