@@ -11,6 +11,7 @@ import 'meal_edit_page.dart';
 import 'random_page.dart';
 import 'recipe_detail_page.dart';
 import 'recipe_edit_page.dart';
+import 'search_page.dart';
 import 'shop_detail_page.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -36,6 +37,16 @@ class DashboardPage extends StatelessWidget {
                   '${fmtDate(now)} · ${fmtWeekday(now)} · '
                   '菜谱 ${app.recipeCount} 道 · 品牌 ${app.brandCount} 个 · 店铺 ${app.shopCount} 家 · 用餐 ${app.mealCount} 顿',
               actions: [
+                SteelButton(
+                  label: '搜索',
+                  icon: Icons.search_rounded,
+                  kind: SteelButtonKind.ghost,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SearchPage(onNavigate: onNavigate),
+                    ),
+                  ),
+                ),
                 SteelButton(
                   label: '新建菜谱',
                   icon: Icons.add_rounded,

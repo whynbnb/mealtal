@@ -391,6 +391,28 @@ void main() {
   });
 
 
+  testWidgets('全局搜索能找到品牌和菜谱', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    await tester.tap(find.text('搜索'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'KFC');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('KFC（学府路店）'), findsOneWidget);
+    expect(find.textContaining('KFC（中山路店）'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextField).first, '牛腩');
+    await tester.pumpAndSettle();
+    expect(find.text('铸铁锅番茄牛腩'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('英文与浅色主题能正常渲染', (tester) async {
     late AppState state;
     await tester.runAsync(() async {
