@@ -78,6 +78,25 @@ class TrashPage extends StatelessWidget {
                         style: T.small,
                       ),
                     ),
+                    SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        AppText(
+                          '当前 ${entries.length} 条 · 保留上限 ${app.trashLimit == 0 ? '不限' : '${app.trashLimit} 条'}',
+                          style: T.tiny,
+                        ),
+                        for (final limit in [50, 100, 200, 500, 0])
+                          SteelChip(
+                            label: limit == 0 ? '不限' : '$limit 条',
+                            dense: true,
+                            selected: app.trashLimit == limit,
+                            onTap: () => app.setTrashLimit(limit),
+                          ),
+                      ],
+                    ),
                     SizedBox(height: 24),
                     if (entries.isEmpty)
                       EmptyState(

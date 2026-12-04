@@ -175,6 +175,24 @@ void main() {
     );
   });
 
+  test('回收站按上限清理旧记录', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    for (final title in ['A', 'B', 'C']) {
+      final recipe = Recipe(title: title);
+      await app.saveRecipe(recipe);
+      await app.deleteRecipe(recipe.id);
+    }
+    expect(app.trash.length, 3);
+    await app.setTrashLimit(1);
+    expect(app.trash.length, 1);
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.trashLimit, 1);
+    expect(reloaded.trash.length, 1);
+  });
+
   test('整包备份包含 JSON 与图片', () async {
     final dir = await Directory.systemTemp.createTemp('mealtal-zip-');
     addTearDown(() => dir.delete(recursive: true));
@@ -320,6 +338,7 @@ void main() {
     expect(app.tr('命令面板'), 'Command palette');
     expect(app.exportMap()['settings'], {
       'avoidDays': 0,
+      'trashLimit': 100,
       'monthlyBudget': 2000.0,
       'monthlyBudgets': {AppState.monthKey(DateTime.now()): 2000.0},
       'blockedPicks': <String>[],

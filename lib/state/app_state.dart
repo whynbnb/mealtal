@@ -76,6 +76,9 @@ class AppState extends ChangeNotifier {
   List<DiceHistoryEntry> diceHistory = <DiceHistoryEntry>[];
   List<String> recentSearches = <String>[];
 
+  /// 回收站最多保留多少条；0 表示不限。
+  int trashLimit = 100;
+
   /// 随机结果显示过「不想吃」的指纹，跨页面保留。
   final Set<String> blockedPicks = <String>{};
 
@@ -162,6 +165,8 @@ class AppState extends ChangeNotifier {
       shops = await _repo.shops();
       meals = await _repo.meals();
       shoppingList = await _repo.shoppingList();
+      trashLimit = int.tryParse(await _repo.pref('trashLimit') ?? '') ?? 100;
+      await _repo.pruneTrash(trashLimit);
       trash = await _repo.trashEntries();
       diceHistory = await _repo.diceHistory();
       recentSearches = (
@@ -669,6 +674,13 @@ class AppState extends ChangeNotifier {
     await _repo.clearTrash();
     trash = <TrashEntry>[];
     notifyListeners();
+  }
+
+  Future<void> setTrashLimit(int value) async {
+    trashLimit = value < 0 ? 0 : value;
+    await _repo.setPref('trashLimit', '$trashLimit');
+    await _repo.pruneTrash(trashLimit);
+    await load();
   }
 
   Future<void> addDiceHistory(DiceHistoryEntry entry) async {
@@ -1186,6 +1198,9 @@ class AppState extends ChangeNotifier {
     if (settings is Map && settings['avoidDays'] != null) {
       await setAvoidDays(int.tryParse('${settings['avoidDays']}') ?? 0);
     }
+    if (settings is Map && settings['trashLimit'] != null) {
+      await setTrashLimit(int.tryParse('${settings['trashLimit']}') ?? 100);
+    }
     if (settings is Map && settings['monthlyBudget'] != null) {
       await setMonthlyBudget(
         double.tryParse('${settings['monthlyBudget']}') ?? 0,
@@ -1514,6 +1529,7 @@ class AppState extends ChangeNotifier {
     'settings': {
       'avoidDays': avoidDays,
       'monthlyBudget': monthlyBudget,
+      'trashLimit': trashLimit,
       'monthlyBudgets': monthlyBudgets,
       'blockedPicks': blockedPicks.toList(),
       'recentSearches': recentSearches.toList(),

@@ -143,6 +143,19 @@ class Repository {
     await _db.delete('trash');
   }
 
+  Future<void> pruneTrash(int limit) async {
+    if (limit <= 0) return;
+    final rows = await _db.query(
+      'trash',
+      columns: ['id'],
+      orderBy: 'deleted_at DESC',
+    );
+    final ids = rows.skip(limit).map((row) => row['id']).toList();
+    for (final id in ids) {
+      await _db.delete('trash', where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
   Future<List<DiceHistoryEntry>> diceHistory({int limit = 20}) async {
     final rows = await _db.query(
       'dice_history',
