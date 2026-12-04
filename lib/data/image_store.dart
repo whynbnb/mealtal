@@ -71,4 +71,50 @@ class ImageStore {
       // 文件已经不在就算了。
     }
   }
+
+  static List<File> orphanFiles(
+    Set<String> referenced, {
+    String base = '',
+  }) {
+    final root = base.isEmpty ? basePath : base;
+    if (root.isEmpty) return const <File>[];
+    final dir = Directory(root);
+    if (!dir.existsSync()) return const <File>[];
+    return [
+      for (final entity in dir.listSync())
+        if (entity is File && !referenced.contains(p.basename(entity.path)))
+          entity,
+    ];
+  }
+
+  static int directorySize({String base = ''}) {
+    final root = base.isEmpty ? basePath : base;
+    if (root.isEmpty) return 0;
+    final dir = Directory(root);
+    if (!dir.existsSync()) return 0;
+    return dir
+        .listSync()
+        .whereType<File>()
+        .fold<int>(0, (sum, file) => sum + file.lengthSync());
+  }
+
+  static Future<int> deleteFiles(
+    Iterable<String> names, {
+    String base = '',
+  }) async {
+    final root = base.isEmpty ? basePath : base;
+    if (root.isEmpty) return 0;
+    var deleted = 0;
+    for (final name in names) {
+      final file = File(p.join(root, name));
+      if (!file.existsSync()) continue;
+      try {
+        await file.delete();
+        deleted++;
+      } on FileSystemException {
+        // 单个文件删不掉就跳过。
+      }
+    }
+    return deleted;
+  }
 }

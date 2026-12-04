@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/en.dart';
 
+import '../data/image_store.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 
@@ -794,6 +795,45 @@ class AppState extends ChangeNotifier {
         (tag: tag, total: totals[tag]!, count: counts[tag]!),
     ];
   }
+
+  /// 所有仍被记录引用的图片文件名。
+  Set<String> referencedImageNames() {
+    final names = <String>{};
+    void add(Object? value) {
+      if (value is String && value.trim().isNotEmpty) names.add(value.trim());
+    }
+
+    for (final recipe in recipes) {
+      add(recipe.cover);
+      for (final item in recipe.ingredients) {
+        add(item.image);
+      }
+      for (final step in recipe.steps) {
+        add(step.image);
+      }
+    }
+    for (final brand in brands) {
+      add(brand.cover);
+      for (final dish in brand.dishes) {
+        add(dish.image);
+      }
+    }
+    for (final shop in shops) {
+      for (final image in shop.images) {
+        add(image);
+      }
+      for (final dish in shop.dishes) {
+        add(dish.image);
+      }
+    }
+    for (final meal in meals) {
+      add(meal.image);
+    }
+    return names;
+  }
+
+  Future<int> deleteOrphanImages(Iterable<String> names) =>
+      ImageStore.deleteFiles(names);
 
   List<String> get allMealTags =>
       _rank(meals.expand((meal) => meal.tags));

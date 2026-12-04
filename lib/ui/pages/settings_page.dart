@@ -16,6 +16,7 @@ import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../widgets/steel_widgets.dart';
+import 'media_cleanup_page.dart';
 import 'trash_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -426,6 +427,18 @@ class SettingsPage extends StatelessWidget {
                     style: T.tiny,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 12),
+                  SteelButton(
+                    label: '清理孤儿图片',
+                    icon: Icons.cleaning_services_outlined,
+                    kind: SteelButtonKind.ghost,
+                    dense: true,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MediaCleanupPage(),
+                      ),
+                    ),
                   ),
                 ],
               ),

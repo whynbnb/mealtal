@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealtal/data/backup_zip.dart';
+import 'package:mealtal/data/image_store.dart';
 import 'package:mealtal/data/models.dart';
 import 'package:mealtal/data/repository.dart';
 import 'package:mealtal/state/app_state.dart';
@@ -81,6 +83,30 @@ void main() {
     expect(target.app.diceHistory.single.fingerprint, 'cook:1');
     await target.app.clearDiceHistory();
     expect(target.app.diceHistory, isEmpty);
+  });
+
+  test('图片清理只找出没有引用的文件', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.saveRecipe(Recipe(title: '菜', cover: 'used.jpg'));
+
+    final dir = await Directory.systemTemp.createTemp('mealtal-media-');
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/used.jpg').writeAsBytes(const [1]);
+    await File('${dir.path}/orphan.jpg').writeAsBytes(const [2, 3]);
+
+    expect(app.referencedImageNames(), contains('used.jpg'));
+    final orphans = ImageStore.orphanFiles(
+      app.referencedImageNames(),
+      base: dir.path,
+    );
+    expect(orphans.map((file) => p.basename(file.path)), ['orphan.jpg']);
+    expect(await ImageStore.deleteFiles(['orphan.jpg'], base: dir.path), 1);
+    expect(File('${dir.path}/orphan.jpg').existsSync(), isFalse);
+    expect(
+      ImageStore.orphanFiles(app.referencedImageNames(), base: dir.path),
+      isEmpty,
+    );
   });
 
   test('整包备份包含 JSON 与图片', () async {
