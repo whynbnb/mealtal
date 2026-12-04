@@ -164,4 +164,33 @@ void main() {
     expect(app.allMealTags, containsAll(['加班餐', '聚餐']));
     expect(app.monthlyStats(1).first.total, 50);
   });
+
+  test('菜品排行按份数与花销聚合', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.saveMeal(
+      Meal(
+        shopName: '面馆',
+        total: 30,
+        items: [
+          MealItem(name: '牛肉面', price: 22, qty: 2),
+          MealItem(name: '卤蛋', price: 3, qty: 1),
+        ],
+        eatenAt: DateTime.now(),
+      ),
+    );
+    await app.saveMeal(
+      Meal(
+        shopName: '卤味店',
+        total: 18,
+        items: [MealItem(name: '卤蛋', price: 6, qty: 3)],
+        eatenAt: DateTime.now().subtract(Duration(days: 1)),
+      ),
+    );
+
+    expect(app.dishRanking().first.name, '卤蛋');
+    expect(app.dishRanking().first.count, 4);
+    expect(app.dishSpending().first.name, '牛肉面');
+    expect(app.dishSpending().first.total, 44);
+  });
 }

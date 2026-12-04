@@ -624,6 +624,60 @@ class AppState extends ChangeNotifier {
     ];
   }
 
+  /// 全应用范围内按菜名聚合的常点菜。
+  List<({
+    String name,
+    int count,
+    double total,
+    DateTime lastAt,
+    List<String> shops,
+  })> dishRanking({int limit = 8}) {
+    final counts = <String, int>{};
+    final totals = <String, double>{};
+    final last = <String, DateTime>{};
+    final shops = <String, Set<String>>{};
+    for (final meal in meals) {
+      for (final item in meal.items) {
+        final name = item.name.trim();
+        if (name.isEmpty) continue;
+        counts[name] = (counts[name] ?? 0) + item.qty;
+        totals[name] = (totals[name] ?? 0) + item.subtotal;
+        shops.putIfAbsent(name, () => <String>{});
+        if (meal.shopName.trim().isNotEmpty) {
+          shops[name]!.add(meal.shopName.trim());
+        }
+        final previous = last[name];
+        if (previous == null || meal.eatenAt.isAfter(previous)) {
+          last[name] = meal.eatenAt;
+        }
+      }
+    }
+    final names = counts.keys.toList()
+      ..sort((a, b) {
+        final byCount = counts[b]!.compareTo(counts[a]!);
+        return byCount != 0 ? byCount : totals[b]!.compareTo(totals[a]!);
+      });
+    return [
+      for (final name in names.take(limit))
+        (
+          name: name,
+          count: counts[name]!,
+          total: totals[name]!,
+          lastAt: last[name] ?? DateTime.now(),
+          shops: shops[name]?.toList() ?? const <String>[],
+        ),
+    ];
+  }
+
+  /// 全应用范围内按累计小花销排序的菜品。
+  List<({String name, int count, double total})> dishSpending({int limit = 8}) {
+    return [
+      for (final item in dishRanking(limit: 1000))
+        (name: item.name, count: item.count, total: item.total),
+    ]..sort((a, b) => b.total.compareTo(a.total))
+      ..take(limit).toList();
+  }
+
   Set<String> recentShopIds(Duration within) {
     final cutoff = DateTime.now().subtract(within);
     return {

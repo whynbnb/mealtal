@@ -188,6 +188,38 @@ class StatsPage extends StatelessWidget {
                 ),
               ),
             ],
+            SizedBox(height: 26),
+            SectionLabel(
+              text: '常点菜 · FAVORITE DISHES',
+              trailing: InfoHint(message: '按历史用餐里的菜名与份数统计'),
+            ),
+            SizedBox(height: 12),
+            SteelPanel(
+              padding: EdgeInsets.all(16),
+              child: _dishList(
+                items: app.dishRanking(),
+                name: (item) => item.name,
+                value: (item) => item.count.toDouble(),
+                trailing: (item) =>
+                    '${item.count} 份 · ${fmtMoney(item.total)} · ${fmtRelative(item.lastAt)}',
+              ),
+            ),
+            SizedBox(height: 26),
+            SectionLabel(
+              text: '菜品花销 · DISH SPENDING',
+              trailing: InfoHint(message: '按历史菜品小计统计'),
+            ),
+            SizedBox(height: 12),
+            SteelPanel(
+              padding: EdgeInsets.all(16),
+              child: _dishList(
+                items: app.dishSpending(),
+                name: (item) => item.name,
+                value: (item) => item.total,
+                trailing: (item) =>
+                    '${fmtMoney(item.total)} · ${item.count} 份',
+              ),
+            ),
           ],
         ),
       ),
@@ -339,6 +371,27 @@ class StatsPage extends StatelessWidget {
                   ],
                 ),
         ),
+      ],
+    );
+  }
+
+  Widget _dishList<E>({
+    required List<E> items,
+    required String Function(E) name,
+    required double Function(E) value,
+    required String Function(E) trailing,
+  }) {
+    if (items.isEmpty) {
+      return AppText('还没有菜品记录。', style: T.small);
+    }
+    final max = items.fold<double>(
+      0,
+      (current, item) => value(item) > current ? value(item) : current,
+    );
+    return Column(
+      children: [
+        for (final item in items)
+          _bar(name(item), value(item), max, trailing(item)),
       ],
     );
   }
