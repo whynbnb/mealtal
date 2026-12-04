@@ -9,6 +9,7 @@ import '../pages/media_cleanup_page.dart';
 import '../pages/random_page.dart';
 import '../pages/recipe_edit_page.dart';
 import '../pages/search_page.dart';
+import '../pages/timer_page.dart';
 import '../pages/trash_page.dart';
 
 class Command {
@@ -110,6 +111,16 @@ class _CommandPaletteState extends State<CommandPalette> {
             MaterialPageRoute<void>(
               builder: (_) => SearchPage(onNavigate: widget.onNavigate),
             ),
+          ),
+        ),
+      ),
+      Command(
+        label: '计时面板',
+        hint: '查看运行中的计时器',
+        icon: Icons.timer_rounded,
+        run: () => closeThen(
+          () => root.push(
+            MaterialPageRoute<void>(builder: (_) => const TimerPage()),
           ),
         ),
       ),

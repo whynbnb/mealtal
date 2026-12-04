@@ -2,6 +2,7 @@ import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../state/timer_service.dart';
 import '../theme/steel_theme.dart';
 import 'widgets/command_palette.dart';
 import 'pages/brands_page.dart';
@@ -10,6 +11,7 @@ import 'pages/meals_page.dart';
 import 'pages/recipes_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/stats_page.dart';
+import 'pages/timer_page.dart';
 import 'pages/shops_page.dart';
 
 List<({String label, String en, IconData icon})> _navItems = [
@@ -69,6 +71,11 @@ class _ShellPageState extends State<ShellPage> {
         children: [
           Positioned.fill(
             child: IgnorePointer(child: CustomPaint(painter: _GridPainter())),
+          ),
+          Positioned(
+            top: 12,
+            right: wide ? 248 : 12,
+            child: _TimerBadge(),
           ),
           Row(
             children: [
@@ -312,6 +319,56 @@ class _BottomBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _TimerBadge extends StatelessWidget {
+  const _TimerBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: TimerService.instance,
+      builder: (context, _) {
+        final timers = TimerService.instance.timers;
+        if (timers.isEmpty) return const SizedBox.shrink();
+        final first = timers.firstWhere(
+          (timer) => timer.running,
+          orElse: () => timers.first,
+        );
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const TimerPage()),
+            ),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: Steel.panel,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: Steel.a(Steel.ember, 0.5)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.timer_rounded,
+                    size: 14,
+                    color: first.done ? Steel.green : Steel.ember,
+                  ),
+                  SizedBox(width: 6),
+                  AppText(
+                    '${TimerService.instance.activeCount} · ${first.label}',
+                    style: T.tiny.copyWith(color: Steel.text),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

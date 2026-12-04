@@ -9,6 +9,7 @@ import 'package:mealtal/data/image_store.dart';
 import 'package:mealtal/data/models.dart';
 import 'package:mealtal/data/repository.dart';
 import 'package:mealtal/state/app_state.dart';
+import 'package:mealtal/state/timer_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Future<({Repository repo, AppState app})> _fresh() async {
@@ -179,6 +180,23 @@ void main() {
     expect(extracted.data['app'], 'mealtal');
     expect(extracted.media.map((file) => file.name), contains('one.jpg'));
     expect(extracted.media.single.bytes, [1, 2, 3]);
+  });
+
+  test('全局计时器可复用、暂停和取消', () async {
+    final service = TimerService.instance;
+    final timer = service.start(title: '焯水', minutes: 1, autoStart: false);
+    expect(timer.running, isFalse);
+    expect(service.timers, contains(timer));
+
+    final same = service.start(title: '焯水', minutes: 1, autoStart: false);
+    expect(identical(timer, same), isTrue);
+
+    timer.start();
+    expect(timer.running, isTrue);
+    timer.pause();
+    expect(timer.running, isFalse);
+    service.cancel(timer.id);
+    expect(service.timers, isEmpty);
   });
 
   test('材料用量能解析数量与单位', () {

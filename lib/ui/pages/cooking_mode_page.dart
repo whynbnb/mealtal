@@ -5,9 +5,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../data/image_store.dart';
 import '../../state/app_state.dart';
+import '../../state/timer_service.dart';
 import '../../theme/steel_theme.dart';
 import '../widgets/steel_widgets.dart';
-import 'timer_page.dart';
 
 /// 全屏跟着步骤做菜，步骤可勾选，分钟数直接开计时器。
 class CookingModePage extends StatefulWidget {
@@ -189,16 +189,16 @@ class _CookingModePageState extends State<CookingModePage> {
                               label: '${step.minutes} 分钟 · 开计时',
                               icon: Icons.timer_outlined,
                               dense: true,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => TimerPage(
-                                    title: step.title.isEmpty
-                                        ? '步骤 ${_index + 1}'
-                                        : step.title,
-                                    minutes: step.minutes,
-                                  ),
-                                ),
-                              ),
+                              onTap: () {
+                                final title = step.title.isEmpty
+                                    ? '${recipe.title} · 步骤 ${_index + 1}'
+                                    : step.title;
+                                TimerService.instance.start(
+                                  title: title,
+                                  minutes: step.minutes,
+                                );
+                                toast(context, '已加入计时面板');
+                              },
                             ),
                           ],
                         ],

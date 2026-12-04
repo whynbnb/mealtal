@@ -4,6 +4,7 @@ import 'package:mealtal/app.dart';
 import 'package:mealtal/data/models.dart';
 import 'package:mealtal/data/repository.dart';
 import 'package:mealtal/state/app_state.dart';
+import 'package:mealtal/state/timer_service.dart';
 import 'package:mealtal/ui/pages/shop_detail_page.dart';
 import 'package:mealtal/ui/widgets/cards.dart';
 import 'package:provider/provider.dart';
@@ -209,6 +210,13 @@ void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    TimerService.instance.autoStartEnabled = false;
+  });
+
+  tearDown(() {
+    for (final timer in TimerService.instance.timers.toList()) {
+      TimerService.instance.cancel(timer.id);
+    }
   });
 
   testWidgets('宽屏与窄屏下所有主页面都能正常渲染', (tester) async {
