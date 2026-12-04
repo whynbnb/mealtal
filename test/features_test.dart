@@ -162,6 +162,8 @@ void main() {
     await File('${dir.path}/orphan.jpg').writeAsBytes(const [2, 3]);
 
     expect(app.referencedImageNames(), contains('used.jpg'));
+    final refs = app.imageReferences();
+    expect(refs['used.jpg'], contains('菜谱：菜'));
     final orphans = ImageStore.orphanFiles(
       app.referencedImageNames(),
       base: dir.path,

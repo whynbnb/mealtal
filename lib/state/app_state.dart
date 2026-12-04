@@ -1374,6 +1374,45 @@ class AppState extends ChangeNotifier {
     ];
   }
 
+  /// 图片文件名 → 引用它的位置说明。
+  Map<String, List<String>> imageReferences() {
+    final refs = <String, List<String>>{};
+    void add(Object? name, String where) {
+      final file = name?.toString().trim() ?? '';
+      if (file.isEmpty) return;
+      refs.putIfAbsent(file, () => <String>[]).add(where);
+    }
+
+    for (final recipe in recipes) {
+      add(recipe.cover, '菜谱：${recipe.title}');
+      for (final item in recipe.ingredients) {
+        add(item.image, '菜谱：${recipe.title} / 材料：${item.name}');
+      }
+      for (final step in recipe.steps) {
+        final title = step.title.trim().isEmpty ? '步骤' : step.title;
+        add(step.image, '菜谱：${recipe.title} / $title');
+      }
+    }
+    for (final brand in brands) {
+      add(brand.cover, '品牌：${brand.name}');
+      for (final dish in brand.dishes) {
+        add(dish.image, '品牌：${brand.name} / 菜品：${dish.name}');
+      }
+    }
+    for (final shop in shops) {
+      for (final image in shop.images) {
+        add(image, '店铺：${shop.name}');
+      }
+      for (final dish in shop.dishes) {
+        add(dish.image, '店铺：${shop.name} / 菜品：${dish.name}');
+      }
+    }
+    for (final meal in meals) {
+      add(meal.image, '用餐：${meal.shopName} / ${meal.summary}');
+    }
+    return refs;
+  }
+
   /// 所有仍被记录引用的图片文件名。
   Set<String> referencedImageNames() {
     final names = <String>{};

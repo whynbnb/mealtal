@@ -82,6 +82,14 @@ class ImageStore {
     }
   }
 
+  static List<File> allFiles({String base = ''}) {
+    final root = base.isEmpty ? basePath : base;
+    if (root.isEmpty) return const <File>[];
+    final dir = Directory(root);
+    if (!dir.existsSync()) return const <File>[];
+    return dir.listSync().whereType<File>().toList();
+  }
+
   static List<File> orphanFiles(
     Set<String> referenced, {
     String base = '',

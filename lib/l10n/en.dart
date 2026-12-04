@@ -399,6 +399,12 @@ const Map<String, String> enStrings = {
   '当前':'Now',
   '保留上限':'Retention',
   '上限':'limit',
+  '已引用':'Referenced',
+  '孤儿':'Orphan',
+  '没有引用位置':'No references',
+  '在菜谱、店铺或用餐里添加图片后会出现在这里。':'Images added in recipes, shops or meals appear here.',
+  '清理只删除没有引用位置的图片，菜谱、店铺或用餐里的图片会保留。':'Cleanup only removes images without references. Recipe, shop and meal photos stay.',
+  '还没有图片':'No photos yet',
   '没有匹配的命令。': 'No matching command.',
 };
 

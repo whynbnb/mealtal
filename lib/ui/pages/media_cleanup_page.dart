@@ -1,5 +1,4 @@
 import 'package:mealtal/l10n/app_text.dart';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -10,7 +9,9 @@ import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../widgets/steel_widgets.dart';
 
-/// 找出 media 目录里已经没有记录引用的图片。
+enum _MediaFilter { all, referenced, orphan }
+
+/// 查看所有图片、引用位置，并清理孤儿图片。
 class MediaCleanupPage extends StatefulWidget {
   const MediaCleanupPage({super.key});
 
@@ -19,18 +20,7 @@ class MediaCleanupPage extends StatefulWidget {
 }
 
 class _MediaCleanupPageState extends State<MediaCleanupPage> {
-  late List<File> _orphans;
-
-  @override
-  void initState() {
-    super.initState();
-    _refresh();
-  }
-
-  void _refresh() {
-    final app = context.read<AppState>();
-    _orphans = ImageStore.orphanFiles(app.referencedImageNames());
-  }
+  _MediaFilter _filter = _MediaFilter.all;
 
   static String _size(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -38,20 +28,31 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
     return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
   }
 
-  Future<void> _delete(List<String> names) async {
+  Future<void> _delete(BuildContext context, List<String> names) async {
     if (names.isEmpty) return;
     final app = context.read<AppState>();
     final count = await app.deleteOrphanImages(names);
-    if (!mounted) return;
-    setState(() => _refresh());
+    if (!mounted || !context.mounted) return;
+    setState(() {});
     toast(context, '已清理 $count 张图片');
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final totalSize = ImageStore.directorySize();
-    final orphanSize = _orphans.fold<int>(
+    final refs = app.imageReferences();
+    final files = ImageStore.allFiles();
+    final orphans = files
+        .where((file) => !refs.containsKey(p.basename(file.path)))
+        .toList();
+    final filtered = switch (_filter) {
+      _MediaFilter.all => files,
+      _MediaFilter.referenced =>
+        files.where((file) => refs.containsKey(p.basename(file.path))).toList(),
+      _MediaFilter.orphan => orphans,
+    };
+    final totalSize = files.fold<int>(0, (sum, file) => sum + file.lengthSync());
+    final orphanSize = orphans.fold<int>(
       0,
       (sum, file) => sum + file.lengthSync(),
     );
@@ -70,11 +71,12 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                 icon: Icons.cleaning_services_outlined,
                 kind: SteelButtonKind.danger,
                 dense: true,
-                onTap: _orphans.isEmpty
+                onTap: orphans.isEmpty
                     ? null
-                    : () => _delete([
-                      for (final file in _orphans) p.basename(file.path),
-                    ]),
+                    : () => _delete(
+                      context,
+                      [for (final file in orphans) p.basename(file.path)],
+                    ),
               ),
             ],
           ),
@@ -91,28 +93,59 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppText(
-                            '共 ${app.referencedImageNames().length} 张图片仍被记录引用，'
-                            '发现 ${_orphans.length} 张孤儿图片，占用 ${_size(orphanSize)}。'
+                            '共 ${files.length} 张图片，${refs.length} 个文件仍被记录引用，'
+                            '发现 ${orphans.length} 张孤儿图片，占用 ${_size(orphanSize)}。'
                             '媒体目录总大小 ${_size(totalSize)}。',
                             style: T.small,
                           ),
                           SizedBox(height: 8),
                           AppText(
-                            '清理只删除已经没有记录引用的文件，不会动菜谱、店铺或用餐里的图片。',
+                            '清理只删除没有引用位置的图片，菜谱、店铺或用餐里的图片会保留。',
                             style: T.tiny,
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(height: 24),
-                    if (_orphans.isEmpty)
+                    SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SteelChip(
+                          label: '全部 ${files.length}',
+                          dense: true,
+                          selected: _filter == _MediaFilter.all,
+                          onTap: () => setState(() => _filter = _MediaFilter.all),
+                        ),
+                        SteelChip(
+                          label: '已引用 ${files.length - orphans.length}',
+                          dense: true,
+                          selected: _filter == _MediaFilter.referenced,
+                          onTap: () =>
+                              setState(() => _filter = _MediaFilter.referenced),
+                        ),
+                        SteelChip(
+                          label: '孤儿 ${orphans.length}',
+                          dense: true,
+                          selected: _filter == _MediaFilter.orphan,
+                          onTap: () =>
+                              setState(() => _filter = _MediaFilter.orphan),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 18),
+                    if (filtered.isEmpty)
                       EmptyState(
                         icon: Icons.photo_library_outlined,
-                        title: '没有孤儿图片',
-                        hint: '媒体目录里的图片都还被使用。',
+                        title: _filter == _MediaFilter.orphan
+                            ? '没有孤儿图片'
+                            : '还没有图片',
+                        hint: _filter == _MediaFilter.orphan
+                            ? '媒体目录里的图片都还被使用。'
+                            : '在菜谱、店铺或用餐里添加图片后会出现在这里。',
                       )
                     else
-                      for (final file in _orphans)
+                      for (final file in filtered)
                         Padding(
                           padding: EdgeInsets.only(bottom: 8),
                           child: SteelPanel(
@@ -126,11 +159,25 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                                 ),
                                 SizedBox(width: 10),
                                 Expanded(
-                                  child: AppText(
-                                    p.basename(file.path),
-                                    style: T.small,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      AppText(
+                                        p.basename(file.path),
+                                        style: T.small,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      SizedBox(height: 3),
+                                      AppText(
+                                        refs[p.basename(file.path)]?.join(' · ') ??
+                                            '没有引用位置',
+                                        style: T.tiny,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 AppText(
@@ -138,13 +185,14 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                                   style: T.tiny,
                                 ),
                                 SizedBox(width: 10),
-                                SteelIconButton(
-                                  icon: Icons.delete_outline_rounded,
-                                  color: Steel.red,
-                                  onTap: () => _delete([
-                                    p.basename(file.path),
-                                  ]),
-                                ),
+                                if (!refs.containsKey(p.basename(file.path)))
+                                  SteelIconButton(
+                                    icon: Icons.delete_outline_rounded,
+                                    color: Steel.red,
+                                    onTap: () => _delete(context, [
+                                      p.basename(file.path),
+                                    ]),
+                                  ),
                               ],
                             ),
                           ),
