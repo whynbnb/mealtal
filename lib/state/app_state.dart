@@ -42,6 +42,19 @@ enum AppThemeMode {
   }
 }
 
+/// 重复数据检测的一组候选，ids 按建议保留顺序排列。
+class DuplicateGroup {
+  const DuplicateGroup({
+    required this.kind,
+    required this.label,
+    required this.ids,
+  });
+
+  final String kind;
+  final String label;
+  final List<String> ids;
+}
+
 /// 全应用共享的数据状态。
 class AppState extends ChangeNotifier {
   AppState(this._repo);
@@ -571,6 +584,334 @@ class AppState extends ChangeNotifier {
     await _repo.clearDiceHistory();
     diceHistory = <DiceHistoryEntry>[];
     notifyListeners();
+  }
+
+  // -- 重复数据 -------------------------------------------------------------
+
+  static String _nameKey(String value) => value
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s·・,，.。()（）\-_/\\]+'), '');
+
+  static int _editDistance(String a, String b) {
+    final previous = List<int>.generate(b.length + 1, (index) => index);
+    final current = List<int>.filled(b.length + 1, 0);
+    for (var i = 1; i <= a.length; i++) {
+      current[0] = i;
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
+        final delete = current[j - 1] + 1;
+        final insert = previous[j] + 1;
+        final replace = previous[j - 1] + cost;
+        current[j] = delete < insert
+            ? (delete < replace ? delete : replace)
+            : (insert < replace ? insert : replace);
+      }
+      for (var j = 0; j <= b.length; j++) {
+        previous[j] = current[j];
+      }
+    }
+    return previous[b.length];
+  }
+
+  static bool _looksSame(String a, String b) {
+    final x = _nameKey(a);
+    final y = _nameKey(b);
+    if (x.isEmpty || y.isEmpty) return false;
+    if (x == y) return true;
+    final max = x.length > y.length ? x.length : y.length;
+    return 1 - _editDistance(x, y) / max >= 0.82;
+  }
+
+  List<DuplicateGroup> duplicateGroups() {
+    List<DuplicateGroup> build<T>({
+      required String kind,
+      required List<T> items,
+      required String Function(T) name,
+      required String Function(T) id,
+    }) {
+      final sorted = [...items];
+      final groups = <List<T>>[];
+      for (final item in sorted) {
+        var target = groups.firstWhere(
+          (group) => _looksSame(name(group.first), name(item)),
+          orElse: () => <T>[],
+        );
+        if (target.isEmpty) {
+          target = <T>[item];
+          groups.add(target);
+        } else {
+          target.add(item);
+        }
+      }
+      return [
+        for (final group in groups.where((group) => group.length > 1))
+          DuplicateGroup(
+            kind: kind,
+            label: name(group.first),
+            ids: [for (final item in group) id(item)],
+          ),
+      ];
+    }
+
+    return [
+      ...build(
+        kind: 'shop',
+        items: shops,
+        name: (item) => item.name,
+        id: (item) => item.id,
+      ),
+      ...build(
+        kind: 'recipe',
+        items: recipes,
+        name: (item) => item.title,
+        id: (item) => item.id,
+      ),
+      ...build(
+        kind: 'brand',
+        items: brands,
+        name: (item) => item.name,
+        id: (item) => item.id,
+      ),
+    ];
+  }
+
+  Future<int> mergeShops(String keepId, Iterable<String> removeIds) async {
+    final keep = shop(keepId);
+    if (keep == null) return 0;
+    final removes = removeIds.where((id) => id != keepId).toList();
+    if (removes.isEmpty) return 0;
+
+    final dishes = <String, ShopDish>{
+      for (final dish in keep.dishes) _nameKey(dish.name): dish,
+    };
+    final images = [...keep.images];
+    final tags = [...keep.tags];
+    final overrides = <String, double>{...keep.priceOverrides};
+    var rating = keep.rating;
+    for (final id in removes) {
+      final item = shop(id);
+      if (item == null) continue;
+      for (final dish in item.dishes) {
+        dishes.putIfAbsent(_nameKey(dish.name), () => dish);
+      }
+      for (final image in item.images) {
+        if (!images.contains(image)) images.add(image);
+      }
+      for (final tag in item.tags) {
+        if (!tags.any((value) => _nameKey(value) == _nameKey(tag))) {
+          tags.add(tag);
+        }
+      }
+      overrides.addAll(item.priceOverrides);
+      if (item.rating > rating) rating = item.rating;
+    }
+
+    final merged = Shop(
+      id: keep.id,
+      name: keep.name,
+      category: keep.category,
+      address: keep.address,
+      phone: keep.phone,
+      rating: rating,
+      note: keep.note,
+      price: keep.price,
+      tags: tags,
+      images: images,
+      dishes: dishes.values.toList(),
+      favorite: keep.favorite,
+      closed: keep.closed,
+      delivery: keep.delivery,
+      dineIn: keep.dineIn,
+      brandId: keep.brandId,
+      priceOverrides: overrides,
+      createdAt: keep.createdAt,
+      updatedAt: DateTime.now(),
+    );
+    await _repo.saveShop(merged);
+
+    for (final meal in meals.where((meal) => removes.contains(meal.shopId))) {
+      await _repo.saveMeal(
+        Meal(
+          id: meal.id,
+          shopId: keep.id,
+          shopName: keep.name,
+          title: meal.title,
+          items: meal.items,
+          total: meal.total,
+          rating: meal.rating,
+          channel: meal.channel,
+          platform: meal.platform,
+          eatenAt: meal.eatenAt,
+          note: meal.note,
+          image: meal.image,
+          favorite: meal.favorite,
+          tags: meal.tags,
+          slot: meal.slot,
+          actualTotal: meal.actualTotal,
+          discount: meal.discount,
+          people: meal.people,
+        ),
+      );
+    }
+    for (final id in removes) {
+      await _repo.deleteShop(id);
+    }
+    await load();
+    return removes.length;
+  }
+
+  Future<int> mergeRecipes(String keepId, Iterable<String> removeIds) async {
+    final keep = recipe(keepId);
+    if (keep == null) return 0;
+    final removes = removeIds.where((id) => id != keepId).toList();
+    if (removes.isEmpty) return 0;
+
+    final ingredients = <String, Ingredient>{
+      for (final item in keep.ingredients) _nameKey(item.name): item,
+    };
+    final steps = [...keep.steps];
+    final tags = [...keep.tags];
+    var price = keep.price;
+    var rating = keep.rating;
+    for (final id in removes) {
+      final item = recipe(id);
+      if (item == null) continue;
+      for (final ingredient in item.ingredients) {
+        ingredients.putIfAbsent(_nameKey(ingredient.name), () => ingredient);
+      }
+      for (final step in item.steps) {
+        if (!steps.any((value) => _nameKey(value.title) == _nameKey(step.title))) {
+          steps.add(step);
+        }
+      }
+      for (final tag in item.tags) {
+        if (!tags.any((value) => _nameKey(value) == _nameKey(tag))) tags.add(tag);
+      }
+      if (!price.configured) price = item.price;
+      if (item.rating > rating) rating = item.rating;
+    }
+    final merged = Recipe(
+      id: keep.id,
+      title: keep.title,
+      summary: keep.summary,
+      cover: keep.cover,
+      minutes: keep.minutes,
+      servings: keep.servings,
+      rating: rating,
+      price: price,
+      tags: tags,
+      ingredients: ingredients.values.toList(),
+      steps: steps,
+      createdAt: keep.createdAt,
+      updatedAt: DateTime.now(),
+    );
+    await _repo.saveRecipe(merged);
+
+    final names = {for (final id in removes) recipe(id)?.title ?? ''}
+      ..remove('');
+    final shopping = [...shoppingList.items];
+    for (var i = 0; i < shopping.length; i++) {
+      if (names.contains(shopping[i].recipe)) {
+        shopping[i] = ShoppingItem(
+          id: shopping[i].id,
+          name: shopping[i].name,
+          amount: shopping[i].amount,
+          note: shopping[i].note,
+          recipe: keep.title,
+          checked: shopping[i].checked,
+          category: shopping[i].category,
+          unit: shopping[i].unit,
+          quantity: shopping[i].quantity,
+          store: shopping[i].store,
+        );
+      }
+    }
+    await _repo.saveShoppingList(shoppingList.withItems(shopping));
+    for (final id in removes) {
+      await _repo.deleteRecipe(id);
+    }
+    await load();
+    return removes.length;
+  }
+
+  Future<int> mergeBrands(String keepId, Iterable<String> removeIds) async {
+    final keep = brand(keepId);
+    if (keep == null) return 0;
+    final removes = removeIds.where((id) => id != keepId).toList();
+    if (removes.isEmpty) return 0;
+
+    final dishes = <String, BrandDish>{
+      for (final dish in keep.dishes) _nameKey(dish.name): dish,
+    };
+    final dishIdMap = <String, String>{
+      for (final dish in keep.dishes) dish.id: dish.id,
+    };
+    final tags = [...keep.tags];
+    for (final id in removes) {
+      final item = brand(id);
+      if (item == null) continue;
+      for (final dish in item.dishes) {
+        final key = _nameKey(dish.name);
+        final existing = dishes[key];
+        if (existing == null) {
+          dishes[key] = dish;
+          dishIdMap[dish.id] = dish.id;
+        } else {
+          dishIdMap[dish.id] = existing.id;
+        }
+      }
+      for (final tag in item.tags) {
+        if (!tags.any((value) => _nameKey(value) == _nameKey(tag))) tags.add(tag);
+      }
+    }
+    final merged = Brand(
+      id: keep.id,
+      name: keep.name,
+      category: keep.category,
+      note: keep.note,
+      cover: keep.cover,
+      tags: tags,
+      dishes: dishes.values.toList(),
+      createdAt: keep.createdAt,
+      updatedAt: DateTime.now(),
+    );
+    await _repo.saveBrand(merged);
+
+    for (final shop in shops.where((shop) => removes.contains(shop.brandId))) {
+      final overrides = <String, double>{};
+      for (final entry in shop.priceOverrides.entries) {
+        overrides[dishIdMap[entry.key] ?? entry.key] = entry.value;
+      }
+      await _repo.saveShop(
+        Shop(
+          id: shop.id,
+          name: shop.name,
+          category: shop.category,
+          address: shop.address,
+          phone: shop.phone,
+          rating: shop.rating,
+          note: shop.note,
+          price: shop.price,
+          tags: shop.tags,
+          images: shop.images,
+          dishes: shop.dishes,
+          favorite: shop.favorite,
+          closed: shop.closed,
+          delivery: shop.delivery,
+          dineIn: shop.dineIn,
+          brandId: keep.id,
+          priceOverrides: overrides,
+          createdAt: shop.createdAt,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+    for (final id in removes) {
+      await _repo.deleteBrand(id);
+    }
+    await load();
+    return removes.length;
   }
 
   // -- 设置 ----------------------------------------------------------------

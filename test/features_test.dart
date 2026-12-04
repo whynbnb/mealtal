@@ -62,6 +62,36 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
+  test('重复店铺可检测并合并，历史用餐保留', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final first = Shop(name: '楼下牛肉面', dishes: [ShopDish(name: '牛肉面', price: 22)]);
+    final second = Shop(name: '楼下 牛肉面', dishes: [ShopDish(name: '卤蛋', price: 3)]);
+    await app.saveShop(first);
+    await app.saveShop(second);
+    await app.saveMeal(
+      Meal(
+        shopId: second.id,
+        shopName: second.name,
+        total: 25,
+        items: [MealItem(name: '卤蛋', price: 3, qty: 1)],
+        eatenAt: DateTime.now(),
+      ),
+    );
+
+    final group = app.duplicateGroups().firstWhere((group) => group.kind == 'shop');
+    final keep = group.ids.first;
+    final remove = group.ids.last;
+    expect(keep == remove, isFalse);
+
+    final merged = await app.mergeShops(keep, [remove]);
+    expect(merged, 1);
+    expect(app.shops.length, 1);
+    expect(app.meals.single.shopId, keep);
+    expect(app.meals.single.shopName, app.shops.single.name);
+    expect(app.shops.single.dishes.map((dish) => dish.name), containsAll(['牛肉面', '卤蛋']));
+  });
+
   test('最近摇到的结果可持久化和清空', () async {
     final fixture = await _fresh();
     final app = fixture.app;
