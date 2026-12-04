@@ -52,6 +52,11 @@ class AppDb {
     await db.execute(
       'CREATE TABLE IF NOT EXISTS prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
     );
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS trash ('
+      'id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, '
+      'deleted_at INTEGER NOT NULL)',
+    );
 
     _instance = db;
     return db;
@@ -84,6 +89,11 @@ class AppDb {
     );
     await db.execute(
       'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE trash ('
+      'id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, '
+      'deleted_at INTEGER NOT NULL)',
     );
   }
 }

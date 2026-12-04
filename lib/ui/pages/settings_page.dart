@@ -15,6 +15,7 @@ import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../widgets/steel_widgets.dart';
+import 'trash_page.dart';
 
 class SettingsPage extends StatelessWidget {
   SettingsPage({super.key});
@@ -233,6 +234,34 @@ class SettingsPage extends StatelessWidget {
                         onTap: () => _import(context),
                       ),
                     ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 28),
+            SectionLabel(text: '回收站 · TRASH'),
+            SizedBox(height: 12),
+            SteelPanel(
+              padding: EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AppText(
+                      '回收站里有 ${app.trash.length} 条记录。删除的菜谱、品牌、店铺和用餐都能从这里恢复。',
+                      style: T.small,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  SteelButton(
+                    label: '打开回收站',
+                    icon: Icons.restore_from_trash_rounded,
+                    kind: SteelButtonKind.ghost,
+                    dense: true,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TrashPage(),
+                      ),
+                    ),
                   ),
                 ],
               ),

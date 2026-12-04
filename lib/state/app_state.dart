@@ -55,6 +55,7 @@ class AppState extends ChangeNotifier {
   List<Shop> shops = <Shop>[];
   List<Meal> meals = <Meal>[];
   ShoppingList shoppingList = ShoppingList();
+  List<TrashEntry> trash = <TrashEntry>[];
 
   /// 随机时避开最近 N 天内吃过的店和菜；0 表示不限。
   int avoidDays = 0;
@@ -89,6 +90,7 @@ class AppState extends ChangeNotifier {
       shops = await _repo.shops();
       meals = await _repo.meals();
       shoppingList = await _repo.shoppingList();
+      trash = await _repo.trashEntries();
       avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
       monthlyBudget =
           double.tryParse(await _repo.pref('monthlyBudget') ?? '') ?? 0;
@@ -166,6 +168,8 @@ class AppState extends ChangeNotifier {
     }
     return null;
   }
+
+  Future<void> _refreshTrash() async => trash = await _repo.trashEntries();
 
   List<Meal> mealsForShop(String shopId) =>
       meals.where((item) => item.shopId == shopId).toList();
@@ -249,6 +253,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteRecipe(String id) async {
+    final item = recipe(id);
+    if (item == null) return;
+    await _repo.saveTrash(
+      TrashEntry(
+        kind: 'recipe',
+        label: item.title,
+        payload: {'recipe': item.toJson()},
+      ),
+    );
+    await _refreshTrash();
     await _repo.deleteRecipe(id);
     recipes.removeWhere((item) => item.id == id);
     notifyListeners();
@@ -270,6 +284,20 @@ class AppState extends ChangeNotifier {
 
   /// 删店会连带删掉这家店的用餐记录。
   Future<void> deleteShop(String id) async {
+    final item = shop(id);
+    if (item == null) return;
+    final affected = mealsForShop(id);
+    await _repo.saveTrash(
+      TrashEntry(
+        kind: 'shop',
+        label: item.name,
+        payload: {
+          'shop': item.toJson(),
+          'meals': [for (final meal in affected) meal.toJson()],
+        },
+      ),
+    );
+    await _refreshTrash();
     await _repo.deleteShop(id);
     shops.removeWhere((item) => item.id == id);
     meals.removeWhere((item) => item.shopId == id);
@@ -294,6 +322,20 @@ class AppState extends ChangeNotifier {
   Future<void> deleteBrand(String id) async {
     final target = brand(id);
     if (target == null) return;
+
+    final ownedShops = shops.where((item) => item.brandId == id).toList();
+    await _repo.saveTrash(
+      TrashEntry(
+        kind: 'brand',
+        label: target.name,
+        payload: {
+          'brand': target.toJson(),
+          'shops': [for (final shop in ownedShops) shop.toJson()],
+        },
+      ),
+    );
+
+    await _refreshTrash();
 
     for (final shop in shops.where((item) => item.brandId == id).toList()) {
       final materialized = Shop(
@@ -348,6 +390,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteMeal(String id) async {
+    final item = meal(id);
+    if (item == null) return;
+    await _repo.saveTrash(
+      TrashEntry(
+        kind: 'meal',
+        label: item.shopName.isEmpty ? item.summary : item.shopName,
+        payload: {'meal': item.toJson()},
+      ),
+    );
+    await _refreshTrash();
     await _repo.deleteMeal(id);
     meals.removeWhere((item) => item.id == id);
     notifyListeners();
@@ -361,6 +413,7 @@ class AppState extends ChangeNotifier {
     brands = <Brand>[];
     shops = <Shop>[];
     meals = <Meal>[];
+    trash = <TrashEntry>[];
     notifyListeners();
   }
 
@@ -442,6 +495,68 @@ class AppState extends ChangeNotifier {
     return double.tryParse(match.group(1) ?? '') ?? 0;
   }
 
+  // -- 回收站 ---------------------------------------------------------------
+
+  static List<Map<String, dynamic>> _jsonMaps(Object? value) => [
+    if (value is List)
+      for (final item in value)
+        if (item is Map) Map<String, dynamic>.from(item),
+  ];
+
+  Future<void> restoreTrash(String id) async {
+    TrashEntry? entry;
+    for (final item in trash) {
+      if (item.id == id) {
+        entry = item;
+        break;
+      }
+    }
+    if (entry == null) return;
+    final payload = entry.payload;
+    switch (entry.kind) {
+      case 'recipe':
+        final raw = payload['recipe'];
+        if (raw is Map) {
+          await _repo.saveRecipe(Recipe.fromJson(Map<String, dynamic>.from(raw)));
+        }
+      case 'brand':
+        final raw = payload['brand'];
+        if (raw is Map) {
+          await _repo.saveBrand(Brand.fromJson(Map<String, dynamic>.from(raw)));
+        }
+        for (final json in _jsonMaps(payload['shops'])) {
+          await _repo.saveShop(Shop.fromJson(json));
+        }
+      case 'shop':
+        final raw = payload['shop'];
+        if (raw is Map) {
+          await _repo.saveShop(Shop.fromJson(Map<String, dynamic>.from(raw)));
+        }
+        for (final json in _jsonMaps(payload['meals'])) {
+          await _repo.saveMeal(Meal.fromJson(json));
+        }
+      case 'meal':
+        final raw = payload['meal'];
+        if (raw is Map) {
+          await _repo.saveMeal(Meal.fromJson(Map<String, dynamic>.from(raw)));
+        }
+    }
+    await _repo.deleteTrash(id);
+    await load();
+  }
+
+  Future<void> deleteTrashEntry(String id) async {
+    await _repo.deleteTrash(id);
+    trash.removeWhere((item) => item.id == id);
+    notifyListeners();
+  }
+
+  Future<void> clearTrash() async {
+    await _repo.clearTrash();
+    trash = <TrashEntry>[];
+    notifyListeners();
+  }
+
   // -- 设置 ----------------------------------------------------------------
 
   Future<void> setAvoidDays(int days) async {
@@ -512,6 +627,13 @@ class AppState extends ChangeNotifier {
       await _repo.saveShoppingList(
         ShoppingList.fromJson(Map<String, dynamic>.from(shopping)),
       );
+    }
+    if (overwrite) await _repo.clearTrash();
+    for (final json in rows('trash')) {
+      final item = TrashEntry.fromJson(json);
+      if (overwrite || !trash.any((current) => current.id == item.id)) {
+        await _repo.saveTrash(item);
+      }
     }
     final settings = data['settings'];
     if (settings is Map && settings['avoidDays'] != null) {
@@ -761,6 +883,7 @@ class AppState extends ChangeNotifier {
     'shops': [for (final item in shops) item.toJson()],
     'meals': [for (final item in meals) item.toJson()],
     'shopping': shoppingList.toJson(),
+    'trash': [for (final item in trash) item.toJson()],
     'settings': {
       'avoidDays': avoidDays,
       'monthlyBudget': monthlyBudget,

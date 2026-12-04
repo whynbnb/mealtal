@@ -33,7 +33,10 @@ Future<({Repository repo, AppState app})> _fresh() async {
         );
         await db.execute(
           'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-        );
+  );
+    await db.execute(
+    'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
+  );
       },
     ),
   );
@@ -214,6 +217,31 @@ void main() {
     await target.app.importData(backup, overwrite: true);
     expect(target.app.meals.single.actualTotal, 28);
     expect(target.app.meals.single.slot, MealSlot.dinner);
+  });
+
+  test('删除店铺进回收站并可恢复用餐', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final shop = Shop(name: '面馆');
+    await app.saveShop(shop);
+    await app.saveMeal(
+      Meal(
+        shopId: shop.id,
+        shopName: shop.name,
+        total: 30,
+        eatenAt: DateTime.now(),
+      ),
+    );
+
+    await app.deleteShop(shop.id);
+    expect(app.shops, isEmpty);
+    expect(app.meals, isEmpty);
+    expect(app.trash.single.kind, 'shop');
+
+    await app.restoreTrash(app.trash.single.id);
+    expect(app.shops.single.name, '面馆');
+    expect(app.meals.single.shopName, '面馆');
+    expect(app.trash, isEmpty);
   });
 
   test('菜品排行按份数与花销聚合', () async {

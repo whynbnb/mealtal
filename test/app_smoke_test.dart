@@ -38,7 +38,10 @@ Future<Database> _memoryDb() {
         );
         await db.execute(
           'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-        );
+  );
+    await db.execute(
+    'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
+  );
       },
     ),
   );
@@ -446,6 +449,23 @@ void main() {
     expect(state.monthlyBudget, 2000);
     expect(find.textContaining('预算 ¥2000'), findsOneWidget);
     expect(find.textContaining('剩余 ¥'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('回收站可以从设置页打开', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    await _tapTab(tester, 6);
+    await tester.ensureVisible(find.text('打开回收站'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('打开回收站'));
+    await tester.pumpAndSettle();
+    expect(find.text('回收站是空的'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

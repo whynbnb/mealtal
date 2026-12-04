@@ -15,6 +15,9 @@ Future<AppState> _state() async {
   await db.execute(
     'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
   );
+    await db.execute(
+    'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
+  );
 
   final brand = Brand(
     name: '某牌',

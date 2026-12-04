@@ -117,6 +117,32 @@ class Repository {
     }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
   }
 
+  // -- 回收站 ---------------------------------------------------------------
+
+  Future<List<TrashEntry>> trashEntries() async {
+    final rows = await _db.query('trash', orderBy: 'deleted_at DESC');
+    return [
+      for (final row in rows) TrashEntry.fromJson(_decode(row['data'])),
+    ];
+  }
+
+  Future<void> saveTrash(TrashEntry entry) async {
+    await _db.insert('trash', {
+      'id': entry.id,
+      'kind': entry.kind,
+      'data': jsonEncode(entry.toJson()),
+      'deleted_at': entry.deletedAt.millisecondsSinceEpoch,
+    }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteTrash(String id) async {
+    await _db.delete('trash', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> clearTrash() async {
+    await _db.delete('trash');
+  }
+
   // -- 设置 ----------------------------------------------------------------
 
   Future<String?> pref(String key) async {
@@ -134,7 +160,7 @@ class Repository {
   // -- 全局 ----------------------------------------------------------------
 
   Future<void> clearAll() async {
-    for (final table in ['recipes', 'brands', 'shops', 'meals', 'shopping']) {
+    for (final table in ['recipes', 'brands', 'shops', 'meals', 'shopping', 'trash']) {
       await _db.delete(table);
     }
   }

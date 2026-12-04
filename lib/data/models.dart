@@ -834,6 +834,41 @@ class ShoppingList {
   };
 }
 
+class TrashEntry {
+  TrashEntry({
+    String? id,
+    required this.kind,
+    required this.label,
+    required this.payload,
+    DateTime? deletedAt,
+  }) : id = id ?? newId(),
+       deletedAt = deletedAt ?? DateTime.now();
+
+  factory TrashEntry.fromJson(Map<String, dynamic> m) => TrashEntry(
+    id: _optStr(m['id']),
+    kind: _str(m['kind']),
+    label: _str(m['label']),
+    payload: m['payload'] is Map
+        ? Map<String, dynamic>.from(m['payload'] as Map)
+        : <String, dynamic>{},
+    deletedAt: _date(m['deletedAt']),
+  );
+
+  final String id;
+  final String kind;
+  final String label;
+  final Map<String, dynamic> payload;
+  final DateTime deletedAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'kind': kind,
+    'label': label,
+    'payload': payload,
+    'deletedAt': deletedAt.toIso8601String(),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 品牌：连锁总部，管共享菜单与默认价
 // ---------------------------------------------------------------------------
