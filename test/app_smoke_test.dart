@@ -469,6 +469,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('菜谱详情可以进入烹饪模式', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    await _tapTab(tester, 1);
+    await tester.tap(find.byType(RecipeCard).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('做菜'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('做菜'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('步骤 1 /'), findsOneWidget);
+    expect(find.textContaining('分钟 · 开计时'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('英文与浅色主题能正常渲染', (tester) async {
     late AppState state;
     await tester.runAsync(() async {

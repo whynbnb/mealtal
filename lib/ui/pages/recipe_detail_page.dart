@@ -8,6 +8,7 @@ import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
+import 'cooking_mode_page.dart';
 import 'recipe_edit_page.dart';
 import 'shopping_page.dart';
 import 'timer_page.dart';
@@ -68,6 +69,19 @@ class RecipeDetailPage extends StatelessWidget {
                     if (context.mounted) toast(context, '保存失败：$e');
                   }
                 },
+              ),
+              SteelButton(
+                label: '做菜',
+                icon: Icons.play_arrow_rounded,
+                kind: SteelButtonKind.ghost,
+                dense: true,
+                onTap: recipe.steps.isEmpty
+                    ? null
+                    : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CookingModePage(recipeId: recipe.id),
+                      ),
+                    ),
               ),
               SteelButton(
                 label: '清单',
