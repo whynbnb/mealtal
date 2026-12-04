@@ -1,7 +1,9 @@
 import 'package:mealtal/l10n/app_text.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/steel_theme.dart';
+import 'widgets/command_palette.dart';
 import 'pages/brands_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/meals_page.dart';
@@ -32,6 +34,14 @@ class _ShellPageState extends State<ShellPage> {
 
   void _go(int index) => setState(() => _index = index);
 
+  void _openCommands() {
+    showDialog<void>(
+      context: context,
+      barrierColor: Steel.a(Colors.black, 0.66),
+      builder: (_) => CommandPalette(onNavigate: _go),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
@@ -46,8 +56,15 @@ class _ShellPageState extends State<ShellPage> {
       SettingsPage(),
     ];
 
-    return Scaffold(
-      backgroundColor: Steel.bg,
+    return Focus(
+      autofocus: true,
+      child: CallbackShortcuts(
+      bindings: {
+        SingleActivator(LogicalKeyboardKey.keyK, meta: true): _openCommands,
+        SingleActivator(LogicalKeyboardKey.keyK, control: true): _openCommands,
+      },
+      child: Scaffold(
+        backgroundColor: Steel.bg,
       body: Stack(
         children: [
           Positioned.fill(
@@ -56,7 +73,11 @@ class _ShellPageState extends State<ShellPage> {
           Row(
             children: [
               if (wide)
-                _Sidebar(index: _index, onSelect: _go),
+                _Sidebar(
+                  index: _index,
+                  onSelect: _go,
+                  onCommands: _openCommands,
+                ),
               Expanded(
                 child: SafeArea(
                   bottom: false,
@@ -67,18 +88,25 @@ class _ShellPageState extends State<ShellPage> {
           ),
         ],
       ),
-      bottomNavigationBar: wide
-          ? null
-          : _BottomBar(index: _index, onSelect: _go),
+        bottomNavigationBar: wide
+            ? null
+            : _BottomBar(index: _index, onSelect: _go),
+        ),
+      ),
     );
   }
 }
 
 class _Sidebar extends StatelessWidget {
-  _Sidebar({required this.index, required this.onSelect});
+  _Sidebar({
+    required this.index,
+    required this.onSelect,
+    required this.onCommands,
+  });
 
   final int index;
   final ValueChanged<int> onSelect;
+  final VoidCallback onCommands;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +157,18 @@ class _Sidebar extends StatelessWidget {
               selected: i == index,
               onTap: () => onSelect(i),
             ),
+          Divider(height: 1, color: Steel.line),
+          SizedBox(height: 6),
+          _NavTile(
+            key: const ValueKey<String>('nav-commands'),
+            item: (
+              label: '命令面板',
+              en: '⌘K',
+              icon: Icons.keyboard_command_key_rounded,
+            ),
+            selected: false,
+            onTap: onCommands,
+          ),
           Spacer(),
         ],
       ),
