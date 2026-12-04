@@ -41,9 +41,19 @@ class ImageStore {
     var ext = (picked.extension ?? 'jpg').toLowerCase();
     if (ext.length > 6) ext = 'jpg';
     final name = '${newId()}.$ext';
-    final file = File(p.join(base, name));
-    await file.writeAsBytes(bytes, flush: true);
+    await writeBytes(name, bytes);
     return name;
+  }
+
+  static Future<void> writeBytes(String name, List<int> bytes) async {
+    final base = _base;
+    if (base == null) {
+      throw StateError('图片目录尚未初始化');
+    }
+    final safe = p.basename(name);
+    if (safe.isEmpty || safe == '.' || safe == '..') return;
+    final file = File(p.join(base, safe));
+    await file.writeAsBytes(bytes, flush: true);
   }
 
   /// 清空媒体库（只在「清空全部数据」时调用）。

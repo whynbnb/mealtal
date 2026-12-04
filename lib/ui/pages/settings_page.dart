@@ -133,7 +133,7 @@ class SettingsPage extends StatelessWidget {
     try {
       final picked = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['json'],
+        allowedExtensions: ['json', 'zip'],
         dialogTitle: '选择备份文件',
       );
       if (picked.isEmpty || !context.mounted) return;
@@ -142,16 +142,34 @@ class SettingsPage extends StatelessWidget {
 
       await _autoBackup(app);
       if (!context.mounted) return;
-      final decoded = jsonDecode(await File(path).readAsString());
-      if (decoded is! Map<String, dynamic>) {
-        throw FormatException('备份文件格式不对');
+      final isZip = p.extension(path).toLowerCase() == '.zip';
+      late Map<String, dynamic> decoded;
+      List<({String name, Uint8List bytes})> media = const [];
+      if (isZip) {
+        final extracted = BackupZip.extract(
+          await File(path).readAsBytes(),
+        );
+        decoded = extracted.data;
+        media = extracted.media;
+      } else {
+        final raw = jsonDecode(await File(path).readAsString());
+        if (raw is! Map<String, dynamic>) {
+          throw FormatException('备份文件格式不对');
+        }
+        decoded = raw;
       }
       if (!context.mounted) return;
       final overwrite = await _askMode(context);
       if (overwrite == null || !context.mounted) return;
       await app.importData(decoded, overwrite: overwrite);
+      for (final file in media) {
+        await ImageStore.writeBytes(file.name, file.bytes);
+      }
       if (!context.mounted) return;
-      toast(context, overwrite ? '已覆盖导入备份' : '已合并导入备份');
+      toast(
+        context,
+        overwrite ? '已覆盖导入备份' : '已合并导入备份',
+      );
     } catch (e) {
       if (!context.mounted) return;
       toast(context, '导入失败：$e');
@@ -237,8 +255,8 @@ class SettingsPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppText(
-                    '把菜谱、品牌、店铺、用餐、购物清单与设置导出成一个 JSON 文件。'
-                    '图片保存在应用数据目录里，换设备时请连同整个数据目录一起拷贝。',
+                    '把菜谱、品牌、店铺、用餐、购物清单与设置导出成 JSON 或整包 ZIP。'
+                    'ZIP 会一起打包图片，导入时会把图片恢复到媒体目录。',
                     style: T.small,
                     hideInEnglish: true,
                   ),

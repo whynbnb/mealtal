@@ -238,7 +238,7 @@ const Map<String, String> enStrings = {
   '越详细越好，下次照着买。': 'The more detail, the easier to shop next time.',
   '这家店已标记歇业。历史与菜单都保留，但不会再出现在同类推荐里，也不能记新的用餐。': 'This shop is closed. History and menu are kept, but it is excluded from recommendations and new meals.',
   '所有店铺都被标记为歇业了。打开「含歇业」可以查看它们和保留的菜单。': 'All shops are closed. Enable Include closed to see them.',
-  '把菜谱、品牌、店铺、用餐、购物清单与设置导出成一个 JSON 文件。': 'Export recipes, brands, shops, meals, shopping list and settings to one JSON file.',
+  '把菜谱、品牌、店铺、用餐、购物清单与设置导出成 JSON 或整包 ZIP。ZIP 会一起打包图片，导入时会把图片恢复到媒体目录。': 'Export recipes, brands, shops, meals, shopping list and settings as JSON or a ZIP bundle. ZIP includes photos and restores them into the media folder on import.',
   '图片保存在应用数据目录里，换设备时请连同整个数据目录一起拷贝。': 'Images live in the app data folder; copy the whole folder when moving devices.',
   '随机决定时避开最近 N 天吃过的店和菜。候选全被过滤掉时会自动放宽。': 'Avoid shops and dishes eaten in the last N days. Filters relax when nothing is left.',
   '在菜谱详情点「加入购物清单」就能把材料带进来；同名材料不会重复添加。': 'Add ingredients from a recipe; duplicates are skipped.',

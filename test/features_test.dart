@@ -167,6 +167,11 @@ void main() {
     expect(names, contains('media/one.jpg'));
     final jsonFile = archive.files.firstWhere((file) => file.name == 'mealtal.json');
     expect(jsonDecode(utf8.decode(jsonFile.content as List<int>))['app'], 'mealtal');
+
+    final extracted = BackupZip.extract(bytes);
+    expect(extracted.data['app'], 'mealtal');
+    expect(extracted.media.map((file) => file.name), contains('one.jpg'));
+    expect(extracted.media.single.bytes, [1, 2, 3]);
   });
 
   test('材料用量能解析数量与单位', () {
