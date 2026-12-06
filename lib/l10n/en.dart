@@ -606,4 +606,12 @@ const Map<String, String> enPhrases = {
   '最多 4 个入口': 'At most 4 tabs',
   '手机底栏显示 3 或 4 个入口；总览固定，其余页面可自选和排序。': 'Show 3 or 4 tabs on the phone bottom bar. Overview stays fixed; the other pages can be chosen and reordered.',
   '没放进底栏的页面可以从总览的「更多」进入。': 'Pages not in the bottom bar are available from More on the overview page.',
+  '当月记录': 'This month',
+  '搜索': 'Search',
+  '日历': 'Calendar',
+  '存图': 'Save image',
+  '平台': 'Platform',
+  '全部': 'All',
+  '购物': 'Shopping',
+  '材料': 'Ingredients',
 };

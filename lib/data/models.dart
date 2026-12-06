@@ -493,6 +493,28 @@ class Shop {
 
   Shop withFavorite(bool value) => withState(favorite: value);
 
+  Shop withName(String value) => Shop(
+    id: id,
+    name: value,
+    category: category,
+    address: address,
+    phone: phone,
+    rating: rating,
+    note: note,
+    price: price,
+    tags: tags,
+    images: images,
+    dishes: dishes,
+    favorite: favorite,
+    closed: closed,
+    delivery: delivery,
+    dineIn: dineIn,
+    brandId: brandId,
+    priceOverrides: priceOverrides,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+  );
+
   Shop withState({bool? favorite, bool? closed, DateTime? updatedAt}) => Shop(
     id: id,
     name: name,
@@ -643,12 +665,13 @@ class Meal {
     MealSlot? slot,
     this.actualTotal = 0,
     this.discount = 0,
-    this.people = 1,
+    int people = 1,
   }) : id = id ?? newId(),
        tags = tags ?? <String>[],
        items = items ?? <MealItem>[],
        eatenAt = eatenAt ?? DateTime.now(),
-       slot = slot ?? MealSlot.guess(eatenAt ?? DateTime.now());
+       slot = slot ?? MealSlot.guess(eatenAt ?? DateTime.now()),
+       people = people < 1 ? 1 : people;
 
   factory Meal.fromJson(Map<String, dynamic> m) => Meal(
     id: _optStr(m['id']),
@@ -702,7 +725,11 @@ class Meal {
   final double discount;
   final int people;
 
-  double get effectiveTotal => actualTotal > 0 ? actualTotal : total;
+  double get effectiveTotal {
+    if (actualTotal > 0) return actualTotal;
+    if (discount > 0) return math.max(0, total - discount);
+    return total;
+  }
 
   double get perPerson =>
       people <= 0 ? effectiveTotal : effectiveTotal / people;
@@ -720,6 +747,27 @@ class Meal {
     if (parts.isEmpty) return title;
     return parts.join(' + ');
   }
+
+  Meal withShopName(String value) => Meal(
+    id: id,
+    shopId: shopId,
+    shopName: value,
+    title: title,
+    items: items,
+    total: total,
+    rating: rating,
+    channel: channel,
+    platform: platform,
+    eatenAt: eatenAt,
+    note: note,
+    image: image,
+    favorite: favorite,
+    tags: tags,
+    slot: slot,
+    actualTotal: actualTotal,
+    discount: discount,
+    people: people,
+  );
 
   Meal withFavorite(bool value) => Meal(
     id: id,

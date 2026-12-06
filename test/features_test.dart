@@ -509,5 +509,127 @@ void main() {
     expect(app.dishRanking().first.count, 4);
     expect(app.dishSpending().first.name, '牛肉面');
     expect(app.dishSpending().first.total, 44);
+    expect(app.dishSpending(limit: 1).length, 1);
+  });
+
+  test('清空数据会清掉购物清单和最近搜索', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.addShoppingItem(ShoppingItem(name: '牛腩', quantity: 2, unit: '斤'));
+    await app.addRecentSearch('KFC');
+    expect(app.shoppingList.items, isNotEmpty);
+    expect(app.recentSearches, isNotEmpty);
+
+    await app.clearAll();
+    expect(app.shoppingList.items, isEmpty);
+    expect(app.recentSearches, isEmpty);
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.shoppingList.items, isEmpty);
+    expect(reloaded.recentSearches, isEmpty);
+  });
+
+  test('合并导入会补进备份里的购物清单', () async {
+    final source = await _fresh();
+    await source.app.addShoppingItem(ShoppingItem(name: '番茄', quantity: 3, unit: '个'));
+    final backup = source.app.exportMap();
+
+    final target = await _fresh();
+    await target.app.addShoppingItem(ShoppingItem(name: '牛腩', quantity: 1, unit: '斤'));
+    await target.app.importData(backup, overwrite: false);
+    expect(
+      target.app.shoppingList.items.map((item) => item.name),
+      containsAll(['牛腩', '番茄']),
+    );
+
+    // 重复合并导入不会把已有材料再加一遍。
+    await target.app.importData(backup, overwrite: false);
+    expect(target.app.shoppingList.items.length, 2);
+  });
+
+  test('统计按月份过滤评分和菜品排行', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.saveMeal(
+      Meal(
+        shopName: '面馆',
+        total: 30,
+        rating: 5,
+        items: [MealItem(name: '牛肉面', price: 30)],
+        eatenAt: DateTime(2026, 11, 2),
+      ),
+    );
+    await app.saveMeal(
+      Meal(
+        shopName: '烧烤店',
+        total: 60,
+        rating: 3,
+        items: [MealItem(name: '烤鸡翅', price: 60)],
+        eatenAt: DateTime(2026, 12, 2),
+      ),
+    );
+
+    expect(app.averageMealRatingFor(DateTime(2026, 11)), 5);
+    expect(app.averageMealRatingFor(DateTime(2026, 12)), 3);
+    expect(app.dishRanking(month: DateTime(2026, 11)).single.name, '牛肉面');
+    expect(app.dishSpending(month: DateTime(2026, 12)).single.name, '烤鸡翅');
+    expect(
+      app.dishRanking(month: DateTime(2026, 11)).map((item) => item.name),
+      isNot(contains('烤鸡翅')),
+    );
+  });
+
+  test('优惠会进入实付金额，人数至少为 1', () async {
+    final meal = Meal(shopName: '面馆', total: 30, discount: 5);
+    expect(meal.effectiveTotal, 25);
+    expect(Meal(shopName: '面馆', total: 30, actualTotal: 28, discount: 5)
+        .effectiveTotal, 28);
+    expect(Meal(shopName: '面馆', total: 30, people: 0).people, 1);
+  });
+
+  test('改店名会同步历史用餐里的店名', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final shop = Shop(name: '老面馆');
+    await app.saveShop(shop);
+    await app.saveMeal(Meal(shopId: shop.id, shopName: shop.name, total: 20));
+    await app.saveShop(shop.withName('新面馆'));
+    expect(app.meals.single.shopName, '新面馆');
+
+    final reloaded = AppState(fixture.repo);
+    await reloaded.load();
+    expect(reloaded.meals.single.shopName, '新面馆');
+  });
+
+  test('合并菜谱不会丢掉无标题的步骤', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final first = Recipe(
+      title: '番茄牛腩',
+      steps: [RecipeStep(description: '焯水')],
+    );
+    final second = Recipe(
+      title: '番茄 牛腩',
+      steps: [RecipeStep(description: '慢炖')],
+    );
+    await app.saveRecipe(first);
+    await app.saveRecipe(second);
+    await app.mergeRecipes(first.id, [second.id]);
+    final merged = app.recipe(first.id)!;
+    expect(
+      merged.steps.map((step) => step.description),
+      containsAll(['焯水', '慢炖']),
+    );
+  });
+
+  test('回收站里的图片不会被当成孤儿图片', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    final recipe = Recipe(title: '带图菜', cover: 'trash.jpg');
+    await app.saveRecipe(recipe);
+    await app.deleteRecipe(recipe.id);
+    expect(app.referencedImageNames(), contains('trash.jpg'));
+    expect(app.imageReferences()['trash.jpg']!.join(), contains('回收站'));
   });
 }

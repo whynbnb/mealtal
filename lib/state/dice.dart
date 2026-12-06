@@ -184,11 +184,13 @@ class DiceEngine {
             .where((recipe) => !blocked.contains('cook:${recipe.id}'))
             .length;
       } else {
-        total += _shops(mode, tags)
-            .where(
-              (shop) => !blocked.any((key) => key.startsWith('${shop.id}|')),
-            )
-            .length;
+        // 被屏蔽的是「店 + 菜品组合」，不是整家店；菜单还有别的组合就仍可摇。
+        for (final shop in _shops(mode, tags)) {
+          final blockedHere = blocked
+              .where((key) => key.startsWith('${shop.id}|'))
+              .length;
+          if (blockedHere < app.menuForShop(shop).length) total++;
+        }
       }
     }
     return total;

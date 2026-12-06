@@ -369,7 +369,8 @@ class AppState extends ChangeNotifier {
   List<String> get allCategories {
     final set = <String>{};
     for (final shop in shops) {
-      if (shop.category.trim().isNotEmpty) set.add(shop.category.trim());
+      final category = categoryOf(shop);
+      if (category.isNotEmpty) set.add(category);
     }
     final list = set.toList()..sort();
     return list;
@@ -408,6 +409,7 @@ class AppState extends ChangeNotifier {
   // -- 店铺 ----------------------------------------------------------------
 
   Future<void> saveShop(Shop shop) async {
+    final previous = this.shop(shop.id);
     await _repo.saveShop(shop);
     final index = shops.indexWhere((item) => item.id == shop.id);
     if (index >= 0) {
@@ -416,6 +418,17 @@ class AppState extends ChangeNotifier {
       shops.add(shop);
     }
     shops.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+    // 用餐记录冗余保存了店名，改名时一并更新，避免列表和搜索继续显示旧名字。
+    if (previous != null && previous.name != shop.name) {
+      for (var i = 0; i < meals.length; i++) {
+        final meal = meals[i];
+        if (meal.shopId != shop.id || meal.shopName == shop.name) continue;
+        final updated = meal.withShopName(shop.name);
+        await _repo.saveMeal(updated);
+        meals[i] = updated;
+      }
+    }
     notifyListeners();
   }
 
@@ -547,10 +560,12 @@ class AppState extends ChangeNotifier {
   Future<void> clearAll() async {
     await _repo.clearAll();
     await _repo.setPref('diceBlocked', '[]');
+    await _repo.setPref('recentSearches', '[]');
     recipes = <Recipe>[];
     brands = <Brand>[];
     shops = <Shop>[];
     meals = <Meal>[];
+    shoppingList = ShoppingList();
     trash = <TrashEntry>[];
     diceHistory = <DiceHistoryEntry>[];
     blockedPicks.clear();
@@ -561,9 +576,10 @@ class AppState extends ChangeNotifier {
   // -- 购物清单 ------------------------------------------------------------
 
   Future<void> saveShoppingList(ShoppingList list) async {
-    await _repo.saveShoppingList(list);
+    // 先更新内存再落库，避免快速勾选 / 删除时后一次操作覆盖前一次。
     shoppingList = list;
     notifyListeners();
+    await _repo.saveShoppingList(list);
   }
 
   /// 把一道菜谱的材料并入购物清单；同名且同来源的材料会合并数量。
@@ -625,7 +641,7 @@ class AppState extends ChangeNotifier {
       amount: quantity > 0 ? '' : [old.amount, incoming.amount].where((e) => e.trim().isNotEmpty).join(' + '),
       note: notes.toSet().join(' · '),
       recipe: old.recipe,
-      checked: old.checked,
+      checked: old.checked && incoming.checked,
       category: old.category,
       unit: old.unit.isEmpty ? incoming.unit : old.unit,
       quantity: quantity,
@@ -663,7 +679,11 @@ class AppState extends ChangeNotifier {
           await _repo.saveBrand(Brand.fromJson(Map<String, dynamic>.from(raw)));
         }
         for (final json in _jsonMaps(payload['shops'])) {
-          await _repo.saveShop(Shop.fromJson(json));
+          final snapshot = Shop.fromJson(json);
+          // 店铺可能仍在使用，也可能在品牌删除后又被编辑过；已有店铺不覆盖。
+          if (shop(snapshot.id) == null) {
+            await _repo.saveShop(snapshot);
+          }
         }
       case 'shop':
         final raw = payload['shop'];
@@ -1010,7 +1030,9 @@ class AppState extends ChangeNotifier {
         ingredients.putIfAbsent(_nameKey(ingredient.name), () => ingredient);
       }
       for (final step in item.steps) {
-        if (!steps.any((value) => _nameKey(value.title) == _nameKey(step.title))) {
+        final key = _nameKey(step.title);
+        if (key.isEmpty ||
+            !steps.any((value) => _nameKey(value.title) == key)) {
           steps.add(step);
         }
       }
@@ -1249,10 +1271,21 @@ class AppState extends ChangeNotifier {
       if (overwrite || meal(item.id) == null) await _repo.saveMeal(item);
     }
     final shopping = data['shopping'];
-    if (overwrite && shopping is Map) {
-      await _repo.saveShoppingList(
-        ShoppingList.fromJson(Map<String, dynamic>.from(shopping)),
+    if (shopping is Map) {
+      final imported = ShoppingList.fromJson(
+        Map<String, dynamic>.from(shopping),
       );
+      if (overwrite) {
+        await _repo.saveShoppingList(imported);
+      } else {
+        for (final item in imported.items) {
+          final exists = shoppingList.items.any(
+            (current) =>
+                current.id == item.id || _sameShoppingItem(current, item),
+          );
+          if (!exists) await addShoppingItem(item);
+        }
+      }
     }
     if (overwrite) await _repo.clearTrash();
     for (final json in rows('trash')) {
@@ -1348,8 +1381,11 @@ class AppState extends ChangeNotifier {
         .length;
   }
 
-  double get averageMealRating {
-    final rated = meals.where((item) => item.rating > 0).toList();
+  double get averageMealRating => averageMealRatingFor(null);
+
+  double averageMealRatingFor(DateTime? month) {
+    final source = month == null ? meals : mealsInMonth(month);
+    final rated = source.where((item) => item.rating > 0).toList();
     if (rated.isEmpty) return 0;
     return rated.fold<double>(0, (sum, item) => sum + item.rating) /
         rated.length;
@@ -1490,44 +1526,37 @@ class AppState extends ChangeNotifier {
     for (final meal in meals) {
       add(meal.image, '用餐：${meal.shopName} / ${meal.summary}');
     }
+    // 回收站和合并快照里的记录也可能被恢复，图片不能当成孤儿清掉。
+    void scan(Object? value, String where) {
+      if (value is Map) {
+        for (final entry in value.entries) {
+          final key = '${entry.key}';
+          final item = entry.value;
+          if ((key == 'cover' || key == 'image') && item is String) {
+            add(item, where);
+          } else if (key == 'images' && item is List) {
+            for (final name in item) {
+              if (name is String) add(name, where);
+            }
+          } else {
+            scan(item, where);
+          }
+        }
+      } else if (value is List) {
+        for (final item in value) {
+          scan(item, where);
+        }
+      }
+    }
+
+    for (final entry in trash) {
+      scan(entry.payload, '回收站：${entry.label}');
+    }
     return refs;
   }
 
-  /// 所有仍被记录引用的图片文件名。
-  Set<String> referencedImageNames() {
-    final names = <String>{};
-    void add(Object? value) {
-      if (value is String && value.trim().isNotEmpty) names.add(value.trim());
-    }
-
-    for (final recipe in recipes) {
-      add(recipe.cover);
-      for (final item in recipe.ingredients) {
-        add(item.image);
-      }
-      for (final step in recipe.steps) {
-        add(step.image);
-      }
-    }
-    for (final brand in brands) {
-      add(brand.cover);
-      for (final dish in brand.dishes) {
-        add(dish.image);
-      }
-    }
-    for (final shop in shops) {
-      for (final image in shop.images) {
-        add(image);
-      }
-      for (final dish in shop.dishes) {
-        add(dish.image);
-      }
-    }
-    for (final meal in meals) {
-      add(meal.image);
-    }
-    return names;
-  }
+  /// 所有仍被记录引用的图片文件名，包括回收站里可恢复的记录。
+  Set<String> referencedImageNames() => imageReferences().keys.toSet();
 
   Future<int> deleteOrphanImages(Iterable<String> names) =>
       ImageStore.deleteFiles(names);
@@ -1565,12 +1594,13 @@ class AppState extends ChangeNotifier {
     double total,
     DateTime lastAt,
     List<String> shops,
-  })> dishRanking({int limit = 8}) {
+  })> dishRanking({int limit = 8, DateTime? month}) {
     final counts = <String, int>{};
     final totals = <String, double>{};
     final last = <String, DateTime>{};
     final shops = <String, Set<String>>{};
     for (final meal in meals) {
+      if (month != null && !_inMonth(meal, month)) continue;
       for (final item in meal.items) {
         final name = item.name.trim();
         if (name.isEmpty) continue;
@@ -1604,12 +1634,15 @@ class AppState extends ChangeNotifier {
   }
 
   /// 全应用范围内按累计小花销排序的菜品。
-  List<({String name, int count, double total})> dishSpending({int limit = 8}) {
-    return [
-      for (final item in dishRanking(limit: 1000))
+  List<({String name, int count, double total})> dishSpending({
+    int limit = 8,
+    DateTime? month,
+  }) {
+    final list = [
+      for (final item in dishRanking(limit: 1000, month: month))
         (name: item.name, count: item.count, total: item.total),
-    ]..sort((a, b) => b.total.compareTo(a.total))
-      ..take(limit).toList();
+    ]..sort((a, b) => b.total.compareTo(a.total));
+    return list.take(limit).toList();
   }
 
   Set<String> recentShopIds(Duration within) {
