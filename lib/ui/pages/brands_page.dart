@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_widgets.dart';
 import 'brand_detail_page.dart';
@@ -26,9 +27,8 @@ class _BrandsPageState extends State<BrandsPage> {
   }
 
   void _openEditor() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => BrandEditPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => BrandEditPage()));
   }
 
   @override
@@ -51,7 +51,7 @@ class _BrandsPageState extends State<BrandsPage> {
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
+              padding: pagePadding(context, top: 30, bottom: 0),
               sliver: SliverToBoxAdapter(
                 child: PageHeader(
                   kicker: 'BRANDS / 品牌',
@@ -70,16 +70,19 @@ class _BrandsPageState extends State<BrandsPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
+              padding: pagePadding(context, top: 22, bottom: 0),
               sliver: SliverToBoxAdapter(
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: SizedBox(
-                    width: 300,
+                    width: isPhoneWidth(context)
+                        ? MediaQuery.sizeOf(context).width -
+                              pageGutter(context) * 2
+                        : 300,
                     child: SteelField(
-                    controller: _search,
-                    hint: '搜索品牌 / 菜品',
-                    dense: true,
+                      controller: _search,
+                      hint: '搜索品牌 / 菜品',
+                      dense: true,
                       onChanged: (value) => setState(() => _query = value),
                       suffixIcon: Icon(
                         Icons.search_rounded,
@@ -92,14 +95,15 @@ class _BrandsPageState extends State<BrandsPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 18, 24, 52),
+              padding: pagePadding(context, top: 18, bottom: 52),
               sliver: list.isEmpty
                   ? SliverToBoxAdapter(
                       child: app.brands.isEmpty
                           ? EmptyState(
                               icon: Icons.business_rounded,
                               title: '还没有品牌',
-                              hint: '连锁品牌可以统一维护共享菜单和默认价，'
+                              hint:
+                                  '连锁品牌可以统一维护共享菜单和默认价，'
                                   '各门店只覆盖自己不同的价格或加几道特有菜。',
                               action: SteelButton(
                                 label: '创建第一个品牌',
@@ -114,13 +118,12 @@ class _BrandsPageState extends State<BrandsPage> {
                             ),
                     )
                   : SliverGrid(
-                      gridDelegate:
-                          SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 330,
-                            mainAxisExtent: 216,
-                            crossAxisSpacing: 14,
-                            mainAxisSpacing: 14,
-                          ),
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 330,
+                        mainAxisExtent: 216,
+                        crossAxisSpacing: 14,
+                        mainAxisSpacing: 14,
+                      ),
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final brand = list[index];
                         return BrandCard(

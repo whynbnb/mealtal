@@ -9,6 +9,7 @@ import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
 import '../../util/snapshot.dart';
+import '../layout.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 import 'shop_edit_page.dart';
@@ -376,7 +377,7 @@ class _MealEditPageState extends State<MealEditPage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 760),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 22, 24, 72),
+                  padding: pagePadding(context, top: 22, bottom: 72),
                   children: [
                     _shopBlock(app, shop, brand),
                     if (shop != null) ...[

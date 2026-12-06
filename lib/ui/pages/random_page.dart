@@ -1,4 +1,5 @@
 import 'package:mealtal/l10n/app_text.dart';
+
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../../state/app_state.dart';
 import '../../state/dice.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 import 'meal_edit_page.dart';
@@ -59,9 +61,7 @@ class _RandomPageState extends State<RandomPage> {
   }
 
   DiceRequest get _request => DiceRequest(
-    modes: _locked == null
-        ? Set<DiceMode>.unmodifiable(_modes)
-        : {_locked!},
+    modes: _locked == null ? Set<DiceMode>.unmodifiable(_modes) : {_locked!},
     budget: _budgetValue,
     tags: _tags,
     blocked: context.read<AppState>().blockedPicks,
@@ -113,7 +113,8 @@ class _RandomPageState extends State<RandomPage> {
     if (pick == null) return;
     final app = context.read<AppState>();
     final nextBlocked = {...app.blockedPicks, pick.fingerprint};
-    if (DiceEngine(app).candidateCount(_modes, _tags, blocked: nextBlocked) == 0) {
+    if (DiceEngine(app).candidateCount(_modes, _tags, blocked: nextBlocked) ==
+        0) {
       toast(context, '没有其他候选了，先清除「不想吃」再摇');
       return;
     }
@@ -198,7 +199,7 @@ class _RandomPageState extends State<RandomPage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 920),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: pagePadding(context, top: 22, bottom: 64),
                   children: [
                     _controls(app, shownMode),
                     SizedBox(height: 24),
@@ -298,7 +299,9 @@ class _RandomPageState extends State<RandomPage> {
                         ),
                       ),
                       AppText(
-                        entry.total > 0 ? fmtMoney(entry.total) : fmtDate(entry.createdAt),
+                        entry.total > 0
+                            ? fmtMoney(entry.total)
+                            : fmtDate(entry.createdAt),
                         style: T.tiny,
                       ),
                     ],
@@ -312,6 +315,21 @@ class _RandomPageState extends State<RandomPage> {
   }
 
   Widget _controls(AppState app, DiceMode? shownMode) {
+    final phone = isPhoneWidth(context);
+    final modeLabel = shownMode?.label ?? '';
+    final decideLabel = _rollingMode
+        ? '正在换一个方式…'
+        : _locked != null
+        ? '方式定了，点「摇一次」摇具体吃什么'
+        : '上次摇到了 $modeLabel，再摇一次会重新随机方式';
+    final decideButton = SteelButton(
+      label: '换方式',
+      icon: Icons.casino_rounded,
+      kind: SteelButtonKind.ghost,
+      dense: true,
+      expand: phone,
+      onTap: _rolling || _rollingMode ? null : _decideMode,
+    );
     return SteelPanel(
       padding: EdgeInsets.all(18),
       child: Column(
@@ -360,38 +378,47 @@ class _RandomPageState extends State<RandomPage> {
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: Steel.a(Steel.gold, 0.3)),
               ),
-              child: Row(
-                children: [
-                  AppText('这次方式', style: T.kicker),
-                  SizedBox(width: 8),
-                  AnimatedSwitcher(
-                    duration: Duration(milliseconds: 90),
-                    child: TagBadge(
-                      key: ValueKey(shownMode.name),
-                      text: shownMode.label,
-                      color: Steel.gold,
+              child: phone
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            AppText('这次方式', style: T.kicker),
+                            SizedBox(width: 8),
+                            AnimatedSwitcher(
+                              duration: Duration(milliseconds: 90),
+                              child: TagBadge(
+                                key: ValueKey(shownMode.name),
+                                text: shownMode.label,
+                                color: Steel.gold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 7),
+                        AppText(decideLabel, style: T.tiny),
+                        SizedBox(height: 10),
+                        decideButton,
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        AppText('这次方式', style: T.kicker),
+                        SizedBox(width: 8),
+                        AnimatedSwitcher(
+                          duration: Duration(milliseconds: 90),
+                          child: TagBadge(
+                            key: ValueKey(shownMode.name),
+                            text: shownMode.label,
+                            color: Steel.gold,
+                          ),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(child: AppText(decideLabel, style: T.tiny)),
+                        decideButton,
+                      ],
                     ),
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: AppText(
-                      _rollingMode
-                          ? '正在换一个方式…'
-                          : _locked != null
-                          ? '方式定了，点「摇一次」摇具体吃什么'
-                          : '上次摇到了 ${shownMode.label}，再摇一次会重新随机方式',
-                      style: T.tiny,
-                    ),
-                  ),
-                  SteelButton(
-                    label: '换方式',
-                    icon: Icons.casino_rounded,
-                    kind: SteelButtonKind.ghost,
-                    dense: true,
-                    onTap: _rolling || _rollingMode ? null : _decideMode,
-                  ),
-                ],
-              ),
             ),
           ],
           SizedBox(height: 18),
@@ -409,9 +436,7 @@ class _RandomPageState extends State<RandomPage> {
                   hint: '不限',
                   prefixText: '¥ ',
                   dense: true,
-                  keyboardType: TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
                   onChanged: (_) => setState(() {}),
                 ),
               ),
@@ -432,9 +457,7 @@ class _RandomPageState extends State<RandomPage> {
           ),
           if (_budgetValue > 0 && _modes.contains(DiceMode.cook)) ...[
             SizedBox(height: 6),
-            InfoHint(
-              message: '设了价格目标时，做饭会优先摇有价格的菜谱；没设价的菜谱不影响预算。',
-            ),
+            InfoHint(message: '设了价格目标时，做饭会优先摇有价格的菜谱；没设价的菜谱不影响预算。'),
           ],
           SizedBox(height: 18),
           AppText('标签', style: T.kicker),
@@ -538,7 +561,7 @@ class _RandomPageState extends State<RandomPage> {
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: SizedBox(
-              height: 200,
+              height: isPhoneWidth(context) ? 160 : 200,
               width: double.infinity,
               child: SteelImage(
                 name: recipe.cover,
@@ -589,7 +612,10 @@ class _RandomPageState extends State<RandomPage> {
           ],
           if (pick.tagsHit.isNotEmpty) ...[
             SizedBox(height: 8),
-            AppText('命中 ${pick.tagsHit.map((t) => '#$t').join(' ')}', style: T.tiny),
+            AppText(
+              '命中 ${pick.tagsHit.map((t) => '#$t').join(' ')}',
+              style: T.tiny,
+            ),
           ],
           SizedBox(height: 18),
           Wrap(

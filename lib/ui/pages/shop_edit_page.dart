@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/price_editor.dart';
 import '../widgets/steel_widgets.dart';
@@ -283,7 +284,7 @@ class _ShopEditPageState extends State<ShopEditPage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 840),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 22, 24, 72),
+                  padding: pagePadding(context, top: 22, bottom: 72),
                   children: [
                     SteelField(
                       label: '店名',

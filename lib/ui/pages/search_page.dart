@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:mealtal/state/app_state.dart';
+
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 import 'brand_detail_page.dart';
 import 'meal_edit_page.dart';
@@ -177,9 +179,7 @@ class _SearchPageState extends State<SearchPage> {
         );
       }
     }
-    return hits
-        .map((hit) => hit.withScore(_score(query, hit)))
-        .toList()
+    return hits.map((hit) => hit.withScore(_score(query, hit))).toList()
       ..sort((a, b) {
         final byScore = b.score.compareTo(a.score);
         return byScore != 0 ? byScore : a.title.compareTo(b.title);
@@ -227,9 +227,8 @@ class _SearchPageState extends State<SearchPage> {
           MaterialPageRoute<void>(builder: (_) => MealEditPage(meal: meal)),
         );
       case SearchKind.shopping:
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => ShoppingPage()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => ShoppingPage()));
     }
   }
 
@@ -261,51 +260,55 @@ class _SearchPageState extends State<SearchPage> {
             onBack: () => Navigator.of(context).maybePop(),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 860),
-              child: SteelField(
-                controller: _controller,
-                hint: '搜菜名、材料、品牌、店铺、菜品、用餐或购物项',
-                autofocus: true,
-                onChanged: (value) => setState(() => _query = value),
-                onSubmitted: (_) => openFirst(),
-                suffixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 16,
-                  color: Steel.faint,
+            padding: pagePadding(context, top: 16, bottom: 0),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 860),
+                child: SteelField(
+                  controller: _controller,
+                  hint: '搜菜名、材料、品牌、店铺、菜品、用餐或购物项',
+                  autofocus: true,
+                  onChanged: (value) => setState(() => _query = value),
+                  onSubmitted: (_) => openFirst(),
+                  suffixIcon: Icon(
+                    Icons.search_rounded,
+                    size: 16,
+                    color: Steel.faint,
+                  ),
                 ),
               ),
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 860),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  SteelChip(
-                    label: '全部',
-                    dense: true,
-                    selected: _kind == null,
-                    onTap: () => setState(() => _kind = null),
-                  ),
-                  for (final kind in SearchKind.values)
+            padding: pagePadding(context, top: 10, bottom: 0),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 860),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
                     SteelChip(
-                      label: switch (kind) {
-                        SearchKind.recipe => '菜谱',
-                        SearchKind.brand => '品牌',
-                        SearchKind.shop => '店铺',
-                        SearchKind.meal => '用餐',
-                        SearchKind.shopping => '购物',
-                      },
+                      label: '全部',
                       dense: true,
-                      selected: _kind == kind,
-                      onTap: () => setState(() => _kind = kind),
+                      selected: _kind == null,
+                      onTap: () => setState(() => _kind = null),
                     ),
-                ],
+                    for (final kind in SearchKind.values)
+                      SteelChip(
+                        label: switch (kind) {
+                          SearchKind.recipe => '菜谱',
+                          SearchKind.brand => '品牌',
+                          SearchKind.shop => '店铺',
+                          SearchKind.meal => '用餐',
+                          SearchKind.shopping => '购物',
+                        },
+                        dense: true,
+                        selected: _kind == kind,
+                        onTap: () => setState(() => _kind = kind),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -314,7 +317,7 @@ class _SearchPageState extends State<SearchPage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 860),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 24, 24, 56),
+                  padding: pagePadding(context, top: 24, bottom: 56),
                   children: [
                     if (query.isEmpty) ...[
                       EmptyState(
@@ -349,8 +352,7 @@ class _SearchPageState extends State<SearchPage> {
                           ],
                         ),
                       ],
-                    ]
-                    else if (visible.isEmpty)
+                    ] else if (visible.isEmpty)
                       EmptyState(
                         icon: Icons.search_off_rounded,
                         title: '没有找到相关记录',

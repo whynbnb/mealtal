@@ -227,5 +227,14 @@ ThemeData buildSteelTheme({required bool light}) {
         TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
       },
     ),
+    // 手机上不再用默认的 40 左右边距，弹窗能多留出可用宽度。
+    dialogTheme: DialogThemeData(
+      backgroundColor: palette.panel,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: palette.lineHi),
+      ),
+    ),
   );
 }

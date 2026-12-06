@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_widgets.dart';
 import 'recipe_detail_page.dart';
@@ -65,9 +66,8 @@ class _RecipesPageState extends State<RecipesPage> {
   }
 
   void _openEditor() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => RecipeEditPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => RecipeEditPage()));
   }
 
   @override
@@ -83,7 +83,7 @@ class _RecipesPageState extends State<RecipesPage> {
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
+              padding: pagePadding(context, top: 30, bottom: 0),
               sliver: SliverToBoxAdapter(
                 child: PageHeader(
                   kicker: 'RECIPES / 菜谱',
@@ -102,9 +102,7 @@ class _RecipesPageState extends State<RecipesPage> {
                       icon: Icons.shopping_basket_outlined,
                       kind: SteelButtonKind.ghost,
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ShoppingPage(),
-                        ),
+                        MaterialPageRoute<void>(builder: (_) => ShoppingPage()),
                       ),
                     ),
                   ],
@@ -112,39 +110,47 @@ class _RecipesPageState extends State<RecipesPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
+              padding: pagePadding(context, top: 22, bottom: 0),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 258,
-                          child: SteelField(
-                            controller: _search,
-                            hint: '搜索菜名 / 材料 / 标签',
-                            dense: true,
-                            onChanged: (value) =>
-                                setState(() => _query = value),
-                            suffixIcon: Icon(
-                              Icons.search_rounded,
-                              size: 16,
-                              color: Steel.faint,
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final searchWidth =
+                            constraints.maxWidth < phoneBreakpoint
+                            ? constraints.maxWidth
+                            : 258.0;
+                        return Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: searchWidth,
+                              child: SteelField(
+                                controller: _search,
+                                hint: '搜索菜名 / 材料 / 标签',
+                                dense: true,
+                                onChanged: (value) =>
+                                    setState(() => _query = value),
+                                suffixIcon: Icon(
+                                  Icons.search_rounded,
+                                  size: 16,
+                                  color: Steel.faint,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        for (var i = 0; i < _sorts.length; i++)
-                          SteelChip(
-                            label: _sorts[i],
-                            dense: true,
-                            selected: _sort == i,
-                            onTap: () => setState(() => _sort = i),
-                          ),
-                      ],
+                            for (var i = 0; i < _sorts.length; i++)
+                              SteelChip(
+                                label: _sorts[i],
+                                dense: true,
+                                selected: _sort == i,
+                                onTap: () => setState(() => _sort = i),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     if (tags.isNotEmpty) ...[
                       SizedBox(height: 12),
@@ -173,7 +179,7 @@ class _RecipesPageState extends State<RecipesPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 18, 24, 52),
+              padding: pagePadding(context, top: 18, bottom: 52),
               sliver: list.isEmpty
                   ? SliverToBoxAdapter(
                       child: app.recipes.isEmpty
@@ -194,13 +200,12 @@ class _RecipesPageState extends State<RecipesPage> {
                             ),
                     )
                   : SliverGrid(
-                      gridDelegate:
-                          SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 340,
-                            mainAxisExtent: 250,
-                            crossAxisSpacing: 14,
-                            mainAxisSpacing: 14,
-                          ),
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 340,
+                        mainAxisExtent: 250,
+                        crossAxisSpacing: 14,
+                        mainAxisSpacing: 14,
+                      ),
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final recipe = list[index];
                         return RecipeCard(

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../data/image_store.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 
 enum _MediaFilter { all, referenced, orphan }
@@ -97,7 +98,7 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 820),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 24, 24, 56),
+                  padding: pagePadding(context, top: 24, bottom: 56),
                   children: [
                     SteelPanel(
                       padding: EdgeInsets.all(16),

@@ -336,14 +336,8 @@ class SteelField extends StatelessWidget {
         ),
         suffixIcon: suffixIcon == null
             ? null
-            : Padding(
-                padding: EdgeInsets.only(right: 10),
-                child: suffixIcon,
-              ),
-        suffixIconConstraints: BoxConstraints(
-          minWidth: 28,
-          minHeight: 28,
-        ),
+            : Padding(padding: EdgeInsets.only(right: 10), child: suffixIcon),
+        suffixIconConstraints: BoxConstraints(minWidth: 28, minHeight: 28),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
           borderSide: BorderSide(color: Steel.line),
@@ -408,9 +402,7 @@ class SteelChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: animate
-              ? Duration(milliseconds: 120)
-              : Duration.zero,
+          duration: animate ? Duration(milliseconds: 120) : Duration.zero,
           padding: EdgeInsets.symmetric(
             horizontal: dense ? 10 : 12,
             vertical: dense ? 6 : 8,
@@ -586,7 +578,12 @@ class PageHeader extends StatelessWidget {
             AppText(title, style: T.h1),
             if (subtitle != null && !english) ...[
               SizedBox(height: 8),
-              AppText(subtitle!, style: T.body),
+              AppText(
+                subtitle!,
+                style: T.body,
+                maxLines: narrow ? 2 : null,
+                overflow: narrow ? TextOverflow.ellipsis : null,
+              ),
             ],
           ],
         );
@@ -725,10 +722,7 @@ class SteelTopBar extends StatelessWidget {
                   back,
                   if (onBack != null) SizedBox(width: 6),
                   titleBlock(),
-                  if (actions.isNotEmpty) ...[
-                    SizedBox(width: 10),
-                    actionRow(),
-                  ],
+                  if (actions.isNotEmpty) ...[SizedBox(width: 10), actionRow()],
                 ],
               ),
             );
@@ -798,7 +792,6 @@ Future<bool> confirmAction(
     barrierColor: Steel.a(Colors.black, 0.62),
     builder: (ctx) => Dialog(
       backgroundColor: Steel.panel,
-      insetPadding: EdgeInsets.all(24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: Steel.lineHi),

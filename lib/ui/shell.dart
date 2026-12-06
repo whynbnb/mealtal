@@ -57,7 +57,10 @@ class _ShellPageState extends State<ShellPage> {
     ]..removeWhere((index) => index < 0);
 
     final pages = <Widget>[
-      DashboardPage(onNavigate: _go, onMore: () => MoreSheet.show(context, _go)),
+      DashboardPage(
+        onNavigate: _go,
+        onMore: () => MoreSheet.show(context, _go),
+      ),
       RecipesPage(),
       BrandsPage(),
       ShopsPage(),
@@ -69,48 +72,52 @@ class _ShellPageState extends State<ShellPage> {
     return Focus(
       autofocus: true,
       child: CallbackShortcuts(
-      bindings: {
-        SingleActivator(LogicalKeyboardKey.keyK, meta: true): _openCommands,
-        SingleActivator(LogicalKeyboardKey.keyK, control: true): _openCommands,
-      },
-      child: Scaffold(
-        backgroundColor: Steel.bg,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: _GridPainter())),
-          ),
-          Positioned(
-            top: 12,
-            right: wide ? 248 : 12,
-            child: _TimerBadge(),
-          ),
-          Row(
+        bindings: {
+          SingleActivator(LogicalKeyboardKey.keyK, meta: true): _openCommands,
+          SingleActivator(LogicalKeyboardKey.keyK, control: true):
+              _openCommands,
+        },
+        child: Scaffold(
+          backgroundColor: Steel.bg,
+          body: Stack(
             children: [
-              if (wide)
-                _Sidebar(
-                  index: _index,
-                  onSelect: _go,
-                  onCommands: _openCommands,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _GridPainter()),
                 ),
-              Expanded(
-                child: SafeArea(
-                  bottom: false,
-                  child: IndexedStack(index: _index, children: pages),
-                ),
+              ),
+              Positioned(
+                top: wide ? 12 : null,
+                bottom: wide ? null : 12,
+                right: wide ? 248 : 16,
+                child: _TimerBadge(),
+              ),
+              Row(
+                children: [
+                  if (wide)
+                    _Sidebar(
+                      index: _index,
+                      onSelect: _go,
+                      onCommands: _openCommands,
+                    ),
+                  Expanded(
+                    child: SafeArea(
+                      bottom: false,
+                      child: IndexedStack(index: _index, children: pages),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-        bottomNavigationBar: wide
-            ? null
-            : _BottomBar(
-              indices: tabIndices,
-              index: _index,
-              onSelect: _go,
-              onMore: () => MoreSheet.show(context, _go),
-            ),
+          bottomNavigationBar: wide
+              ? null
+              : _BottomBar(
+                  indices: tabIndices,
+                  index: _index,
+                  onSelect: _go,
+                  onMore: () => MoreSheet.show(context, _go),
+                ),
         ),
       ),
     );
@@ -314,25 +321,41 @@ class _BottomBar extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onSelect(i),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _navItems[i].icon,
-                          size: 19,
-                          color: i == index ? Steel.ember : Steel.faint,
-                        ),
-                        SizedBox(height: 4),
-                        AppText(
-                          _navItems[i].label,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
+                    child: AnimatedContainer(
+                      duration: Duration(milliseconds: 150),
+                      curve: Curves.easeOut,
+                      margin: EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: i == index
+                            ? Steel.a(Steel.ember, 0.09)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _navItems[i].icon,
+                            size: 19,
                             color: i == index ? Steel.ember : Steel.faint,
                           ),
-                        ),
-                      ],
+                          SizedBox(height: 4),
+                          AppText(
+                            _navItems[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: i == index
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              letterSpacing: 0.6,
+                              color: i == index ? Steel.ember : Steel.faint,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -344,25 +367,37 @@ class _BottomBar extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onMore,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.more_horiz_rounded,
-                          size: 19,
-                          color: Steel.ember,
-                        ),
-                        SizedBox(height: 4),
-                        AppText(
-                          '更多',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
+                    child: AnimatedContainer(
+                      duration: Duration(milliseconds: 150),
+                      curve: Curves.easeOut,
+                      margin: EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Steel.a(Steel.ember, 0.09),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.more_horiz_rounded,
+                            size: 19,
                             color: Steel.ember,
                           ),
-                        ),
-                      ],
+                          SizedBox(height: 4),
+                          AppText(
+                            '更多',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              color: Steel.ember,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -372,7 +407,6 @@ class _BottomBar extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _TimerBadge extends StatelessWidget {
@@ -392,9 +426,9 @@ class _TimerBadge extends StatelessWidget {
         return MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const TimerPage()),
-            ),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const TimerPage())),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
@@ -442,14 +476,15 @@ class _GridPainter extends CustomPainter {
     }
 
     final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [Steel.a(Steel.ember, 0.10), Colors.transparent],
-      ).createShader(
-        Rect.fromCircle(
-          center: Offset(size.width * 0.72, -90),
-          radius: 520,
-        ),
-      );
+      ..shader =
+          RadialGradient(
+            colors: [Steel.a(Steel.ember, 0.10), Colors.transparent],
+          ).createShader(
+            Rect.fromCircle(
+              center: Offset(size.width * 0.72, -90),
+              radius: 520,
+            ),
+          );
     canvas.drawRect(Offset.zero & size, glow);
   }
 

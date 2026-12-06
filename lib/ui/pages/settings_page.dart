@@ -1,4 +1,5 @@
 import 'package:mealtal/l10n/app_text.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import '../../data/image_store.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 import 'duplicate_merge_page.dart';
 import 'media_cleanup_page.dart';
@@ -148,9 +150,7 @@ class SettingsPage extends StatelessWidget {
       late Map<String, dynamic> decoded;
       List<({String name, Uint8List bytes})> media = const [];
       if (isZip) {
-        final extracted = BackupZip.extract(
-          await File(path).readAsBytes(),
-        );
+        final extracted = BackupZip.extract(await File(path).readAsBytes());
         decoded = extracted.data;
         media = extracted.media;
       } else {
@@ -169,10 +169,7 @@ class SettingsPage extends StatelessWidget {
       }
       await app.importData(decoded, overwrite: overwrite);
       if (!context.mounted) return;
-      toast(
-        context,
-        overwrite ? '已覆盖导入备份' : '已合并导入备份',
-      );
+      toast(context, overwrite ? '已覆盖导入备份' : '已合并导入备份');
     } catch (e) {
       if (!context.mounted) return;
       toast(context, '导入失败：$e');
@@ -213,7 +210,7 @@ class SettingsPage extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 900),
         child: ListView(
-          padding: EdgeInsets.fromLTRB(24, 30, 24, 64),
+          padding: pagePadding(context, top: 30, bottom: 64),
           children: [
             PageHeader(
               kicker: 'SYSTEM / 设置',
@@ -224,38 +221,54 @@ class SettingsPage extends StatelessWidget {
             SectionLabel(text: '数据 · DATA'),
             SizedBox(height: 12),
             SteelPanel(
-              padding: EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _Count(
-                      label: '菜谱',
-                      value: '${app.recipeCount}',
-                      unit: '道',
-                    ),
-                  ),
-                  Expanded(
-                    child: _Count(
-                      label: '品牌',
-                      value: '${app.brandCount}',
-                      unit: '个',
-                    ),
-                  ),
-                  Expanded(
-                    child: _Count(
-                      label: '店铺',
-                      value: '${app.shopCount}',
-                      unit: '家',
-                    ),
-                  ),
-                  Expanded(
-                    child: _Count(
-                      label: '用餐',
-                      value: '${app.mealCount}',
-                      unit: '顿',
-                    ),
-                  ),
-                ],
+              padding: EdgeInsets.all(isPhoneWidth(context) ? 14 : 18),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const gap = 12.0;
+                  final columns = constraints.maxWidth < phoneBreakpoint
+                      ? 2
+                      : 4;
+                  final width =
+                      (constraints.maxWidth - gap * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: columns == 2 ? 18 : 0,
+                    children: [
+                      SizedBox(
+                        width: width,
+                        child: _Count(
+                          label: '菜谱',
+                          value: '${app.recipeCount}',
+                          unit: '道',
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _Count(
+                          label: '品牌',
+                          value: '${app.brandCount}',
+                          unit: '个',
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _Count(
+                          label: '店铺',
+                          value: '${app.shopCount}',
+                          unit: '家',
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _Count(
+                          label: '用餐',
+                          value: '${app.mealCount}',
+                          unit: '顿',
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             SizedBox(height: 28),
@@ -303,17 +316,14 @@ class SettingsPage extends StatelessWidget {
             SectionLabel(text: '回收站 · TRASH'),
             SizedBox(height: 12),
             SteelPanel(
-              padding: EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppText(
-                      '回收站里有 ${app.trash.length} 条记录。删除的菜谱、品牌、店铺和用餐都能从这里恢复。',
-                      style: T.small,
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  SteelButton(
+              padding: EdgeInsets.all(isPhoneWidth(context) ? 14 : 18),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final text = AppText(
+                    '回收站里有 ${app.trash.length} 条记录。删除的菜谱、品牌、店铺和用餐都能从这里恢复。',
+                    style: T.small,
+                  );
+                  final button = SteelButton(
                     label: '打开回收站',
                     icon: Icons.restore_from_trash_rounded,
                     kind: SteelButtonKind.ghost,
@@ -323,8 +333,21 @@ class SettingsPage extends StatelessWidget {
                         builder: (_) => const TrashPage(),
                       ),
                     ),
-                  ),
-                ],
+                  );
+                  if (constraints.maxWidth < 520) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [text, SizedBox(height: 12), button],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: text),
+                      SizedBox(width: 12),
+                      button,
+                    ],
+                  );
+                },
               ),
             ),
             SizedBox(height: 28),
@@ -335,8 +358,11 @@ class SettingsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText('系统跟随设备的语言；手动选择后立刻生效。',
-                      style: T.small, hideInEnglish: true),
+                  AppText(
+                    '系统跟随设备的语言；手动选择后立刻生效。',
+                    style: T.small,
+                    hideInEnglish: true,
+                  ),
                   SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -366,8 +392,7 @@ class SettingsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText('系统跟随设备的明暗设置。',
-                      style: T.small, hideInEnglish: true),
+                  AppText('系统跟随设备的明暗设置。', style: T.small, hideInEnglish: true),
                   SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -455,10 +480,7 @@ class SettingsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText(
-                    '随机决定时避开最近 N 天吃过的店和菜。候选全被过滤掉时会自动放宽。',
-                    style: T.small,
-                  ),
+                  AppText('随机决定时避开最近 N 天吃过的店和菜。候选全被过滤掉时会自动放宽。', style: T.small),
                   SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -553,24 +575,31 @@ class SettingsPage extends StatelessWidget {
             SectionLabel(text: '危险操作 · DANGER'),
             SizedBox(height: 12),
             SteelPanel(
-              padding: EdgeInsets.all(18),
+              padding: EdgeInsets.all(isPhoneWidth(context) ? 14 : 18),
               borderColor: Steel.a(Steel.red, 0.28),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppText(
-                      '清空本机上的全部记录。这个操作不可撤销。',
-                      style: T.small,
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  SteelButton(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final text = AppText('清空本机上的全部记录。这个操作不可撤销。', style: T.small);
+                  final button = SteelButton(
                     label: '清空数据',
                     icon: Icons.delete_forever_outlined,
                     kind: SteelButtonKind.danger,
                     onTap: () => _clear(context),
-                  ),
-                ],
+                  );
+                  if (constraints.maxWidth < 520) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [text, SizedBox(height: 12), button],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: text),
+                      SizedBox(width: 12),
+                      button,
+                    ],
+                  );
+                },
               ),
             ),
             SizedBox(height: 28),
@@ -581,10 +610,12 @@ class SettingsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(width: 6, height: 26, color: Steel.ember),
-                      SizedBox(width: 10),
                       AppText(
                         AppInfo.name,
                         style: TextStyle(
@@ -594,8 +625,10 @@ class SettingsPage extends StatelessWidget {
                           color: Steel.text,
                         ),
                       ),
-                      SizedBox(width: 10),
-                      AppText('MEALTAL · ${AppInfo.versionLabel}', style: T.mono),
+                      AppText(
+                        'MEALTAL · ${AppInfo.versionLabel}',
+                        style: T.mono,
+                      ),
                     ],
                   ),
                   SizedBox(height: 12),
@@ -718,11 +751,7 @@ class _NavRow extends StatelessWidget {
 }
 
 class _Count extends StatelessWidget {
-  const _Count({
-    required this.label,
-    required this.value,
-    required this.unit,
-  });
+  const _Count({required this.label, required this.value, required this.unit});
 
   final String label;
   final String value;
@@ -738,10 +767,7 @@ class _Count extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            AppText(
-              value,
-              style: T.number.copyWith(fontSize: 26),
-            ),
+            AppText(value, style: T.number.copyWith(fontSize: 26)),
             SizedBox(width: 4),
             if (!context.watch<AppState>().isEnglish)
               Padding(

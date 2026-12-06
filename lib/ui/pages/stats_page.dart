@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 
 class StatsPage extends StatefulWidget {
@@ -22,6 +23,7 @@ class _StatsPageState extends State<StatsPage> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final phone = isPhoneWidth(context);
     final month = _month;
     final months = app.monthlyStats(6, end: month ?? DateTime.now());
     final shops = app.shopSpending(month: month);
@@ -59,7 +61,7 @@ class _StatsPageState extends State<StatsPage> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 1180),
         child: ListView(
-          padding: EdgeInsets.fromLTRB(24, 30, 24, 56),
+          padding: pagePadding(context, top: 30, bottom: 56),
           children: [
             PageHeader(
               kicker: 'STATS / 统计',
@@ -69,67 +71,134 @@ class _StatsPageState extends State<StatsPage> {
                   '数据全部来自本机记录',
             ),
             SizedBox(height: 18),
-            Row(
-              children: [
-                SteelIconButton(
-                  icon: Icons.chevron_left_rounded,
-                  onTap: () {
-                    final base = _month ?? DateTime.now();
-                    setState(
-                      () => _month = DateTime(base.year, base.month - 1),
-                    );
-                  },
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Center(
-                    child: AppText(
-                      _allTime
-                          ? '全部时间'
-                          : '${_month!.year} 年 ${_month!.month} 月',
-                      style: T.bodyStrong,
+            if (phone)
+              Column(
+                children: [
+                  Row(
+                    children: [
+                      SteelIconButton(
+                        icon: Icons.chevron_left_rounded,
+                        onTap: () {
+                          final base = _month ?? DateTime.now();
+                          setState(
+                            () => _month = DateTime(base.year, base.month - 1),
+                          );
+                        },
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Center(
+                          child: AppText(
+                            _allTime
+                                ? '全部时间'
+                                : '${_month!.year} 年 ${_month!.month} 月',
+                            style: T.bodyStrong,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      SteelIconButton(
+                        icon: Icons.chevron_right_rounded,
+                        onTap: () {
+                          final base = _month ?? DateTime.now();
+                          setState(
+                            () => _month = DateTime(base.year, base.month + 1),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SteelChip(
+                          label: '全部时间',
+                          dense: true,
+                          selected: _allTime,
+                          onTap: () => setState(() => _month = null),
+                        ),
+                        SteelChip(
+                          label: '本月',
+                          dense: true,
+                          selected:
+                              !_allTime &&
+                              _month!.year == DateTime.now().year &&
+                              _month!.month == DateTime.now().month,
+                          onTap: () {
+                            final now = DateTime.now();
+                            setState(
+                              () => _month = DateTime(now.year, now.month),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                SizedBox(width: 8),
-                SteelIconButton(
-                  icon: Icons.chevron_right_rounded,
-                  onTap: () {
-                    final base = _month ?? DateTime.now();
-                    setState(
-                      () => _month = DateTime(base.year, base.month + 1),
-                    );
-                  },
-                ),
-                SizedBox(width: 8),
-                SteelChip(
-                  label: '全部时间',
-                  dense: true,
-                  selected: _allTime,
-                  onTap: () => setState(() => _month = null),
-                ),
-                SizedBox(width: 8),
-                SteelChip(
-                  label: '本月',
-                  dense: true,
-                  selected: !_allTime &&
-                      _month!.year == DateTime.now().year &&
-                      _month!.month == DateTime.now().month,
-                  onTap: () {
-                    final now = DateTime.now();
-                    setState(
-                      () => _month = DateTime(now.year, now.month),
-                    );
-                  },
-                ),
-              ],
-            ),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  SteelIconButton(
+                    icon: Icons.chevron_left_rounded,
+                    onTap: () {
+                      final base = _month ?? DateTime.now();
+                      setState(
+                        () => _month = DateTime(base.year, base.month - 1),
+                      );
+                    },
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Center(
+                      child: AppText(
+                        _allTime
+                            ? '全部时间'
+                            : '${_month!.year} 年 ${_month!.month} 月',
+                        style: T.bodyStrong,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  SteelIconButton(
+                    icon: Icons.chevron_right_rounded,
+                    onTap: () {
+                      final base = _month ?? DateTime.now();
+                      setState(
+                        () => _month = DateTime(base.year, base.month + 1),
+                      );
+                    },
+                  ),
+                  SizedBox(width: 8),
+                  SteelChip(
+                    label: '全部时间',
+                    dense: true,
+                    selected: _allTime,
+                    onTap: () => setState(() => _month = null),
+                  ),
+                  SizedBox(width: 8),
+                  SteelChip(
+                    label: '本月',
+                    dense: true,
+                    selected:
+                        !_allTime &&
+                        _month!.year == DateTime.now().year &&
+                        _month!.month == DateTime.now().month,
+                    onTap: () {
+                      final now = DateTime.now();
+                      setState(() => _month = DateTime(now.year, now.month));
+                    },
+                  ),
+                ],
+              ),
             SizedBox(height: 18),
             LayoutBuilder(
               builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 880
-                    ? 4
-                    : (constraints.maxWidth >= 520 ? 2 : 1);
+                final columns = constraints.maxWidth >= 880 ? 4 : 2;
                 const gap = 12.0;
                 final width =
                     (constraints.maxWidth - gap * (columns - 1)) / columns;
@@ -139,6 +208,7 @@ class _StatsPageState extends State<StatsPage> {
                   runSpacing: gap,
                   children: [
                     SizedBox(
+                      key: const ValueKey<String>('stats-tile-0'),
                       width: width,
                       child: _Tile(
                         label: _allTime ? '总花销' : '当月花销',
@@ -148,6 +218,7 @@ class _StatsPageState extends State<StatsPage> {
                       ),
                     ),
                     SizedBox(
+                      key: const ValueKey<String>('stats-tile-1'),
                       width: width,
                       child: _Tile(
                         label: '平均每顿',
@@ -157,6 +228,7 @@ class _StatsPageState extends State<StatsPage> {
                       ),
                     ),
                     SizedBox(
+                      key: const ValueKey<String>('stats-tile-2'),
                       width: width,
                       child: _Tile(
                         label: '平均评分',
@@ -166,6 +238,7 @@ class _StatsPageState extends State<StatsPage> {
                       ),
                     ),
                     SizedBox(
+                      key: const ValueKey<String>('stats-tile-3'),
                       width: width,
                       child: _Tile(
                         label: '店铺 / 品牌',
@@ -318,8 +391,7 @@ class _StatsPageState extends State<StatsPage> {
                 items: app.dishSpending(month: month),
                 name: (item) => item.name,
                 value: (item) => item.total,
-                trailing: (item) =>
-                    '${fmtMoney(item.total)} · ${item.count} 份',
+                trailing: (item) => '${fmtMoney(item.total)} · ${item.count} 份',
               ),
             ),
           ],
@@ -328,7 +400,11 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  Future<void> _editBudget(BuildContext context, DateTime? month, double budget) async {
+  Future<void> _editBudget(
+    BuildContext context,
+    DateTime? month,
+    double budget,
+  ) async {
     final app = context.read<AppState>();
     final controller = TextEditingController(
       text: budget <= 0 ? '' : budget.toStringAsFixed(0),
@@ -430,8 +506,10 @@ class _StatsPageState extends State<StatsPage> {
                           SteelChip(
                             label: '¥${fmtMoneyShort(value)}',
                             dense: true,
-                            onTap: () =>
-                                app.setBudgetFor(month ?? DateTime.now(), value),
+                            onTap: () => app.setBudgetFor(
+                              month ?? DateTime.now(),
+                              value,
+                            ),
                           ),
                       ],
                     ),

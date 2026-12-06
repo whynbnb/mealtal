@@ -7,6 +7,7 @@ import '../../data/image_store.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
 
@@ -134,7 +135,7 @@ class _BrandEditPageState extends State<BrandEditPage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 840),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 22, 24, 72),
+                  padding: pagePadding(context, top: 22, bottom: 72),
                   children: [
                     SizedBox(
                       height: 190,

@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
@@ -43,7 +44,10 @@ class ShopDetailPage extends StatelessWidget {
     }
 
     final meals = app.mealsForShop(shop.id);
-    final spend = meals.fold<double>(0, (sum, item) => sum + item.effectiveTotal);
+    final spend = meals.fold<double>(
+      0,
+      (sum, item) => sum + item.effectiveTotal,
+    );
     final brand = app.brand(shop.brandId);
     final menu = app.menuForShop(shop);
     final similar = app.similarShops(shop);
@@ -110,29 +114,20 @@ class ShopDetailPage extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 900),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: pagePadding(context, top: 22, bottom: 64),
                   children: [
                     if (shop.closed) ...[
                       SteelPanel(
                         padding: EdgeInsets.all(14),
                         color: Steel.a(Steel.red, 0.06),
                         borderColor: Steel.a(Steel.red, 0.35),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.do_not_disturb_on_outlined,
-                              size: 18,
-                              color: Steel.red,
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: AppText(
-                                '这家店已标记歇业。历史与菜单都保留，但不会再出现在同类推荐里，也不能记新的用餐。',
-                                style: T.small,
-                              ),
-                            ),
-                            SizedBox(width: 12),
-                            SteelButton(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final text = AppText(
+                              '这家店已标记歇业。历史与菜单都保留，但不会再出现在同类推荐里，也不能记新的用餐。',
+                              style: T.small,
+                            );
+                            final button = SteelButton(
                               label: '重新营业',
                               kind: SteelButtonKind.ghost,
                               dense: true,
@@ -147,8 +142,40 @@ class ShopDetailPage extends StatelessWidget {
                                   toast(context, '已重新营业');
                                 }
                               },
-                            ),
-                          ],
+                            );
+                            final icon = Icon(
+                              Icons.do_not_disturb_on_outlined,
+                              size: 18,
+                              color: Steel.red,
+                            );
+                            if (constraints.maxWidth < 520) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      icon,
+                                      SizedBox(width: 10),
+                                      Expanded(child: text),
+                                    ],
+                                  ),
+                                  SizedBox(height: 12),
+                                  button,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                icon,
+                                SizedBox(width: 10),
+                                Expanded(child: text),
+                                SizedBox(width: 12),
+                                button,
+                              ],
+                            );
+                          },
                         ),
                       ),
                       SizedBox(height: 16),
@@ -156,7 +183,7 @@ class ShopDetailPage extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: SizedBox(
-                        height: 300,
+                        height: isPhoneWidth(context) ? 190 : 300,
                         width: double.infinity,
                         child: SteelImage(
                           name: shop.cover,
@@ -292,17 +319,7 @@ class ShopDetailPage extends StatelessWidget {
                       if (brandMenu.isEmpty)
                         AppText('品牌还没有共享菜品。', style: T.small)
                       else
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            for (final entry in brandMenu)
-                              SizedBox(
-                                width: 272,
-                                child: _MenuTile(entry: entry),
-                              ),
-                          ],
-                        ),
+                        _MenuGrid(entries: brandMenu),
                       SizedBox(height: 30),
                     ],
                     SectionLabel(
@@ -335,22 +352,9 @@ class ShopDetailPage extends StatelessWidget {
                         ],
                       )
                     else if (ownMenu.isEmpty)
-                      AppText(
-                        '本店没有额外菜品，全部来自品牌共享菜单。',
-                        style: T.small,
-                      )
+                      AppText('本店没有额外菜品，全部来自品牌共享菜单。', style: T.small)
                     else
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          for (final entry in ownMenu)
-                            SizedBox(
-                              width: 272,
-                              child: _MenuTile(entry: entry),
-                            ),
-                        ],
-                      ),
+                      _MenuGrid(entries: ownMenu),
                     SizedBox(height: 30),
                     SectionLabel(
                       text: '在这吃过 · MEALS',
@@ -396,8 +400,7 @@ class ShopDetailPage extends StatelessWidget {
                             dishCount: app.menuForShop(item).length,
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    ShopDetailPage(shopId: item.id),
+                                builder: (_) => ShopDetailPage(shopId: item.id),
                               ),
                             ),
                           ),
@@ -459,13 +462,38 @@ class _InfoRow extends StatelessWidget {
             child: AppText(label, style: T.tiny.copyWith(height: 1.7)),
           ),
           Expanded(
-            child: AppText(
-              value,
-              style: T.bodyStrong.copyWith(fontSize: 13),
-            ),
+            child: AppText(value, style: T.bodyStrong.copyWith(fontSize: 13)),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MenuGrid extends StatelessWidget {
+  const _MenuGrid({required this.entries});
+
+  final List<MenuEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = constraints.maxWidth < phoneBreakpoint
+            ? constraints.maxWidth
+            : 272.0;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final entry in entries)
+              SizedBox(
+                width: tileWidth,
+                child: _MenuTile(entry: entry),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -13,6 +13,7 @@ import 'recipe_edit_page.dart';
 import 'shopping_page.dart';
 import 'timer_page.dart';
 import '../../util/snapshot.dart';
+import '../layout.dart';
 
 class RecipeDetailPage extends StatelessWidget {
   static final GlobalKey _shotKey = GlobalKey();
@@ -48,217 +49,228 @@ class RecipeDetailPage extends StatelessWidget {
     return RepaintBoundary(
       key: _shotKey,
       child: Scaffold(
-      backgroundColor: Steel.bg,
-      body: Column(
-        children: [
-          SteelTopBar(
-            kicker: 'RECIPE / 菜谱',
-            title: recipe.title,
-            onBack: () => Navigator.of(context).maybePop(),
-            actions: [
-              SteelButton(
-                label: '存图',
-                icon: Icons.image_outlined,
-                kind: SteelButtonKind.ghost,
-                dense: true,
-                onTap: () async {
-                  try {
-                    final path = await saveSnapshot(_shotKey, recipe.title);
-                    if (context.mounted) toast(context, '已保存到 $path');
-                  } catch (e) {
-                    if (context.mounted) toast(context, '保存失败：$e');
-                  }
-                },
-              ),
-              SteelButton(
-                label: '做菜',
-                icon: Icons.play_arrow_rounded,
-                kind: SteelButtonKind.ghost,
-                dense: true,
-                onTap: recipe.steps.isEmpty
-                    ? null
-                    : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => CookingModePage(recipeId: recipe.id),
-                      ),
-                    ),
-              ),
-              SteelButton(
-                label: '清单',
-                icon: Icons.shopping_basket_outlined,
-                kind: SteelButtonKind.ghost,
-                dense: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ShoppingPage(),
+        backgroundColor: Steel.bg,
+        body: Column(
+          children: [
+            SteelTopBar(
+              kicker: 'RECIPE / 菜谱',
+              title: recipe.title,
+              onBack: () => Navigator.of(context).maybePop(),
+              actions: [
+                SteelButton(
+                  label: '存图',
+                  icon: Icons.image_outlined,
+                  kind: SteelButtonKind.ghost,
+                  dense: true,
+                  onTap: () async {
+                    try {
+                      final path = await saveSnapshot(_shotKey, recipe.title);
+                      if (context.mounted) toast(context, '已保存到 $path');
+                    } catch (e) {
+                      if (context.mounted) toast(context, '保存失败：$e');
+                    }
+                  },
+                ),
+                SteelButton(
+                  label: '做菜',
+                  icon: Icons.play_arrow_rounded,
+                  kind: SteelButtonKind.ghost,
+                  dense: true,
+                  onTap: recipe.steps.isEmpty
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                CookingModePage(recipeId: recipe.id),
+                          ),
+                        ),
+                ),
+                SteelButton(
+                  label: '清单',
+                  icon: Icons.shopping_basket_outlined,
+                  kind: SteelButtonKind.ghost,
+                  dense: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => ShoppingPage()),
                   ),
                 ),
-              ),
-              SteelButton(
-                label: '编辑',
-                icon: Icons.edit_rounded,
-                kind: SteelButtonKind.ghost,
-                dense: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => RecipeEditPage(recipe: recipe),
+                SteelButton(
+                  label: '编辑',
+                  icon: Icons.edit_rounded,
+                  kind: SteelButtonKind.ghost,
+                  dense: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => RecipeEditPage(recipe: recipe),
+                    ),
                   ),
                 ),
-              ),
-              SteelButton(
-                label: '删除',
-                icon: Icons.delete_outline_rounded,
-                kind: SteelButtonKind.danger,
-                dense: true,
-                onTap: () async {
-                  final ok = await confirmAction(
-                    context,
-                    title: '删除这道菜谱？',
-                    message: '「${recipe.title}」的材料、步骤和图片记录都会被移除，会先放进回收站，可从设置里的回收站恢复。',
-                    confirmLabel: '删除',
-                    danger: true,
-                  );
-                  if (!ok || !context.mounted) return;
-                  await app.deleteRecipe(recipe.id);
-                  if (context.mounted) Navigator.of(context).maybePop();
-                },
-              ),
-            ],
-          ),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 900),
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        height: 320,
-                        width: double.infinity,
-                        child: SteelImage(
-                          name: recipe.cover,
-                          icon: Icons.local_dining_rounded,
+                SteelButton(
+                  label: '删除',
+                  icon: Icons.delete_outline_rounded,
+                  kind: SteelButtonKind.danger,
+                  dense: true,
+                  onTap: () async {
+                    final ok = await confirmAction(
+                      context,
+                      title: '删除这道菜谱？',
+                      message:
+                          '「${recipe.title}」的材料、步骤和图片记录都会被移除，会先放进回收站，可从设置里的回收站恢复。',
+                      confirmLabel: '删除',
+                      danger: true,
+                    );
+                    if (!ok || !context.mounted) return;
+                    await app.deleteRecipe(recipe.id);
+                    if (context.mounted) Navigator.of(context).maybePop();
+                  },
+                ),
+              ],
+            ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 900),
+                  child: ListView(
+                    padding: pagePadding(context, top: 22, bottom: 64),
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          height: isPhoneWidth(context) ? 200 : 320,
+                          width: double.infinity,
+                          child: SteelImage(
+                            name: recipe.cover,
+                            icon: Icons.local_dining_rounded,
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 22),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: AppText(recipe.title, style: T.h1)),
-                        if (recipe.rating > 0) ...[
-                          SizedBox(width: 12),
-                          Padding(
-                            padding: EdgeInsets.only(top: 6),
-                            child: RatingStars(value: recipe.rating, size: 17),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (recipe.summary.isNotEmpty) ...[
-                      SizedBox(height: 8),
-                      AppText(recipe.summary, style: T.body),
-                    ],
-                    SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (recipe.minutes > 0)
-                          _Meta(
-                            icon: Icons.timer_outlined,
-                            text: '${recipe.minutes} 分钟',
-                          ),
-                        if (recipe.servings > 0)
-                          _Meta(
-                            icon: Icons.people_outline_rounded,
-                            text: '${recipe.servings} 人份',
-                          ),
-                        _Meta(
-                          icon: Icons.format_list_numbered_rounded,
-                          text: '${recipe.steps.length} 个步骤',
-                        ),
-                        _Meta(
-                          icon: Icons.egg_alt_outlined,
-                          text: '${recipe.ingredients.length} 种材料',
-                        ),
-                        _Meta(
-                          icon: Icons.attach_money_rounded,
-                          text: fmtPriceInfo(recipe.price),
-                        ),
-                        for (final tag in recipe.tags) TagBadge(text: tag),
-                      ],
-                    ),
-                    SizedBox(height: 30),
-                    SectionLabel(
-                      text: '材料 · INGREDIENTS',
-                      trailing: recipe.ingredients.isEmpty
-                          ? null
-                          : SteelButton(
-                              label: '加入购物清单',
-                              icon: Icons.add_shopping_cart_rounded,
-                              kind: SteelButtonKind.ghost,
-                              dense: true,
-                              onTap: () async {
-                                final count = await app.addRecipeToShopping(
-                                  recipe,
-                                );
-                                if (context.mounted) {
-                                  toast(
-                                    context,
-                                    count == 0
-                                        ? '这些材料已经在清单里了'
-                                        : '已加入 $count 项材料',
-                                  );
-                                }
-                              },
-                            ),
-                    ),
-                    SizedBox(height: 12),
-                    if (recipe.ingredients.isEmpty)
-                      AppText('还没有记录材料。', style: T.small)
-                    else
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                      SizedBox(height: 22),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final item in recipe.ingredients)
-                            SizedBox(
-                              width: 252,
-                              child: _IngredientTile(item: item),
+                          Expanded(child: AppText(recipe.title, style: T.h1)),
+                          if (recipe.rating > 0) ...[
+                            SizedBox(width: 12),
+                            Padding(
+                              padding: EdgeInsets.only(top: 6),
+                              child: RatingStars(
+                                value: recipe.rating,
+                                size: 17,
+                              ),
                             ),
+                          ],
                         ],
                       ),
-                    SizedBox(height: 30),
-                    SectionLabel(text: '步骤 · STEPS'),
-                    SizedBox(height: 12),
-                    if (recipe.steps.isEmpty)
-                      AppText('还没有记录步骤。', style: T.small)
-                    else
-                      for (var i = 0; i < recipe.steps.length; i++)
-                        Padding(
-                          padding: EdgeInsets.only(bottom: 10),
-                          child: _StepTile(
-                            recipeId: recipe.id,
-                            index: i + 1,
-                            step: recipe.steps[i],
+                      if (recipe.summary.isNotEmpty) ...[
+                        SizedBox(height: 8),
+                        AppText(recipe.summary, style: T.body),
+                      ],
+                      SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (recipe.minutes > 0)
+                            _Meta(
+                              icon: Icons.timer_outlined,
+                              text: '${recipe.minutes} 分钟',
+                            ),
+                          if (recipe.servings > 0)
+                            _Meta(
+                              icon: Icons.people_outline_rounded,
+                              text: '${recipe.servings} 人份',
+                            ),
+                          _Meta(
+                            icon: Icons.format_list_numbered_rounded,
+                            text: '${recipe.steps.length} 个步骤',
                           ),
+                          _Meta(
+                            icon: Icons.egg_alt_outlined,
+                            text: '${recipe.ingredients.length} 种材料',
+                          ),
+                          _Meta(
+                            icon: Icons.attach_money_rounded,
+                            text: fmtPriceInfo(recipe.price),
+                          ),
+                          for (final tag in recipe.tags) TagBadge(text: tag),
+                        ],
+                      ),
+                      SizedBox(height: 30),
+                      SectionLabel(
+                        text: '材料 · INGREDIENTS',
+                        trailing: recipe.ingredients.isEmpty
+                            ? null
+                            : SteelButton(
+                                label: '加入购物清单',
+                                icon: Icons.add_shopping_cart_rounded,
+                                kind: SteelButtonKind.ghost,
+                                dense: true,
+                                onTap: () async {
+                                  final count = await app.addRecipeToShopping(
+                                    recipe,
+                                  );
+                                  if (context.mounted) {
+                                    toast(
+                                      context,
+                                      count == 0
+                                          ? '这些材料已经在清单里了'
+                                          : '已加入 $count 项材料',
+                                    );
+                                  }
+                                },
+                              ),
+                      ),
+                      SizedBox(height: 12),
+                      if (recipe.ingredients.isEmpty)
+                        AppText('还没有记录材料。', style: T.small)
+                      else
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final tileWidth =
+                                constraints.maxWidth < phoneBreakpoint
+                                ? constraints.maxWidth
+                                : 252.0;
+                            return Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: [
+                                for (final item in recipe.ingredients)
+                                  SizedBox(
+                                    width: tileWidth,
+                                    child: _IngredientTile(item: item),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
-                    SizedBox(height: 26),
-                    AppText(
-                      '创建于 ${fmtDate(recipe.createdAt)} · 更新于 ${fmtRelative(recipe.updatedAt)}',
-                      style: T.tiny,
-                    ),
-                  ],
+                      SizedBox(height: 30),
+                      SectionLabel(text: '步骤 · STEPS'),
+                      SizedBox(height: 12),
+                      if (recipe.steps.isEmpty)
+                        AppText('还没有记录步骤。', style: T.small)
+                      else
+                        for (var i = 0; i < recipe.steps.length; i++)
+                          Padding(
+                            padding: EdgeInsets.only(bottom: 10),
+                            child: _StepTile(
+                              recipeId: recipe.id,
+                              index: i + 1,
+                              step: recipe.steps[i],
+                            ),
+                          ),
+                      SizedBox(height: 26),
+                      AppText(
+                        '创建于 ${fmtDate(recipe.createdAt)} · 更新于 ${fmtRelative(recipe.updatedAt)}',
+                        style: T.tiny,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }
@@ -311,7 +323,10 @@ class _IngredientTile extends StatelessWidget {
               height: 44,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: SteelImage(name: item.image, icon: Icons.egg_alt_outlined),
+                child: SteelImage(
+                  name: item.image,
+                  icon: Icons.egg_alt_outlined,
+                ),
               ),
             ),
             SizedBox(width: 10),

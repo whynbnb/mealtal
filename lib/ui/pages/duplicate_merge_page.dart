@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 
 /// 找出名字相近的菜谱 / 品牌 / 店铺，人工确认后合并。
@@ -100,7 +101,7 @@ class DuplicateMergePage extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 820),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 24, 24, 56),
+                  padding: pagePadding(context, top: 24, bottom: 56),
                   children: [
                     SteelPanel(
                       padding: EdgeInsets.all(16),

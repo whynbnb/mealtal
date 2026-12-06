@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../state/timer_service.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 
 /// 全局计时面板。计时器由 TimerService 管理，切页面也会继续。
@@ -67,7 +68,7 @@ class _TimerPageState extends State<TimerPage> {
                   builder: (context, _) {
                     final timers = service.timers;
                     return ListView(
-                      padding: EdgeInsets.fromLTRB(24, 24, 24, 56),
+                      padding: pagePadding(context, top: 24, bottom: 56),
                       children: [
                         SteelPanel(
                           padding: EdgeInsets.all(16),

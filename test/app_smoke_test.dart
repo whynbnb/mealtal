@@ -40,13 +40,13 @@ Future<Database> _memoryDb() {
         );
         await db.execute(
           'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-  );
-    await db.execute(
-    'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
-  );
-    await db.execute(
-'CREATE TABLE dice_history (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
-  );
+        );
+        await db.execute(
+          'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE dice_history (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
+        );
       },
     ),
   );
@@ -186,10 +186,7 @@ Future<void> _pumpApp(WidgetTester tester, AppState state, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   await tester.pumpWidget(
-    ChangeNotifierProvider<AppState>.value(
-      value: state,
-      child: MealtalApp(),
-    ),
+    ChangeNotifierProvider<AppState>.value(value: state, child: MealtalApp()),
   );
   await tester.pumpAndSettle();
 }
@@ -358,13 +355,17 @@ void main() {
     // 随机决定：进入随机页，自动摇一次，再摇一次
     await tester.tap(find.text('摇一次').first);
     await tester.pumpAndSettle();
-    await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: 80)));
+    await tester.runAsync(
+      () => Future<void>.delayed(Duration(milliseconds: 80)),
+    );
     expect(find.text('DICE / 随机决定'), findsOneWidget);
     expect(find.text('#快手'), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('摇一次').first);
     await tester.pumpAndSettle();
-    await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: 80)));
+    await tester.runAsync(
+      () => Future<void>.delayed(Duration(milliseconds: 80)),
+    );
     expect(tester.takeException(), isNull);
     await _back(tester);
 
@@ -422,7 +423,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-
   testWidgets('320 宽手机不出现布局溢出', (tester) async {
     late AppState state;
     await tester.runAsync(() async {
@@ -450,6 +450,125 @@ void main() {
     expect(find.byKey(const ValueKey<String>('tab-more')), findsOneWidget);
     await _tapTab(tester, 0);
     expect(find.byKey(const ValueKey<String>('tab-more')), findsNothing);
+  });
+
+  testWidgets('手机总览使用紧凑快捷入口与两列统计', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(360, 800));
+    expect(
+      find.byKey(const ValueKey<String>('dashboard-quick-actions')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull, reason: '总览快捷入口在手机宽度下溢出');
+
+    final first = tester.getTopLeft(
+      find.byKey(const ValueKey<String>('dash-stat-0')),
+    );
+    final second = tester.getTopLeft(
+      find.byKey(const ValueKey<String>('dash-stat-1')),
+    );
+    final third = tester.getTopLeft(
+      find.byKey(const ValueKey<String>('dash-stat-2')),
+    );
+    expect(first.dy, second.dy);
+    expect(first.dx, lessThan(second.dx));
+    expect(third.dy, greaterThan(first.dy));
+
+    await tester.tap(find.text('摇一次').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull, reason: '随机页在手机宽度下溢出');
+    await _back(tester);
+
+    await tester.tap(find.text('日历').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '日历页在手机宽度下溢出');
+    await _back(tester);
+
+    await _tapTab(tester, 0);
+    await _openMorePage(tester, '统计');
+    final tileA = tester.getTopLeft(
+      find.byKey(const ValueKey<String>('stats-tile-0')),
+    );
+    final tileB = tester.getTopLeft(
+      find.byKey(const ValueKey<String>('stats-tile-1')),
+    );
+    final tileC = tester.getTopLeft(
+      find.byKey(const ValueKey<String>('stats-tile-2')),
+    );
+    expect(tileA.dy, tileB.dy);
+    expect(tileA.dx, lessThan(tileB.dx));
+    expect(tileC.dy, greaterThan(tileA.dy));
+    expect(tester.takeException(), isNull, reason: '统计页在手机宽度下溢出');
+  });
+
+  testWidgets('320 宽下购物清单和新建表单不溢出', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(320, 720));
+
+    await tester.tap(find.text('摇一次').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull, reason: '随机页在 320 宽下溢出');
+    await _back(tester);
+
+    await tester.tap(find.text('日历').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '日历在 320 宽下溢出');
+    await _back(tester);
+
+    await tester.tap(find.text('搜索').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '搜索页在 320 宽下溢出');
+    await _back(tester);
+
+    await _tapTab(tester, 0);
+    await _openMorePage(tester, '菜谱');
+
+    await tester.tap(find.text('购物清单'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '购物清单在 320 宽下溢出');
+    await tester.tap(find.text('添加').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '添加购物项弹窗在 320 宽下溢出');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await _back(tester);
+
+    await tester.tap(find.text('新建菜谱'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '新建菜谱在 320 宽下溢出');
+    await _back(tester);
+
+    await _tapTab(tester, 0);
+    await _openMorePage(tester, '店铺');
+    await tester.tap(find.text('添加店铺'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '添加店铺在 320 宽下溢出');
+    await _back(tester);
+
+    await _tapTab(tester, 0);
+    await _openMorePage(tester, '品牌');
+    await tester.tap(find.text('添加品牌'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '添加品牌在 320 宽下溢出');
+    await _back(tester);
+
+    await _tapTab(tester, 0);
+    await _openMorePage(tester, '用餐');
+    await tester.tap(find.text('记一顿'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '记一顿在 320 宽下溢出');
   });
 
   testWidgets('全局搜索能找到品牌和菜谱', (tester) async {

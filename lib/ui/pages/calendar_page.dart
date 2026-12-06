@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 import 'meal_edit_page.dart';
 
@@ -54,9 +55,9 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   void _openMeal(BuildContext context, Meal meal) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => MealEditPage(meal: meal)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => MealEditPage(meal: meal)));
   }
 
   void _addForSelected(BuildContext context) {
@@ -88,8 +89,9 @@ class _CalendarPageState extends State<CalendarPage> {
       byDay.putIfAbsent(day, () => <Meal>[]).add(meal);
     }
     final selected = _selected;
-    final selectedMeals =
-        selected == null ? const <Meal>[] : (byDay[selected] ?? const <Meal>[]);
+    final selectedMeals = selected == null
+        ? const <Meal>[]
+        : (byDay[selected] ?? const <Meal>[]);
     final selectedTotal = selectedMeals.fold<double>(
       0,
       (sum, meal) => sum + meal.effectiveTotal,
@@ -125,7 +127,7 @@ class _CalendarPageState extends State<CalendarPage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 900),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 24, 24, 56),
+                  padding: pagePadding(context, top: 24, bottom: 56),
                   children: [
                     Row(
                       children: [
@@ -156,13 +158,18 @@ class _CalendarPageState extends State<CalendarPage> {
                         children: [
                           Row(
                             children: [
-                              for (final label in ['一', '二', '三', '四', '五', '六', '日'])
+                              for (final label in [
+                                '一',
+                                '二',
+                                '三',
+                                '四',
+                                '五',
+                                '六',
+                                '日',
+                              ])
                                 Expanded(
                                   child: Center(
-                                    child: AppText(
-                                      label,
-                                      style: T.kicker,
-                                    ),
+                                    child: AppText(label, style: T.kicker),
                                   ),
                                 ),
                             ],
@@ -173,17 +180,19 @@ class _CalendarPageState extends State<CalendarPage> {
                             physics: NeverScrollableScrollPhysics(),
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 7,
-                              mainAxisExtent: (62 *
-                                      MediaQuery.textScalerOf(context)
-                                          .scale(1.0)
-                                          .clamp(1.0, 1.3))
-                                  .toDouble(),
-                            ),
+                                  crossAxisCount: 7,
+                                  mainAxisExtent:
+                                      ((isPhoneWidth(context) ? 76 : 62) *
+                                              MediaQuery.textScalerOf(context)
+                                                  .scale(1.0)
+                                                  .clamp(1.0, 1.3))
+                                          .toDouble(),
+                                ),
                             itemCount: cells.length,
                             itemBuilder: (context, index) {
                               final day = cells[index];
-                              final inMonth = day.year == _month.year &&
+                              final inMonth =
+                                  day.year == _month.year &&
                                   day.month == _month.month;
                               final meals = byDay[day] ?? const <Meal>[];
                               final isToday = day == today;
@@ -209,7 +218,9 @@ class _CalendarPageState extends State<CalendarPage> {
                                       style: T.small.copyWith(
                                         color: isToday
                                             ? Steel.ember
-                                            : (inMonth ? Steel.text : Steel.faint),
+                                            : (inMonth
+                                                  ? Steel.text
+                                                  : Steel.faint),
                                         fontWeight: isToday
                                             ? FontWeight.w800
                                             : FontWeight.w600,
@@ -282,7 +293,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                           Icon(
                                             meal.channel == MealChannel.delivery
                                                 ? Icons.delivery_dining_rounded
-                                                : Icons.table_restaurant_rounded,
+                                                : Icons
+                                                      .table_restaurant_rounded,
                                             size: 16,
                                             color: Steel.faint,
                                           ),

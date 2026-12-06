@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 
 /// 删除先落到这里；确认恢复或彻底清除。
@@ -68,7 +69,7 @@ class TrashPage extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 820),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 24, 24, 56),
+                  padding: pagePadding(context, top: 24, bottom: 56),
                   children: [
                     SteelPanel(
                       padding: EdgeInsets.all(16),

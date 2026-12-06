@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_image.dart';
 import '../widgets/steel_widgets.dart';
@@ -106,12 +107,12 @@ class BrandDetailPage extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 900),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 22, 24, 64),
+                  padding: pagePadding(context, top: 22, bottom: 64),
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: SizedBox(
-                        height: 240,
+                        height: isPhoneWidth(context) ? 180 : 240,
                         width: double.infinity,
                         child: SteelImage(
                           name: brand.cover,
@@ -154,16 +155,24 @@ class BrandDetailPage extends StatelessWidget {
                     if (brand.dishes.isEmpty)
                       AppText('还没有共享菜品。', style: T.small)
                     else
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          for (final dish in brand.dishes)
-                            SizedBox(
-                              width: 272,
-                              child: _BrandDishTile(dish: dish),
-                            ),
-                        ],
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final tileWidth =
+                              constraints.maxWidth < phoneBreakpoint
+                              ? constraints.maxWidth
+                              : 272.0;
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              for (final dish in brand.dishes)
+                                SizedBox(
+                                  width: tileWidth,
+                                  child: _BrandDishTile(dish: dish),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     SizedBox(height: 30),
                     SectionLabel(

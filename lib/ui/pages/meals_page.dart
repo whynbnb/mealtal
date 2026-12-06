@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_widgets.dart';
 import 'meal_edit_page.dart';
@@ -31,9 +32,9 @@ class _MealsPageState extends State<MealsPage> {
   }
 
   void _openEditor([Meal? meal]) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => MealEditPage(meal: meal)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => MealEditPage(meal: meal)));
   }
 
   @override
@@ -67,7 +68,7 @@ class _MealsPageState extends State<MealsPage> {
 
     final slivers = <Widget>[
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
+        padding: pagePadding(context, top: 30, bottom: 0),
         sliver: SliverToBoxAdapter(
           child: PageHeader(
             kicker: 'MEALS / 用餐',
@@ -86,79 +87,86 @@ class _MealsPageState extends State<MealsPage> {
         ),
       ),
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
+        padding: pagePadding(context, top: 22, bottom: 0),
         sliver: SliverToBoxAdapter(
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 258,
-                child: SteelField(
-                  controller: _search,
-                  hint: '搜索店名 / 菜品 / 平台',
-                  dense: true,
-                  onChanged: (value) => setState(() => _query = value),
-                  suffixIcon: Icon(
-                    Icons.search_rounded,
-                    size: 16,
-                    color: Steel.faint,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final searchWidth = constraints.maxWidth < phoneBreakpoint
+                  ? constraints.maxWidth
+                  : 258.0;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: searchWidth,
+                    child: SteelField(
+                      controller: _search,
+                      hint: '搜索店名 / 菜品 / 平台',
+                      dense: true,
+                      onChanged: (value) => setState(() => _query = value),
+                      suffixIcon: Icon(
+                        Icons.search_rounded,
+                        size: 16,
+                        color: Steel.faint,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              SteelChip(
-                label: '全部',
-                dense: true,
-                selected: _channel == null,
-                onTap: () => setState(() => _channel = null),
-              ),
-              SteelChip(
-                label: '外卖',
-                icon: Icons.delivery_dining_rounded,
-                dense: true,
-                selected: _channel == MealChannel.delivery,
-                onTap: () => setState(
-                  () => _channel = _channel == MealChannel.delivery
-                      ? null
-                      : MealChannel.delivery,
-                ),
-              ),
-              SteelChip(
-                label: '堂食',
-                icon: Icons.table_restaurant_rounded,
-                dense: true,
-                selected: _channel == MealChannel.dineIn,
-                onTap: () => setState(
-                  () => _channel = _channel == MealChannel.dineIn
-                      ? null
-                      : MealChannel.dineIn,
-                ),
-              ),
-              SteelChip(
-                label: '只看收藏',
-                icon: Icons.favorite_rounded,
-                dense: true,
-                selected: _onlyFavorite,
-                onTap: () =>
-                    setState(() => _onlyFavorite = !_onlyFavorite),
-              ),
-              SteelChip(
-                label: '平均评分 ${app.averageMealRating == 0 ? '—' : app.averageMealRating.toStringAsFixed(1)}',
-                dense: true,
-              ),
-              if (tags.isNotEmpty) ...[
-                SizedBox(width: 8),
-                for (final tag in tags)
                   SteelChip(
-                    label: '#$tag',
+                    label: '全部',
                     dense: true,
-                    selected: activeTag == tag,
-                    onTap: () =>
-                        setState(() => _tag = _tag == tag ? '全部' : tag),
+                    selected: _channel == null,
+                    onTap: () => setState(() => _channel = null),
                   ),
-              ],
-            ],
+                  SteelChip(
+                    label: '外卖',
+                    icon: Icons.delivery_dining_rounded,
+                    dense: true,
+                    selected: _channel == MealChannel.delivery,
+                    onTap: () => setState(
+                      () => _channel = _channel == MealChannel.delivery
+                          ? null
+                          : MealChannel.delivery,
+                    ),
+                  ),
+                  SteelChip(
+                    label: '堂食',
+                    icon: Icons.table_restaurant_rounded,
+                    dense: true,
+                    selected: _channel == MealChannel.dineIn,
+                    onTap: () => setState(
+                      () => _channel = _channel == MealChannel.dineIn
+                          ? null
+                          : MealChannel.dineIn,
+                    ),
+                  ),
+                  SteelChip(
+                    label: '只看收藏',
+                    icon: Icons.favorite_rounded,
+                    dense: true,
+                    selected: _onlyFavorite,
+                    onTap: () => setState(() => _onlyFavorite = !_onlyFavorite),
+                  ),
+                  SteelChip(
+                    label:
+                        '平均评分 ${app.averageMealRating == 0 ? '—' : app.averageMealRating.toStringAsFixed(1)}',
+                    dense: true,
+                  ),
+                  if (tags.isNotEmpty) ...[
+                    SizedBox(width: 8),
+                    for (final tag in tags)
+                      SteelChip(
+                        label: '#$tag',
+                        dense: true,
+                        selected: activeTag == tag,
+                        onTap: () =>
+                            setState(() => _tag = _tag == tag ? '全部' : tag),
+                      ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -193,7 +201,7 @@ class _MealsPageState extends State<MealsPage> {
         );
         slivers.add(
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(24, 26, 24, 0),
+            padding: pagePadding(context, top: 26, bottom: 0),
             sliver: SliverToBoxAdapter(
               child: SectionLabel(
                 text: entry.key,
@@ -207,16 +215,13 @@ class _MealsPageState extends State<MealsPage> {
         );
         slivers.add(
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
+            padding: pagePadding(context, top: 10, bottom: 0),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
                 final item = entry.value[index];
                 return Padding(
                   padding: EdgeInsets.only(bottom: 8),
-                  child: MealTile(
-                    meal: item,
-                    onTap: () => _openEditor(item),
-                  ),
+                  child: MealTile(meal: item, onTap: () => _openEditor(item)),
                 );
               }, childCount: entry.value.length),
             ),

@@ -7,6 +7,7 @@ import '../../data/image_store.dart';
 import '../../state/app_state.dart';
 import '../../state/timer_service.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/steel_widgets.dart';
 
 /// 全屏跟着步骤做菜，步骤可勾选，分钟数直接开计时器。
@@ -116,7 +117,7 @@ class _CookingModePageState extends State<CookingModePage> {
             ],
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(24, 14, 24, 0),
+            padding: pagePadding(context, top: 14, bottom: 0),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 860),
               child: ClipRRect(
@@ -138,7 +139,7 @@ class _CookingModePageState extends State<CookingModePage> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 860),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(24, 24, 24, 48),
+                  padding: pagePadding(context, top: 24, bottom: 48),
                   children: [
                     SteelPanel(
                       padding: EdgeInsets.all(22),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
 import '../../util/format.dart';
+import '../layout.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_widgets.dart';
 import 'meal_edit_page.dart';
@@ -25,81 +26,151 @@ class DashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final now = DateTime.now();
+    final phone = isPhoneWidth(context);
 
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 1180),
         child: ListView(
-          padding: EdgeInsets.fromLTRB(24, 30, 24, 56),
+          padding: pagePadding(context, top: 30, bottom: 56),
           children: [
             PageHeader(
               kicker: 'MEALTAL / 总览',
               title: '今天吃什么',
-              subtitle:
-                  '${fmtDate(now)} · ${fmtWeekday(now)} · '
-                  '菜谱 ${app.recipeCount} 道 · 品牌 ${app.brandCount} 个 · 店铺 ${app.shopCount} 家 · 用餐 ${app.mealCount} 顿',
-              actions: [
-                if (onMore != null)
-                  SteelButton(
-                    label: '更多',
-                    icon: Icons.more_horiz_rounded,
-                    kind: SteelButtonKind.ghost,
-                    onTap: onMore,
-                  ),
-                SteelButton(
-                  label: '日历',
-                  icon: Icons.calendar_month_rounded,
-                  kind: SteelButtonKind.ghost,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CalendarPage(),
-                    ),
-                  ),
-                ),
-                SteelButton(
-                  label: '搜索',
-                  icon: Icons.search_rounded,
-                  kind: SteelButtonKind.ghost,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SearchPage(onNavigate: onNavigate),
-                    ),
-                  ),
-                ),
-                SteelButton(
-                  label: '新建菜谱',
-                  icon: Icons.add_rounded,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => RecipeEditPage(),
-                    ),
-                  ),
-                ),
-                SteelButton(
-                  label: '记一顿',
-                  icon: Icons.receipt_long_rounded,
-                  kind: SteelButtonKind.ghost,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => MealEditPage(),
-                    ),
-                  ),
-                ),
-              ],
+              subtitle: phone
+                  ? '${fmtDate(now)} · ${fmtWeekday(now)} · '
+                        '菜谱 ${app.recipeCount} 道 · 用餐 ${app.mealCount} 顿'
+                  : '${fmtDate(now)} · ${fmtWeekday(now)} · '
+                        '菜谱 ${app.recipeCount} 道 · 品牌 ${app.brandCount} 个 · 店铺 ${app.shopCount} 家 · 用餐 ${app.mealCount} 顿',
+              actions: phone
+                  ? const <Widget>[]
+                  : [
+                      if (onMore != null)
+                        SteelButton(
+                          label: '更多',
+                          icon: Icons.more_horiz_rounded,
+                          kind: SteelButtonKind.ghost,
+                          onTap: onMore,
+                        ),
+                      SteelButton(
+                        label: '日历',
+                        icon: Icons.calendar_month_rounded,
+                        kind: SteelButtonKind.ghost,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CalendarPage(),
+                          ),
+                        ),
+                      ),
+                      SteelButton(
+                        label: '搜索',
+                        icon: Icons.search_rounded,
+                        kind: SteelButtonKind.ghost,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SearchPage(onNavigate: onNavigate),
+                          ),
+                        ),
+                      ),
+                      SteelButton(
+                        label: '新建菜谱',
+                        icon: Icons.add_rounded,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RecipeEditPage(),
+                          ),
+                        ),
+                      ),
+                      SteelButton(
+                        label: '记一顿',
+                        icon: Icons.receipt_long_rounded,
+                        kind: SteelButtonKind.ghost,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => MealEditPage(),
+                          ),
+                        ),
+                      ),
+                    ],
             ),
-            SizedBox(height: 26),
+            if (phone) ...[
+              SizedBox(height: 16),
+              _QuickActions(onNavigate: onNavigate, onMore: onMore),
+            ],
+            SizedBox(height: phone ? 20 : 26),
             _Stats(app: app),
             SizedBox(height: 14),
             _DicePanel(),
-            SizedBox(height: 30),
+            SizedBox(height: phone ? 24 : 30),
             _RecentRecipes(app: app, onSeeAll: () => onNavigate(1)),
-            SizedBox(height: 32),
+            SizedBox(height: phone ? 26 : 32),
             _RecentMeals(app: app, onSeeAll: () => onNavigate(4)),
-            SizedBox(height: 32),
+            SizedBox(height: phone ? 26 : 32),
             _RecentShops(app: app, onSeeAll: () => onNavigate(3)),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 手机上的快捷入口：用紧凑按钮换成两行，避免页头被五颗大按钮撑高。
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.onNavigate, this.onMore});
+
+  final ValueChanged<int> onNavigate;
+  final VoidCallback? onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <({String label, IconData icon, VoidCallback onTap})>[
+      (
+        label: '记一顿',
+        icon: Icons.receipt_long_rounded,
+        onTap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => MealEditPage())),
+      ),
+      (
+        label: '新建菜谱',
+        icon: Icons.add_rounded,
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => RecipeEditPage())),
+      ),
+      (
+        label: '日历',
+        icon: Icons.calendar_month_rounded,
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const CalendarPage())),
+      ),
+      (
+        label: '搜索',
+        icon: Icons.search_rounded,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => SearchPage(onNavigate: onNavigate),
+          ),
+        ),
+      ),
+      if (onMore != null)
+        (label: '更多', icon: Icons.more_horiz_rounded, onTap: onMore!),
+    ];
+
+    return Wrap(
+      key: const ValueKey<String>('dashboard-quick-actions'),
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < items.length; i++)
+          SteelButton(
+            label: items[i].label,
+            icon: items[i].icon,
+            kind: i == 0 ? SteelButtonKind.primary : SteelButtonKind.ghost,
+            dense: true,
+            onTap: items[i].onTap,
+          ),
+      ],
     );
   }
 }
@@ -113,9 +184,7 @@ class _Stats extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 880
-            ? 4
-            : (constraints.maxWidth >= 520 ? 2 : 1);
+        final columns = constraints.maxWidth >= 880 ? 4 : 2;
         const gap = 12.0;
         final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
 
@@ -126,6 +195,7 @@ class _Stats extends StatelessWidget {
           runSpacing: gap,
           children: [
             SizedBox(
+              key: const ValueKey<String>('dash-stat-0'),
               width: width,
               child: _StatCard(
                 label: '菜谱',
@@ -136,17 +206,18 @@ class _Stats extends StatelessWidget {
               ),
             ),
             SizedBox(
+              key: const ValueKey<String>('dash-stat-1'),
               width: width,
               child: _StatCard(
                 label: '店铺',
                 value: '${app.shopCount}',
                 unit: '家',
                 accent: Steel.steel,
-                hint:
-                    '营业 ${app.openShopCount} · 歇业 ${app.closedShopCount}',
+                hint: '营业 ${app.openShopCount} · 歇业 ${app.closedShopCount}',
               ),
             ),
             SizedBox(
+              key: const ValueKey<String>('dash-stat-2'),
               width: width,
               child: _StatCard(
                 label: '用餐',
@@ -157,6 +228,7 @@ class _Stats extends StatelessWidget {
               ),
             ),
             SizedBox(
+              key: const ValueKey<String>('dash-stat-3'),
               width: width,
               child: _StatCard(
                 label: '本月支出',
@@ -192,8 +264,11 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhoneWidth(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(16, 15, 16, 15),
+      padding: phone
+          ? EdgeInsets.fromLTRB(12, 12, 12, 12)
+          : EdgeInsets.fromLTRB(16, 15, 16, 15),
       decoration: BoxDecoration(
         color: Steel.panel,
         borderRadius: BorderRadius.circular(6),
@@ -209,33 +284,33 @@ class _StatCard extends StatelessWidget {
               Expanded(
                 child: AppText(
                   label,
-                  style: T.kicker.copyWith(letterSpacing: 1.8),
+                  style: T.kicker.copyWith(letterSpacing: phone ? 1.2 : 1.8),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          SizedBox(height: 14),
+          SizedBox(height: phone ? 10 : 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Flexible(
                 child: AppText(
                   value,
-                  style: T.number,
+                  style: phone ? T.number.copyWith(fontSize: 24) : T.number,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               SizedBox(width: 5),
               Padding(
-                padding: EdgeInsets.only(bottom: 4),
+                padding: EdgeInsets.only(bottom: phone ? 2 : 4),
                 child: AppText(unit, style: T.tiny),
               ),
             ],
           ),
-          SizedBox(height: 9),
+          SizedBox(height: phone ? 7 : 9),
           AppText(
             hint,
             style: T.tiny,
@@ -303,7 +378,10 @@ class _RecentRecipes extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionLabel(text: '最近更新 · 菜谱', trailing: _SeeAll(onTap: onSeeAll)),
+        SectionLabel(
+          text: '最近更新 · 菜谱',
+          trailing: _SeeAll(onTap: onSeeAll),
+        ),
         SizedBox(height: 12),
         if (items.isEmpty)
           _Hint(
@@ -312,11 +390,9 @@ class _RecentRecipes extends StatelessWidget {
             action: SteelButton(
               label: '写第一道',
               dense: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => RecipeEditPage(),
-                ),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => RecipeEditPage())),
             ),
           )
         else
@@ -361,7 +437,10 @@ class _RecentMeals extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionLabel(text: '最近用餐', trailing: _SeeAll(onTap: onSeeAll)),
+        SectionLabel(
+          text: '最近用餐',
+          trailing: _SeeAll(onTap: onSeeAll),
+        ),
         SizedBox(height: 12),
         if (items.isEmpty)
           _Hint(
@@ -370,11 +449,9 @@ class _RecentMeals extends StatelessWidget {
             action: SteelButton(
               label: '记一顿',
               dense: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => MealEditPage(),
-                ),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => MealEditPage())),
             ),
           )
         else
@@ -406,7 +483,10 @@ class _RecentShops extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionLabel(text: '常去小店', trailing: _SeeAll(onTap: onSeeAll)),
+        SectionLabel(
+          text: '常去小店',
+          trailing: _SeeAll(onTap: onSeeAll),
+        ),
         SizedBox(height: 12),
         if (items.isEmpty)
           _Hint(
@@ -447,62 +527,73 @@ class _DicePanel extends StatelessWidget {
   _DicePanel();
 
   void _roll(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => RandomPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => RandomPage()));
   }
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhoneWidth(context);
+    final icon = Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Steel.a(Steel.ember, 0.10),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: Steel.a(Steel.ember, 0.35)),
+      ),
+      child: Icon(Icons.casino_rounded, size: 17, color: Steel.ember),
+    );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppText(
+          '选择困难 · 让我替你决定',
+          style: T.bodyStrong.copyWith(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        SizedBox(height: 3),
+        AppText('随缘 / 外卖 / 下馆子 / 做饭，可设价格目标，也能按标签摇。', style: T.tiny),
+      ],
+    );
+    final button = SteelButton(
+      label: '摇一次',
+      icon: Icons.casino_rounded,
+      dense: true,
+      expand: phone,
+      onTap: () => _roll(context),
+    );
+
     return HoverPanel(
       padding: EdgeInsets.fromLTRB(16, 13, 14, 13),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Steel.a(Steel.ember, 0.10),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Steel.a(Steel.ember, 0.35)),
-            ),
-            child: Icon(
-              Icons.casino_rounded,
-              size: 17,
-              color: Steel.ember,
-            ),
-          ),
-          SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+      child: phone
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppText(
-                  '选择困难 · 让我替你决定',
-                  style: T.bodyStrong.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    icon,
+                    SizedBox(width: 12),
+                    Expanded(child: text),
+                  ],
                 ),
-                SizedBox(height: 3),
-                AppText(
-                  '随缘 / 外卖 / 下馆子 / 做饭，可设价格目标，也能按标签摇。',
-                  style: T.tiny,
-                ),
+                SizedBox(height: 12),
+                button,
+              ],
+            )
+          : Row(
+              children: [
+                icon,
+                SizedBox(width: 12),
+                Expanded(child: text),
+                SizedBox(width: 12),
+                button,
               ],
             ),
-          ),
-          SizedBox(width: 12),
-          SteelButton(
-            label: '摇一次',
-            icon: Icons.casino_rounded,
-            dense: true,
-            onTap: () => _roll(context),
-          ),
-        ],
-      ),
     );
   }
 }

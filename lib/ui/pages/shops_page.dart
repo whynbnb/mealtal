@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/steel_theme.dart';
+import '../layout.dart';
 import '../widgets/cards.dart';
 import '../widgets/steel_widgets.dart';
 import 'shop_detail_page.dart';
@@ -32,9 +33,8 @@ class _ShopsPageState extends State<ShopsPage> {
   }
 
   void _openEditor() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ShopEditPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => ShopEditPage()));
   }
 
   @override
@@ -42,9 +42,8 @@ class _ShopsPageState extends State<ShopsPage> {
     final app = context.watch<AppState>();
     final categories = app.allCategories;
     final activeCategory = categories.contains(_category) ? _category : '全部';
-    final activeTag = app.allShopTags.any(
-      (tag) => tag.toLowerCase() == _tag?.toLowerCase(),
-    )
+    final activeTag =
+        app.allShopTags.any((tag) => tag.toLowerCase() == _tag?.toLowerCase())
         ? _tag
         : null;
     final query = _query.trim().toLowerCase();
@@ -56,13 +55,10 @@ class _ShopsPageState extends State<ShopsPage> {
       if (activeTag != null &&
           !app
               .tagsOfShop(shop)
-              .any(
-                (tag) => tag.toLowerCase() == activeTag.toLowerCase(),
-              )) {
+              .any((tag) => tag.toLowerCase() == activeTag.toLowerCase())) {
         return false;
       }
-      if (activeCategory != '全部' &&
-          app.categoryOf(shop) != activeCategory) {
+      if (activeCategory != '全部' && app.categoryOf(shop) != activeCategory) {
         return false;
       }
       if (query.isEmpty) return true;
@@ -72,9 +68,9 @@ class _ShopsPageState extends State<ShopsPage> {
           shop.note.toLowerCase().contains(query) ||
           app.categoryOf(shop).toLowerCase().contains(query) ||
           (brand?.name.toLowerCase().contains(query) ?? false) ||
-          app.tagsOfShop(shop).any(
-            (tag) => tag.toLowerCase().contains(query),
-          ) ||
+          app
+              .tagsOfShop(shop)
+              .any((tag) => tag.toLowerCase().contains(query)) ||
           shop.dishes.any((dish) => dish.name.toLowerCase().contains(query));
     }).toList();
 
@@ -90,7 +86,7 @@ class _ShopsPageState extends State<ShopsPage> {
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 30, 24, 0),
+              padding: pagePadding(context, top: 30, bottom: 0),
               sliver: SliverToBoxAdapter(
                 child: PageHeader(
                   kicker: 'PLACES / 店铺',
@@ -110,7 +106,7 @@ class _ShopsPageState extends State<ShopsPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
+              padding: pagePadding(context, top: 22, bottom: 0),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +117,10 @@ class _ShopsPageState extends State<ShopsPage> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         SizedBox(
-                          width: 258,
+                          width: isPhoneWidth(context)
+                              ? MediaQuery.sizeOf(context).width -
+                                    pageGutter(context) * 2
+                              : 258,
                           child: SteelField(
                             controller: _search,
                             hint: '搜索店名 / 地址 / 菜品',
@@ -168,9 +167,8 @@ class _ShopsPageState extends State<ShopsPage> {
                           icon: Icons.favorite_rounded,
                           dense: true,
                           selected: _onlyFavorite,
-                          onTap: () => setState(
-                            () => _onlyFavorite = !_onlyFavorite,
-                          ),
+                          onTap: () =>
+                              setState(() => _onlyFavorite = !_onlyFavorite),
                         ),
                         if (app.closedShopCount > 0)
                           SteelChip(
@@ -201,8 +199,7 @@ class _ShopsPageState extends State<ShopsPage> {
                               label: category,
                               dense: true,
                               selected: activeCategory == category,
-                              onTap: () =>
-                                  setState(() => _category = category),
+                              onTap: () => setState(() => _category = category),
                             ),
                         ],
                       ),
@@ -230,7 +227,7 @@ class _ShopsPageState extends State<ShopsPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(24, 18, 24, 52),
+              padding: pagePadding(context, top: 18, bottom: 52),
               sliver: ordered.isEmpty
                   ? SliverToBoxAdapter(
                       child: app.shops.isEmpty
@@ -252,9 +249,8 @@ class _ShopsPageState extends State<ShopsPage> {
                               action: SteelButton(
                                 label: '含歇业 (${app.closedShopCount})',
                                 icon: Icons.visibility_outlined,
-                                onTap: () => setState(
-                                  () => _includeClosed = true,
-                                ),
+                                onTap: () =>
+                                    setState(() => _includeClosed = true),
                               ),
                             )
                           : EmptyState(
@@ -264,13 +260,12 @@ class _ShopsPageState extends State<ShopsPage> {
                             ),
                     )
                   : SliverGrid(
-                      gridDelegate:
-                          SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 330,
-                            mainAxisExtent: 216,
-                            crossAxisSpacing: 14,
-                            mainAxisSpacing: 14,
-                          ),
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 330,
+                        mainAxisExtent: 216,
+                        crossAxisSpacing: 14,
+                        mainAxisSpacing: 14,
+                      ),
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final shop = ordered[index];
                         return ShopCard(
