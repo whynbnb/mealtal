@@ -447,6 +447,9 @@ void main() {
         await _back(tester);
       }
     }
+    expect(find.byKey(const ValueKey<String>('tab-more')), findsOneWidget);
+    await _tapTab(tester, 0);
+    expect(find.byKey(const ValueKey<String>('tab-more')), findsNothing);
   });
 
   testWidgets('全局搜索能找到品牌和菜谱', (tester) async {
@@ -559,6 +562,27 @@ void main() {
     expect(find.text('输入命令或页面名…'), findsOneWidget);
     expect(find.text('全局搜索'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('英文空数据页面不残留中文', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+      await state.clearAll();
+      await state.setLanguage(AppLanguage.english);
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(1280, 900));
+    final chinese = <String>[];
+    for (final index in [0, 1, 2, 3, 4, 5, 6]) {
+      await _tapTab(tester, index);
+      for (final text in tester.widgetList<Text>(find.byType(Text))) {
+        final data = text.data ?? '';
+        if (RegExp(r'[\u4e00-\u9fa5]').hasMatch(data)) chinese.add(data);
+      }
+    }
+    expect(chinese.toSet(), isEmpty, reason: chinese.toSet().join('\n'));
   });
 
   testWidgets('英文与浅色主题能正常渲染', (tester) async {

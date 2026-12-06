@@ -109,6 +109,7 @@ class _ShellPageState extends State<ShellPage> {
               indices: tabIndices,
               index: _index,
               onSelect: _go,
+              onMore: () => MoreSheet.show(context, _go),
             ),
         ),
       ),
@@ -286,11 +287,13 @@ class _BottomBar extends StatelessWidget {
     required this.indices,
     required this.index,
     required this.onSelect,
+    required this.onMore,
   });
 
   final List<int> indices;
   final int index;
   final ValueChanged<int> onSelect;
+  final VoidCallback onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -327,6 +330,36 @@ class _BottomBar extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.6,
                             color: i == index ? Steel.ember : Steel.faint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              // 当前页面不在自定义底栏里时，用「更多」承担选中态，
+              // 避免打开设置、品牌等二级页面后底栏完全没有高亮。
+              if (!indices.contains(index))
+                Expanded(
+                  key: const ValueKey<String>('tab-more'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onMore,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.more_horiz_rounded,
+                          size: 19,
+                          color: Steel.ember,
+                        ),
+                        SizedBox(height: 4),
+                        AppText(
+                          '更多',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.6,
+                            color: Steel.ember,
                           ),
                         ),
                       ],

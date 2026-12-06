@@ -10,6 +10,7 @@ import 'package:mealtal/data/models.dart';
 import 'package:mealtal/data/repository.dart';
 import 'package:mealtal/state/app_state.dart';
 import 'package:mealtal/state/timer_service.dart';
+import 'package:mealtal/util/format.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Future<({Repository repo, AppState app})> _fresh() async {
@@ -378,6 +379,42 @@ void main() {
     expect(app.mobileTabs, AppState.defaultMobileTabs);
   });
 
+  test('英文模式会翻译带数字的界面文案和日期格式', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    await app.setLanguage(AppLanguage.english);
+    expect(app.tr('20 分钟'), '20 min');
+    expect(app.tr('3 顿'), '3 meals');
+    expect(
+      app.tr('共 3 顿 · 累计 ¥20 · 本月 ¥10'),
+      '3 meals · total ¥20 · this month ¥10',
+    );
+    expect(
+      app.tr('「面馆」的这顿饭会被移除，会先放进回收站，可从设置里的回收站恢复。'),
+      startsWith('This meal at'),
+    );
+    expect(app.tr('步骤 2 / 5'), 'Step 2 / 5');
+    expect(app.tr('更多'), 'More');
+    expect(app.tr('还没开火'), 'No cooking yet');
+    expect(app.tr('营业 0 家'), 'Open 0 shops');
+    expect(app.tr('7月'), 'Jul');
+    expect(
+      app.tr('¥105 · 2 顿 · 均 ¥52.5'),
+      '¥105 · 2 meals · avg ¥52.5',
+    );
+
+    formatEnglish = true;
+    try {
+      expect(fmtMonth(DateTime(2026, 12)), 'Dec 2026');
+      expect(fmtWeekday(DateTime(2026, 12, 6)), 'Sun');
+      expect(fmtRelative(DateTime.now()), 'Today');
+      expect(fmtMoney(12000), '¥12.0k');
+      expect(fmtPriceInfo(PriceInfo()), 'No price');
+    } finally {
+      formatEnglish = false;
+    }
+  });
+
   test('统计按店铺、渠道与标签汇总', () async {
     final fixture = await _fresh();
     final app = fixture.app;
@@ -620,6 +657,54 @@ void main() {
     expect(
       merged.steps.map((step) => step.description),
       containsAll(['焯水', '慢炖']),
+    );
+  });
+
+  test('大数据量下统计与图片扫描保持可用', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    for (var i = 0; i < 180; i++) {
+      await app.saveRecipe(
+        Recipe(
+          title: '菜谱 $i',
+          cover: 'cover-$i.jpg',
+          tags: ['标签 ${i % 8}'],
+        ),
+      );
+    }
+    final now = DateTime.now();
+    for (var i = 0; i < 500; i++) {
+      await app.saveMeal(
+        Meal(
+          shopName: '店铺 ${i % 20}',
+          total: 20 + (i % 30).toDouble(),
+          items: [
+            for (var j = 0; j < 3; j++)
+              MealItem(name: '菜品 ${(i + j) % 40}', price: 8, qty: 1),
+          ],
+          tags: ['标签 ${i % 8}'],
+          eatenAt: now.subtract(Duration(days: i % 240)),
+        ),
+      );
+    }
+
+    final watch = Stopwatch()..start();
+    final ranking = app.dishRanking(limit: 8);
+    final spending = app.dishSpending(limit: 8);
+    final refs = app.imageReferences();
+    final months = app.monthlyStats(12);
+    final duplicates = app.duplicateGroups();
+    watch.stop();
+
+    expect(ranking.length, 8);
+    expect(spending.length, 8);
+    expect(refs.length, 180);
+    expect(months.length, 12);
+    expect(duplicates, isEmpty);
+    expect(
+      watch.elapsed,
+      lessThan(const Duration(seconds: 10)),
+      reason: '大数据量聚合不应出现明显卡顿',
     );
   });
 
