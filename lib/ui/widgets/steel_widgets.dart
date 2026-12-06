@@ -297,6 +297,7 @@ class SteelField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hintText = hint == null ? null : context.watch<AppState>().tr(hint!);
     final field = TextField(
       controller: controller,
       focusNode: focusNode,
@@ -318,7 +319,7 @@ class SteelField extends StatelessWidget {
         isDense: true,
         filled: true,
         fillColor: Steel.bgDeep,
-        hintText: hint,
+        hintText: hintText,
         hintStyle: TextStyle(
           color: Steel.a(Steel.faint, 0.9),
           fontSize: dense ? 12.5 : 13.5,
@@ -650,48 +651,88 @@ class SteelTopBar extends StatelessWidget {
       ),
       child: SafeArea(
         bottom: false,
-        child: SizedBox(
-          height: 62,
-          child: Row(
-            children: [
-              if (onBack != null)
-                SteelIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  tooltip: '返回',
-                  size: 36,
-                  onTap: onBack,
-                ),
-              if (onBack != null) SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (kicker != null) AppText(kicker!, style: T.kickerEmber),
-                    if (kicker != null) SizedBox(height: 3),
-                    AppText(
-                      title,
-                      style: T.h3.copyWith(fontSize: 15),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            Widget titleBlock() => Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (kicker != null) AppText(kicker!, style: T.kickerEmber),
+                  if (kicker != null) SizedBox(height: 3),
+                  AppText(
+                    title,
+                    style: T.h3.copyWith(fontSize: 15),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              if (actions.isNotEmpty) ...[
-                SizedBox(width: 10),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) SizedBox(width: 8),
-                      actions[i],
-                    ],
-                  ],
-                ),
+            );
+
+            Widget actionRow() => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) SizedBox(width: 8),
+                  actions[i],
+                ],
               ],
-            ],
-          ),
+            );
+
+            final back = onBack == null
+                ? const SizedBox.shrink()
+                : SteelIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: '返回',
+                    size: 36,
+                    onTap: onBack,
+                  );
+
+            // 手机上多个操作按钮放不下时改成第二行，横向滚动保证都能点到。
+            if (constraints.maxWidth < 560 && actions.length > 1) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 56,
+                    child: Row(
+                      children: [
+                        back,
+                        if (onBack != null) SizedBox(width: 6),
+                        titleBlock(),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 44,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: actionRow(),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return SizedBox(
+              height: 62,
+              child: Row(
+                children: [
+                  back,
+                  if (onBack != null) SizedBox(width: 6),
+                  titleBlock(),
+                  if (actions.isNotEmpty) ...[
+                    SizedBox(width: 10),
+                    actionRow(),
+                  ],
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

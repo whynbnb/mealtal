@@ -231,7 +231,15 @@ class _MealEditPageState extends State<MealEditPage> {
       helpText: '选择日期',
     );
     if (picked == null || !mounted) return;
-    setState(() => _date = picked);
+    setState(
+      () => _date = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _date.hour,
+        _date.minute,
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -297,7 +305,7 @@ class _MealEditPageState extends State<MealEditPage> {
     final ok = await confirmAction(
       context,
       title: '删除这顿记录？',
-      message: '「${meal.shopName}」的这顿饭会被移除，会先放进回收站，可从设置里的回收站恢复。。',
+      message: '「${meal.shopName}」的这顿饭会被移除，会先放进回收站，可从设置里的回收站恢复。',
       confirmLabel: '删除',
       danger: true,
     );

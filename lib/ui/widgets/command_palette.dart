@@ -205,18 +205,19 @@ class _CommandPaletteState extends State<CommandPalette> {
       return;
     }
     if (results.isEmpty) return;
+    final current = _selected.clamp(0, results.length - 1);
     if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      setState(() => _selected = (_selected + 1) % results.length);
+      setState(() => _selected = (current + 1) % results.length);
       return;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       setState(
-        () => _selected = (_selected - 1 + results.length) % results.length,
+        () => _selected = (current - 1 + results.length) % results.length,
       );
       return;
     }
     if (event.logicalKey == LogicalKeyboardKey.enter) {
-      results[_selected.clamp(0, results.length - 1)].run();
+      results[current].run();
     }
   }
 
@@ -224,15 +225,19 @@ class _CommandPaletteState extends State<CommandPalette> {
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
     final all = _commands(context);
-    final results = query.isEmpty
+    final app = context.read<AppState>();
+    final visible = query.isEmpty
         ? all
         : all
             .where(
               (command) =>
-                  command.label.toLowerCase().contains(query) ||
-                  command.hint.toLowerCase().contains(query),
+                  app.tr(command.label).toLowerCase().contains(query) ||
+                  app.tr(command.hint).toLowerCase().contains(query),
             )
             .toList();
+    final selected = visible.isEmpty
+        ? -1
+        : _selected.clamp(0, visible.length - 1);
 
     return Dialog(
       backgroundColor: Steel.panel,
@@ -245,7 +250,7 @@ class _CommandPaletteState extends State<CommandPalette> {
         child: KeyboardListener(
           focusNode: _focus,
           autofocus: true,
-          onKeyEvent: (event) => _handleKey(event, results),
+          onKeyEvent: (event) => _handleKey(event, visible),
           child: Column(
             mainAxisSize: MainAxisSize.min,
           children: [
@@ -260,23 +265,26 @@ class _CommandPaletteState extends State<CommandPalette> {
                   size: 16,
                   color: Steel.ember,
                 ),
-                onChanged: (value) => setState(() => _query = value),
+                onChanged: (value) => setState(() {
+                  _query = value;
+                  _selected = 0;
+                }),
               ),
             ),
             Divider(height: 1, color: Steel.line),
             Flexible(
               child: SingleChildScrollView(
-                child: results.isEmpty
+                child: visible.isEmpty
                     ? Padding(
                       padding: EdgeInsets.all(24),
                       child: AppText('没有匹配的命令。', style: T.small),
                     )
                     : Column(
                       children: [
-                        for (final command in results)
+                        for (final command in visible)
                           HoverPanel(
                             onTap: command.run,
-                            selected: results.indexOf(command) == _selected,
+                            selected: visible.indexOf(command) == selected,
                             padding: EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 10,

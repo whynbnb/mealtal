@@ -34,7 +34,12 @@ class _RecipesPageState extends State<RecipesPage> {
   List<Recipe> _filter(List<Recipe> source, String tag) {
     final query = _query.trim().toLowerCase();
     final list = source.where((recipe) {
-      if (tag != '全部' && !recipe.tags.contains(tag)) return false;
+      if (tag != '全部' &&
+          !recipe.tags.any(
+            (value) => value.trim().toLowerCase() == tag.trim().toLowerCase(),
+          )) {
+        return false;
+      }
       if (query.isEmpty) return true;
       if (recipe.title.toLowerCase().contains(query)) return true;
       if (recipe.summary.toLowerCase().contains(query)) return true;

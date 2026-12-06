@@ -35,6 +35,11 @@ class _StatsPageState extends State<StatsPage> {
         ? app.budgetRemaining
         : app.budgetRemainingFor(month);
     final ratio = month == null ? app.budgetRatio : app.budgetRatioFor(month);
+    final budgetSpend = month == null ? app.mealSpendThisMonth : spend;
+    final budgetCount = month == null ? app.mealCountThisMonth : count;
+    final rating = month == null
+        ? app.averageMealRating
+        : app.averageMealRatingFor(month);
     final maxMonth = months.fold<double>(
       0,
       (max, item) => item.total > max ? item.total : max,
@@ -147,7 +152,7 @@ class _StatsPageState extends State<StatsPage> {
                       child: _Tile(
                         label: '平均每顿',
                         value: fmtMoney(avg),
-                        hint: '全部记录',
+                        hint: _allTime ? '全部记录' : '当月记录',
                         color: Steel.gold,
                       ),
                     ),
@@ -155,9 +160,7 @@ class _StatsPageState extends State<StatsPage> {
                       width: width,
                       child: _Tile(
                         label: '平均评分',
-                        value: app.averageMealRating == 0
-                            ? '—'
-                            : app.averageMealRating.toStringAsFixed(1),
+                        value: rating == 0 ? '—' : rating.toStringAsFixed(1),
                         hint: '满分 5',
                         color: Steel.steel,
                       ),
@@ -183,8 +186,8 @@ class _StatsPageState extends State<StatsPage> {
               budget: budget,
               remaining: remaining,
               ratio: ratio,
-              spend: spend,
-              count: count,
+              spend: budgetSpend,
+              count: budgetCount,
             ),
             SizedBox(height: 30),
             SectionLabel(
@@ -296,7 +299,7 @@ class _StatsPageState extends State<StatsPage> {
             SteelPanel(
               padding: EdgeInsets.all(16),
               child: _dishList(
-                items: app.dishRanking(),
+                items: app.dishRanking(month: month),
                 name: (item) => item.name,
                 value: (item) => item.count.toDouble(),
                 trailing: (item) =>
@@ -312,7 +315,7 @@ class _StatsPageState extends State<StatsPage> {
             SteelPanel(
               padding: EdgeInsets.all(16),
               child: _dishList(
-                items: app.dishSpending(),
+                items: app.dishSpending(month: month),
                 name: (item) => item.name,
                 value: (item) => item.total,
                 trailing: (item) =>
@@ -504,51 +507,95 @@ class _StatsPageState extends State<StatsPage> {
 
   Widget _bar(String label, double value, double max, String trailing) {
     final ratio = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 92,
-            child: AppText(
-              label,
-              style: T.small,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+    Widget progress() => ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: SizedBox(
+        height: 10,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: ratio,
+          child: Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: Steel.a(Steel.ember, 0.75),
+              borderRadius: BorderRadius.circular(3),
             ),
           ),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: SizedBox(
-                height: 10,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: ratio,
-                  child: Container(
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: Steel.a(Steel.ember, 0.75),
-                      borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 320) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppText(
+                        label,
+                        style: T.small,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: AppText(
+                        trailing,
+                        style: T.mono,
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 5),
+                progress(),
+              ],
+            ),
+          );
+        }
+        final labelWidth = (constraints.maxWidth * 0.24)
+            .clamp(64.0, 92.0)
+            .toDouble();
+        final trailingWidth = (constraints.maxWidth * 0.42)
+            .clamp(100.0, 168.0)
+            .toDouble();
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              SizedBox(
+                width: labelWidth,
+                child: AppText(
+                  label,
+                  style: T.small,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-            ),
+              Expanded(child: progress()),
+              SizedBox(width: 10),
+              SizedBox(
+                width: trailingWidth,
+                child: AppText(
+                  trailing,
+                  style: T.mono,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
-          SizedBox(width: 10),
-          SizedBox(
-            width: 168,
-            child: AppText(
-              trailing,
-              style: T.mono,
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

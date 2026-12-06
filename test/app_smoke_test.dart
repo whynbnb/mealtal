@@ -7,6 +7,7 @@ import 'package:mealtal/state/app_state.dart';
 import 'package:mealtal/state/timer_service.dart';
 import 'package:mealtal/ui/pages/shop_detail_page.dart';
 import 'package:mealtal/ui/widgets/cards.dart';
+import 'package:mealtal/ui/widgets/navigation_menu.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -204,7 +205,13 @@ Future<void> _tapTab(WidgetTester tester, int index) async {
 Future<void> _openMorePage(WidgetTester tester, String label) async {
   await tester.tap(find.text('更多').first);
   await tester.pumpAndSettle();
-  await tester.tap(find.text(label).first);
+  final target = find.descendant(
+    of: find.byType(MoreSheet),
+    matching: find.text(label),
+  );
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
   await tester.pumpAndSettle();
 }
 
@@ -415,6 +422,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('320 宽手机不出现布局溢出', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await _seed();
+    });
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, state, const Size(320, 720));
+    expect(tester.takeException(), isNull);
+    for (final label in ['菜谱', '品牌', '店铺', '用餐', '统计', '设置']) {
+      await _tapTab(tester, 0);
+      await _openMorePage(tester, label);
+      expect(tester.takeException(), isNull, reason: '$label 在 320 宽下溢出');
+      if (label == '菜谱') {
+        await tester.tap(find.byType(RecipeCard).first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '菜谱详情在 320 宽下溢出');
+        await _back(tester);
+      }
+    }
+  });
 
   testWidgets('全局搜索能找到品牌和菜谱', (tester) async {
     late AppState state;

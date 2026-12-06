@@ -12,10 +12,12 @@ class TimerPage extends StatefulWidget {
     super.key,
     this.title,
     this.minutes,
+    this.timerId,
   });
 
   final String? title;
   final int? minutes;
+  final String? timerId;
 
   @override
   State<TimerPage> createState() => _TimerPageState();
@@ -28,6 +30,7 @@ class _TimerPageState extends State<TimerPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || widget.title == null || widget.minutes == null) return;
       TimerService.instance.start(
+        id: widget.timerId,
         title: widget.title!,
         minutes: widget.minutes!,
       );
@@ -152,7 +155,7 @@ class _TimerPageState extends State<TimerPage> {
                                               : Icons.play_arrow_rounded,
                                           dense: true,
                                           onTap: () => timer.done
-                                              ? timer.reset()
+                                              ? timer.start()
                                               : timer.toggle(),
                                         ),
                                         SteelButton(

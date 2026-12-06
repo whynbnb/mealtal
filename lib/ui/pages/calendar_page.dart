@@ -31,17 +31,17 @@ class _CalendarPageState extends State<CalendarPage> {
 
   List<DateTime> _cells() {
     final first = DateTime(_month.year, _month.month, 1);
-    final next = DateTime(_month.year, _month.month + 1, 1);
-    final days = next.difference(first).inDays;
+    final days = DateTime(_month.year, _month.month + 1, 0).day;
     final leading = first.weekday - 1;
     final cells = <DateTime>[
       for (var i = 0; i < leading; i++)
-        first.subtract(Duration(days: leading - i)),
+        DateTime(_month.year, _month.month, 1 - (leading - i)),
       for (var day = 1; day <= days; day++)
         DateTime(_month.year, _month.month, day),
     ];
     while (cells.length % 7 != 0) {
-      cells.add(cells.last.add(Duration(days: 1)));
+      final last = cells.last;
+      cells.add(DateTime(last.year, last.month, last.day + 1));
     }
     return cells;
   }
@@ -62,9 +62,18 @@ class _CalendarPageState extends State<CalendarPage> {
   void _addForSelected(BuildContext context) {
     final day = _selected;
     if (day == null) return;
+    final now = DateTime.now();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MealEditPage(initialDate: day),
+        builder: (_) => MealEditPage(
+          initialDate: DateTime(
+            day.year,
+            day.month,
+            day.day,
+            now.hour,
+            now.minute,
+          ),
+        ),
       ),
     );
   }
@@ -165,12 +174,17 @@ class _CalendarPageState extends State<CalendarPage> {
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 7,
-                              mainAxisExtent: 62,
+                              mainAxisExtent: (62 *
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(1.0)
+                                          .clamp(1.0, 1.3))
+                                  .toDouble(),
                             ),
                             itemCount: cells.length,
                             itemBuilder: (context, index) {
                               final day = cells[index];
-                              final inMonth = day.month == _month.month;
+                              final inMonth = day.year == _month.year &&
+                                  day.month == _month.month;
                               final meals = byDay[day] ?? const <Meal>[];
                               final isToday = day == today;
                               final isSelected = day == selected;
@@ -179,7 +193,12 @@ class _CalendarPageState extends State<CalendarPage> {
                                 (sum, meal) => sum + meal.effectiveTotal,
                               );
                               return HoverPanel(
-                                onTap: () => setState(() => _selected = day),
+                                onTap: () => setState(() {
+                                  if (!inMonth) {
+                                    _month = DateTime(day.year, day.month, 1);
+                                  }
+                                  _selected = day;
+                                }),
                                 selected: isSelected,
                                 padding: EdgeInsets.all(6),
                                 child: Column(
@@ -230,7 +249,9 @@ class _CalendarPageState extends State<CalendarPage> {
                         label: '记一顿',
                         icon: Icons.add_rounded,
                         dense: true,
-                        onTap: () => _addForSelected(context),
+                        onTap: selected == null
+                            ? null
+                            : () => _addForSelected(context),
                       ),
                     ),
                     SizedBox(height: 12),

@@ -40,6 +40,7 @@ class _BrandsPageState extends State<BrandsPage> {
       return brand.name.toLowerCase().contains(query) ||
           brand.category.toLowerCase().contains(query) ||
           brand.note.toLowerCase().contains(query) ||
+          brand.tags.any((tag) => tag.toLowerCase().contains(query)) ||
           brand.dishes.any((dish) => dish.name.toLowerCase().contains(query));
     }).toList();
     final covered = app.shops.where((shop) => shop.hasBrand).length;

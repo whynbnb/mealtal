@@ -42,25 +42,36 @@ class _ShopsPageState extends State<ShopsPage> {
     final app = context.watch<AppState>();
     final categories = app.allCategories;
     final activeCategory = categories.contains(_category) ? _category : '全部';
+    final activeTag = app.allShopTags.any(
+      (tag) => tag.toLowerCase() == _tag?.toLowerCase(),
+    )
+        ? _tag
+        : null;
     final query = _query.trim().toLowerCase();
 
     final list = app.shops.where((shop) {
       if (!_includeClosed && shop.closed) return false;
       if (_onlyFavorite && !shop.favorite) return false;
       if (_channel != null && !shop.supports(_channel!)) return false;
-      if (_tag != null &&
+      if (activeTag != null &&
           !app
               .tagsOfShop(shop)
-              .any((tag) => tag.toLowerCase() == _tag!.toLowerCase())) {
+              .any(
+                (tag) => tag.toLowerCase() == activeTag.toLowerCase(),
+              )) {
         return false;
       }
-      if (activeCategory != '全部' && shop.category != activeCategory) {
+      if (activeCategory != '全部' &&
+          app.categoryOf(shop) != activeCategory) {
         return false;
       }
       if (query.isEmpty) return true;
+      final brand = app.brand(shop.brandId);
       return shop.name.toLowerCase().contains(query) ||
           shop.address.toLowerCase().contains(query) ||
           shop.note.toLowerCase().contains(query) ||
+          app.categoryOf(shop).toLowerCase().contains(query) ||
+          (brand?.name.toLowerCase().contains(query) ?? false) ||
           app.tagsOfShop(shop).any(
             (tag) => tag.toLowerCase().contains(query),
           ) ||

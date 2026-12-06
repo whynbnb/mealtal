@@ -194,6 +194,7 @@ class _CookingModePageState extends State<CookingModePage> {
                                     ? '${recipe.title} · 步骤 ${_index + 1}'
                                     : step.title;
                                 TimerService.instance.start(
+                                  id: '${recipe.id}:${step.id}',
                                   title: title,
                                   minutes: step.minutes,
                                 );
@@ -224,7 +225,7 @@ class _CookingModePageState extends State<CookingModePage> {
                               : Icons.chevron_right_rounded,
                           dense: true,
                           onTap: () {
-                            _toggleDone(step.id);
+                            setState(() => _done.add(step.id));
                             if (_index == steps.length - 1) {
                               Navigator.of(context).maybePop();
                             } else {

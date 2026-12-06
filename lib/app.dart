@@ -6,8 +6,32 @@ import 'state/app_state.dart';
 import 'theme/steel_theme.dart';
 import 'ui/shell.dart';
 
-class MealtalApp extends StatelessWidget {
+class MealtalApp extends StatefulWidget {
   const MealtalApp({super.key});
+
+  @override
+  State<MealtalApp> createState() => _MealtalAppState();
+}
+
+class _MealtalAppState extends State<MealtalApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    // 系统跟随模式下，Steel 的自定义色板也要一起切换。
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {

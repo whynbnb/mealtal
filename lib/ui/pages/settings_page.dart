@@ -99,7 +99,10 @@ class SettingsPage extends StatelessWidget {
               style: T.small,
             ),
             SizedBox(height: 20),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 SteelButton(
                   label: '取消',
@@ -107,14 +110,12 @@ class SettingsPage extends StatelessWidget {
                   dense: true,
                   onTap: () => Navigator.of(context).pop(),
                 ),
-                Spacer(),
                 SteelButton(
                   label: '合并',
                   kind: SteelButtonKind.ghost,
                   dense: true,
                   onTap: () => Navigator.of(context).pop(false),
                 ),
-                SizedBox(width: 8),
                 SteelButton(
                   label: '覆盖',
                   kind: SteelButtonKind.danger,
@@ -162,10 +163,11 @@ class SettingsPage extends StatelessWidget {
       if (!context.mounted) return;
       final overwrite = await _askMode(context);
       if (overwrite == null || !context.mounted) return;
-      await app.importData(decoded, overwrite: overwrite);
+      // 先落图片，再 reload 数据，避免界面先渲染出缺失的图片占位。
       for (final file in media) {
         await ImageStore.writeBytes(file.name, file.bytes);
       }
+      await app.importData(decoded, overwrite: overwrite);
       if (!context.mounted) return;
       toast(
         context,

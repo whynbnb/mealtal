@@ -265,6 +265,7 @@ class MealTile extends StatelessWidget {
                       SizedBox(width: 4),
                     ],
                     Flexible(
+                      flex: 3,
                       child: AppText(
                         meal.shopName.isEmpty ? '未命名小店' : meal.shopName,
                         style: T.h3,
@@ -273,11 +274,18 @@ class MealTile extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: 8),
-                    TagBadge(text: meal.channel.label, color: channelColor),
+                    Flexible(
+                      flex: 2,
+                      child: TagBadge(
+                        text: meal.channel.label,
+                        color: channelColor,
+                      ),
+                    ),
                     if (meal.channel == MealChannel.delivery &&
                         meal.platform.isNotEmpty) ...[
                       SizedBox(width: 5),
                       Flexible(
+                        flex: 2,
                         child: TagBadge(text: meal.platform),
                       ),
                     ],
@@ -290,6 +298,19 @@ class MealTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (meal.discount > 0 || meal.people > 1) ...[
+                  SizedBox(height: 3),
+                  AppText(
+                    [
+                      if (meal.discount > 0) '优惠 ${fmtMoney(meal.discount)}',
+                      if (meal.people > 1)
+                        '${meal.people} 人 · 人均 ${fmtMoney(meal.perPerson)}',
+                    ].join(' · '),
+                    style: T.tiny.copyWith(color: Steel.steel),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
                 if (meal.tags.isNotEmpty) ...[
                   SizedBox(height: 4),
                   Wrap(

@@ -134,11 +134,15 @@ class DuplicateMergePage extends StatelessWidget {
                                       color: Steel.ember,
                                     ),
                                     SizedBox(width: 8),
-                                    AppText(
-                                      '${_kindLabel(group.kind)} · ${group.label}',
-                                      style: T.bodyStrong,
+                                    Expanded(
+                                      child: AppText(
+                                        '${_kindLabel(group.kind)} · ${group.label}',
+                                        style: T.bodyStrong,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                    Spacer(),
+                                    SizedBox(width: 8),
                                     SteelButton(
                                       label: '合并到第一项',
                                       icon: Icons.merge_type_rounded,
