@@ -225,7 +225,7 @@ class SteelIconButton extends StatelessWidget {
     );
     if (tooltip == null) return button;
     return Tooltip(
-      message: context.watch<AppState>().tr(tooltip!),
+      message: context.select<AppState, String>((app) => app.tr(tooltip!)),
       child: button,
     );
   }
@@ -241,7 +241,7 @@ class InfoHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: context.watch<AppState>().tr(message),
+      message: context.select<AppState, String>((app) => app.tr(message)),
       preferBelow: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.help,
@@ -297,7 +297,9 @@ class SteelField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hintText = hint == null ? null : context.watch<AppState>().tr(hint!);
+    final hintText = hint == null
+        ? null
+        : context.select<AppState, String>((app) => app.tr(hint!));
     final field = TextField(
       controller: controller,
       focusNode: focusNode,
@@ -450,7 +452,7 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final english = context.watch<AppState>().isEnglish;
+    final english = context.select<AppState, bool>((app) => app.isEnglish);
     final label = english && text.contains('·')
         ? text.split('·').last.trim()
         : text;
@@ -563,7 +565,7 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final english = context.watch<AppState>().isEnglish;
+    final english = context.select<AppState, bool>((app) => app.isEnglish);
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < 600;

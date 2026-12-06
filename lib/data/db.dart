@@ -61,10 +61,24 @@ class AppDb {
       'CREATE TABLE IF NOT EXISTS dice_history ('
       'id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
     );
+    // 使用 IF NOT EXISTS，老库下次打开时会自动补索引，无需版本迁移。
+    for (final statement in _indexes) {
+      await db.execute(statement);
+    }
 
     _instance = db;
     return db;
   }
+
+  static const List<String> _indexes = [
+    'CREATE INDEX IF NOT EXISTS idx_recipes_updated ON recipes(updated_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_brands_updated ON brands(updated_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_shops_updated ON shops(updated_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_meals_eaten ON meals(eaten_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_meals_shop ON meals(shop_id)',
+    'CREATE INDEX IF NOT EXISTS idx_trash_deleted ON trash(deleted_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_dice_created ON dice_history(created_at DESC)',
+  ];
 
   static Future<void> _create(sqflite.Database db, int version) async {
     await db.execute(

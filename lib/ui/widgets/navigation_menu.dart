@@ -27,10 +27,7 @@ class MoreSheet extends StatelessWidget {
     (index: 6, label: '设置', icon: Icons.tune_rounded),
   ];
 
-  static Future<void> show(
-    BuildContext context,
-    ValueChanged<int> onNavigate,
-  ) {
+  static Future<void> show(BuildContext context, ValueChanged<int> onNavigate) {
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Steel.bgDeep,
@@ -45,8 +42,9 @@ class MoreSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final tabs = app.mobileTabs;
+    final tabs = context.select<AppState, List<String>>(
+      (app) => app.mobileTabs,
+    );
 
     void closeThen(VoidCallback action) {
       Navigator.of(context).pop();
@@ -84,7 +82,9 @@ class MoreSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Column(
@@ -103,9 +103,7 @@ class MoreSheet extends StatelessWidget {
                   child: tile(
                     icon: page.icon,
                     label: page.label,
-                    hint: tabs.contains(_idFor(page.index))
-                        ? '已在底栏'
-                        : '打开页面',
+                    hint: tabs.contains(_idFor(page.index)) ? '已在底栏' : '打开页面',
                     onTap: () => closeThen(() => onNavigate(page.index)),
                   ),
                 ),
@@ -117,9 +115,9 @@ class MoreSheet extends StatelessWidget {
                 label: '随机决定',
                 hint: '今天吃什么',
                 onTap: () => closeThen(
-                  () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => RandomPage()),
-                  ),
+                  () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute<void>(builder: (_) => RandomPage())),
                 ),
               ),
               SizedBox(height: 8),

@@ -40,9 +40,11 @@ class AppText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    if (hideInEnglish && app.isEnglish) return const SizedBox.shrink();
-    final text = app.tr(data);
+    // 只在本条文案或语言变化时重建，避免任何数据更新都刷新全部文字。
+    final (english, text) = context.select<AppState, (bool, String)>(
+      (app) => (app.isEnglish, app.tr(data)),
+    );
+    if (hideInEnglish && english) return const SizedBox.shrink();
     return Text(
       text,
       style: style,

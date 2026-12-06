@@ -49,11 +49,13 @@ class _ShellPageState extends State<ShellPage> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    // 只有底栏配置变化时才重建整个壳；数据变化由各页面自己监听。
+    final tabs = context.select<AppState, List<String>>(
+      (app) => app.mobileTabs,
+    );
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final tabIndices = [
-      for (final id in app.mobileTabs)
-        _navItems.indexWhere((item) => item.id == id),
+      for (final id in tabs) _navItems.indexWhere((item) => item.id == id),
     ]..removeWhere((index) => index < 0);
 
     final pages = <Widget>[

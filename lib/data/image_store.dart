@@ -23,12 +23,18 @@ class ImageStore {
 
   static String get basePath => _base ?? '';
 
-  static File? resolve(String? name) {
+  /// 只拼出路径，不做同步存在性检查；界面渲染图片时交给 errorBuilder 兜底。
+  static File? file(String? name) {
     if (name == null || name.isEmpty) return null;
     final base = _base;
     if (base == null) return null;
-    final file = File(p.join(base, name));
-    return file.existsSync() ? file : null;
+    return File(p.join(base, p.basename(name)));
+  }
+
+  static File? resolve(String? name) {
+    final target = file(name);
+    if (target == null) return null;
+    return target.existsSync() ? target : null;
   }
 
   /// 读取用户选中的文件并复制到本地媒体库，返回文件名。
@@ -90,10 +96,16 @@ class ImageStore {
     return dir.listSync().whereType<File>().toList();
   }
 
-  static List<File> orphanFiles(
-    Set<String> referenced, {
-    String base = '',
-  }) {
+  /// 图片清理页用异步扫描，避免大量文件时同步 IO 卡住界面。
+  static Future<List<File>> allFilesAsync({String base = ''}) async {
+    final root = base.isEmpty ? basePath : base;
+    if (root.isEmpty) return const <File>[];
+    final dir = Directory(root);
+    if (!await dir.exists()) return const <File>[];
+    return dir.list().where((entity) => entity is File).cast<File>().toList();
+  }
+
+  static List<File> orphanFiles(Set<String> referenced, {String base = ''}) {
     final root = base.isEmpty ? basePath : base;
     if (root.isEmpty) return const <File>[];
     final dir = Directory(root);
@@ -110,10 +122,10 @@ class ImageStore {
     if (root.isEmpty) return 0;
     final dir = Directory(root);
     if (!dir.existsSync()) return 0;
-    return dir
-        .listSync()
-        .whereType<File>()
-        .fold<int>(0, (sum, file) => sum + file.lengthSync());
+    return dir.listSync().whereType<File>().fold<int>(
+      0,
+      (sum, file) => sum + file.lengthSync(),
+    );
   }
 
   static Future<int> deleteFiles(

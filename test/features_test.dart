@@ -42,13 +42,13 @@ Future<({Repository repo, AppState app})> _fresh() async {
         );
         await db.execute(
           'CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-  );
-    await db.execute(
-    'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
-  );
-    await db.execute(
-'CREATE TABLE dice_history (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
-  );
+        );
+        await db.execute(
+          'CREATE TABLE trash (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE dice_history (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
+        );
       },
     ),
   );
@@ -67,8 +67,14 @@ void main() {
   test('重复店铺可检测并合并，历史用餐保留', () async {
     final fixture = await _fresh();
     final app = fixture.app;
-    final first = Shop(name: '楼下牛肉面', dishes: [ShopDish(name: '牛肉面', price: 22)]);
-    final second = Shop(name: '楼下 牛肉面', dishes: [ShopDish(name: '卤蛋', price: 3)]);
+    final first = Shop(
+      name: '楼下牛肉面',
+      dishes: [ShopDish(name: '牛肉面', price: 22)],
+    );
+    final second = Shop(
+      name: '楼下 牛肉面',
+      dishes: [ShopDish(name: '卤蛋', price: 3)],
+    );
     await app.saveShop(first);
     await app.saveShop(second);
     await app.saveMeal(
@@ -81,7 +87,9 @@ void main() {
       ),
     );
 
-    final group = app.duplicateGroups().firstWhere((group) => group.kind == 'shop');
+    final group = app.duplicateGroups().firstWhere(
+      (group) => group.kind == 'shop',
+    );
     final keep = group.ids.first;
     final remove = group.ids.last;
     expect(keep == remove, isFalse);
@@ -93,12 +101,18 @@ void main() {
     expect(app.shops.length, 1);
     expect(app.meals.single.shopId, keep);
     expect(app.meals.single.shopName, app.shops.single.name);
-    expect(app.shops.single.dishes.map((dish) => dish.name), containsAll(['牛肉面', '卤蛋']));
+    expect(
+      app.shops.single.dishes.map((dish) => dish.name),
+      containsAll(['牛肉面', '卤蛋']),
+    );
 
     final snapshot = app.trash.firstWhere((entry) => entry.kind == 'merge');
     await app.restoreTrash(snapshot.id);
     expect(app.shops.length, 2);
-    expect(app.shops.map((shop) => shop.name), containsAll(['楼下牛肉面', '楼下 牛肉面']));
+    expect(
+      app.shops.map((shop) => shop.name),
+      containsAll(['楼下牛肉面', '楼下 牛肉面']),
+    );
   });
 
   test('最近搜索会去重并持久化', () async {
@@ -201,16 +215,21 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     await File('${dir.path}/one.jpg').writeAsBytes(const [1, 2, 3]);
 
-    final bytes = BackupZip.build(
-      {'app': 'mealtal', 'recipes': []},
-      mediaPath: dir.path,
-    );
+    final bytes = BackupZip.build({
+      'app': 'mealtal',
+      'recipes': [],
+    }, mediaPath: dir.path);
     final archive = ZipDecoder().decodeBytes(bytes);
     final names = archive.files.map((file) => file.name).toList();
     expect(names, contains('mealtal.json'));
     expect(names, contains('media/one.jpg'));
-    final jsonFile = archive.files.firstWhere((file) => file.name == 'mealtal.json');
-    expect(jsonDecode(utf8.decode(jsonFile.content as List<int>))['app'], 'mealtal');
+    final jsonFile = archive.files.firstWhere(
+      (file) => file.name == 'mealtal.json',
+    );
+    expect(
+      jsonDecode(utf8.decode(jsonFile.content as List<int>))['app'],
+      'mealtal',
+    );
 
     final extracted = BackupZip.extract(bytes);
     expect(extracted.data['app'], 'mealtal');
@@ -398,10 +417,7 @@ void main() {
     expect(app.tr('还没开火'), 'No cooking yet');
     expect(app.tr('营业 0 家'), 'Open 0 shops');
     expect(app.tr('7月'), 'Jul');
-    expect(
-      app.tr('¥105 · 2 顿 · 均 ¥52.5'),
-      '¥105 · 2 meals · avg ¥52.5',
-    );
+    expect(app.tr('¥105 · 2 顿 · 均 ¥52.5'), '¥105 · 2 meals · avg ¥52.5');
 
     formatEnglish = true;
     try {
@@ -451,6 +467,46 @@ void main() {
     expect(app.monthlyStats(1).first.total, 50);
   });
 
+  test('统计缓存会随用餐数据更新失效', () async {
+    final fixture = await _fresh();
+    final app = fixture.app;
+    expect(app.mealSpend, 0);
+    expect(app.averageMealRating, 0);
+
+    final meal = Meal(
+      shopName: '面馆',
+      total: 42,
+      rating: 4,
+      items: [MealItem(name: '牛肉面', price: 42)],
+    );
+    await app.saveMeal(meal);
+    expect(app.mealSpend, 42);
+    expect(app.mealSpendThisMonth, 42);
+    expect(app.averageMealRating, 4);
+    expect(app.shopSpending().first.total, 42);
+    expect(app.dishRanking().first.name, '牛肉面');
+
+    // 同一条记录改价改评分后，缓存必须失效。
+    await app.saveMeal(
+      Meal(
+        id: meal.id,
+        shopName: '面馆',
+        total: 100,
+        rating: 5,
+        items: [MealItem(name: '牛肉面', price: 100)],
+      ),
+    );
+    expect(app.mealSpend, 100);
+    expect(app.averageMealRating, 5);
+    expect(app.shopSpending().first.total, 100);
+
+    await app.deleteMeal(meal.id);
+    expect(app.mealSpend, 0);
+    expect(app.mealCountThisMonth, 0);
+    expect(app.averageMealRating, 0);
+    expect(app.dishRanking(), isEmpty);
+  });
+
   test('预算按月份保存并进入备份', () async {
     final fixture = await _fresh();
     final app = fixture.app;
@@ -461,10 +517,10 @@ void main() {
     final reloaded = AppState(fixture.repo);
     await reloaded.load();
     expect(reloaded.budgetFor(november), 1500);
-    expect(reloaded.exportMap()['settings']['monthlyBudgets'], containsPair(
-      AppState.monthKey(november),
-      1500.0,
-    ));
+    expect(
+      reloaded.exportMap()['settings']['monthlyBudgets'],
+      containsPair(AppState.monthKey(november), 1500.0),
+    );
   });
 
   test('用餐支持餐次、实付与人数', () async {
@@ -569,11 +625,15 @@ void main() {
 
   test('合并导入会补进备份里的购物清单', () async {
     final source = await _fresh();
-    await source.app.addShoppingItem(ShoppingItem(name: '番茄', quantity: 3, unit: '个'));
+    await source.app.addShoppingItem(
+      ShoppingItem(name: '番茄', quantity: 3, unit: '个'),
+    );
     final backup = source.app.exportMap();
 
     final target = await _fresh();
-    await target.app.addShoppingItem(ShoppingItem(name: '牛腩', quantity: 1, unit: '斤'));
+    await target.app.addShoppingItem(
+      ShoppingItem(name: '牛腩', quantity: 1, unit: '斤'),
+    );
     await target.app.importData(backup, overwrite: false);
     expect(
       target.app.shoppingList.items.map((item) => item.name),
@@ -620,8 +680,15 @@ void main() {
   test('优惠会进入实付金额，人数至少为 1', () async {
     final meal = Meal(shopName: '面馆', total: 30, discount: 5);
     expect(meal.effectiveTotal, 25);
-    expect(Meal(shopName: '面馆', total: 30, actualTotal: 28, discount: 5)
-        .effectiveTotal, 28);
+    expect(
+      Meal(
+        shopName: '面馆',
+        total: 30,
+        actualTotal: 28,
+        discount: 5,
+      ).effectiveTotal,
+      28,
+    );
     expect(Meal(shopName: '面馆', total: 30, people: 0).people, 1);
   });
 
@@ -665,11 +732,7 @@ void main() {
     final app = fixture.app;
     for (var i = 0; i < 180; i++) {
       await app.saveRecipe(
-        Recipe(
-          title: '菜谱 $i',
-          cover: 'cover-$i.jpg',
-          tags: ['标签 ${i % 8}'],
-        ),
+        Recipe(title: '菜谱 $i', cover: 'cover-$i.jpg', tags: ['标签 ${i % 8}']),
       );
     }
     final now = DateTime.now();

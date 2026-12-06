@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'l10n/app_text.dart';
 import 'state/app_state.dart';
 import 'theme/steel_theme.dart';
 import 'util/format.dart';
@@ -14,8 +15,7 @@ class MealtalApp extends StatefulWidget {
   State<MealtalApp> createState() => _MealtalAppState();
 }
 
-class _MealtalAppState extends State<MealtalApp>
-    with WidgetsBindingObserver {
+class _MealtalAppState extends State<MealtalApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -37,21 +37,22 @@ class _MealtalAppState extends State<MealtalApp>
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
-    final light = app.themeMode == AppThemeMode.light ||
-        (app.themeMode == AppThemeMode.system &&
-            platform == Brightness.light);
+    final platform =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    final light =
+        app.themeMode == AppThemeMode.light ||
+        (app.themeMode == AppThemeMode.system && platform == Brightness.light);
     Steel.apply(light: light);
     formatEnglish = app.isEnglish;
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: const Color(0x00000000),
-        statusBarIconBrightness:
-            light ? Brightness.dark : Brightness.light,
+        statusBarIconBrightness: light ? Brightness.dark : Brightness.light,
         statusBarBrightness: light ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: Steel.bgDeep,
-        systemNavigationBarIconBrightness:
-            light ? Brightness.dark : Brightness.light,
+        systemNavigationBarIconBrightness: light
+            ? Brightness.dark
+            : Brightness.light,
       ),
     );
 
@@ -70,11 +71,54 @@ class _MealtalAppState extends State<MealtalApp>
       locale: app.locale,
       supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ShellPage(),
+      home: app.booted ? ShellPage() : const _LoadingPage(),
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         minScaleFactor: 0.9,
         maxScaleFactor: 1.3,
         child: child ?? const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+/// 首次读取本机数据时的启动页，避免大数据量下停在白屏。
+class _LoadingPage extends StatelessWidget {
+  const _LoadingPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Steel.bg,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 8, height: 34, color: Steel.ember),
+            SizedBox(height: 18),
+            AppText(
+              '钢与铁',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 5,
+                color: Steel.text,
+              ),
+            ),
+            SizedBox(height: 5),
+            AppText('MEALTAL', style: T.kickerEmber.copyWith(letterSpacing: 4)),
+            SizedBox(height: 28),
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Steel.ember,
+              ),
+            ),
+            SizedBox(height: 14),
+            AppText('正在读取本机数据…', style: T.small),
+          ],
+        ),
       ),
     );
   }

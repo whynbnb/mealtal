@@ -769,7 +769,7 @@ class _Count extends StatelessWidget {
           children: [
             AppText(value, style: T.number.copyWith(fontSize: 26)),
             SizedBox(width: 4),
-            if (!context.watch<AppState>().isEnglish)
+            if (!context.select<AppState, bool>((app) => app.isEnglish))
               Padding(
                 padding: EdgeInsets.only(bottom: 3),
                 child: AppText(unit, style: T.tiny),

@@ -230,6 +230,29 @@ void main() {
     }
   });
 
+  testWidgets('启动时先显示加载页，数据读完再进入主界面', (tester) async {
+    late AppState state;
+    await tester.runAsync(() async {
+      state = AppState(Repository(await _memoryDb()));
+      await state.setLanguage(AppLanguage.chinese);
+    });
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(value: state, child: MealtalApp()),
+    );
+    await tester.pump();
+    expect(find.text('正在读取本机数据…'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await state.load();
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('正在读取本机数据…'), findsNothing);
+    expect(find.text('今天吃什么'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('宽屏与窄屏下所有主页面都能正常渲染', (tester) async {
     late AppState state;
     await tester.runAsync(() async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -23,13 +25,11 @@ Future<void> main() async {
     await ImageStore.init();
     final db = await AppDb.instance();
     final state = AppState(Repository(db));
-    await state.load();
+    // 先把界面挂起来，再异步读数据；大数据量时不会停在空白启动页。
     runApp(
-      ChangeNotifierProvider<AppState>.value(
-        value: state,
-        child: MealtalApp(),
-      ),
+      ChangeNotifierProvider<AppState>.value(value: state, child: MealtalApp()),
     );
+    unawaited(state.load());
   } catch (error) {
     runApp(BootErrorApp(message: '$error'));
   }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:mealtal/l10n/app_text.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,36 @@ class MediaCleanupPage extends StatefulWidget {
 
 class _MediaCleanupPageState extends State<MediaCleanupPage> {
   _MediaFilter _filter = _MediaFilter.all;
+  List<File> _files = const <File>[];
+  Map<String, int> _sizes = const <String, int>{};
+  Map<String, List<String>> _refs = const <String, List<String>>{};
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    final app = context.read<AppState>();
+    final files = await ImageStore.allFilesAsync();
+    final sizes = <String, int>{};
+    for (final file in files) {
+      try {
+        sizes[p.basename(file.path)] = await file.length();
+      } on FileSystemException {
+        // 文件刚好被删掉就跳过大小统计。
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _files = files;
+      _sizes = sizes;
+      _refs = app.imageReferences();
+      _loading = false;
+    });
+  }
 
   static String _size(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -33,16 +65,16 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
     if (names.isEmpty) return;
     final app = context.read<AppState>();
     final count = await app.deleteOrphanImages(names);
+    if (!mounted) return;
+    await _load();
     if (!mounted || !context.mounted) return;
-    setState(() {});
     toast(context, '已清理 $count 张图片');
   }
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final refs = app.imageReferences();
-    final files = ImageStore.allFiles();
+    final refs = _refs;
+    final files = _files;
     final orphans = files
         .where((file) => !refs.containsKey(p.basename(file.path)))
         .toList();
@@ -52,11 +84,9 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
         files.where((file) => refs.containsKey(p.basename(file.path))).toList(),
       _MediaFilter.orphan => orphans,
     };
-    final totalSize = files.fold<int>(0, (sum, file) => sum + file.lengthSync());
-    final orphanSize = orphans.fold<int>(
-      0,
-      (sum, file) => sum + file.lengthSync(),
-    );
+    int sizeOf(File file) => _sizes[p.basename(file.path)] ?? 0;
+    final totalSize = files.fold<int>(0, (sum, file) => sum + sizeOf(file));
+    final orphanSize = orphans.fold<int>(0, (sum, file) => sum + sizeOf(file));
 
     return Scaffold(
       backgroundColor: Steel.bg,
@@ -85,10 +115,9 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                           danger: true,
                         );
                         if (!ok || !context.mounted) return;
-                        await _delete(
-                          context,
-                          [for (final file in orphans) p.basename(file.path)],
-                        );
+                        await _delete(context, [
+                          for (final file in orphans) p.basename(file.path),
+                        ]);
                       },
               ),
             ],
@@ -100,6 +129,15 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                 child: ListView(
                   padding: pagePadding(context, top: 24, bottom: 56),
                   children: [
+                    if (_loading)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 14),
+                        child: LinearProgressIndicator(
+                          minHeight: 4,
+                          backgroundColor: Steel.bgDeep,
+                          color: Steel.ember,
+                        ),
+                      ),
                     SteelPanel(
                       padding: EdgeInsets.all(16),
                       child: Column(
@@ -128,7 +166,8 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                           label: '全部 ${files.length}',
                           dense: true,
                           selected: _filter == _MediaFilter.all,
-                          onTap: () => setState(() => _filter = _MediaFilter.all),
+                          onTap: () =>
+                              setState(() => _filter = _MediaFilter.all),
                         ),
                         SteelChip(
                           label: '已引用 ${files.length - orphans.length}',
@@ -184,7 +223,9 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                                       ),
                                       SizedBox(height: 3),
                                       AppText(
-                                        refs[p.basename(file.path)]?.join(' · ') ??
+                                        refs[p.basename(file.path)]?.join(
+                                              ' · ',
+                                            ) ??
                                             '没有引用位置',
                                         style: T.tiny,
                                         maxLines: 2,
@@ -194,7 +235,7 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                                   ),
                                 ),
                                 AppText(
-                                  _size(file.lengthSync()),
+                                  sizeOf(file) == 0 ? '—' : _size(sizeOf(file)),
                                   style: T.tiny,
                                 ),
                                 SizedBox(width: 10),

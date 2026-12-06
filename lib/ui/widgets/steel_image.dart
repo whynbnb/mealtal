@@ -24,22 +24,46 @@ class SteelImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final file = ImageStore.resolve(name);
+    final file = ImageStore.file(name);
     if (file == null) return _placeholder();
-    final image = Image.file(
-      file,
-      fit: fit,
-      width: width,
-      height: height,
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-      errorBuilder: (context, error, stack) => _placeholder(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final target = _decodeTarget(context, constraints);
+        final image = Image.file(
+          file,
+          fit: fit,
+          width: width,
+          height: height,
+          cacheWidth: target.$1,
+          cacheHeight: target.$2,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stack) => _placeholder(),
+        );
+        if (radius == null) return image;
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(radius!),
+          child: image,
+        );
+      },
     );
-    if (radius == null) return image;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius!),
-      child: image,
-    );
+  }
+
+  /// 按实际显示尺寸解码，避免一张几千万像素的照片在列表缩略图里也按原图占内存。
+  /// 只传一个方向让 Flutter 保持原始长宽比。
+  (int?, int?) _decodeTarget(BuildContext context, BoxConstraints constraints) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final targetWidth =
+        width ?? (constraints.hasBoundedWidth ? constraints.maxWidth : null);
+    if (targetWidth != null && targetWidth.isFinite && targetWidth > 0) {
+      return ((targetWidth * ratio).round().clamp(64, 1600), null);
+    }
+    final targetHeight =
+        height ?? (constraints.hasBoundedHeight ? constraints.maxHeight : null);
+    if (targetHeight != null && targetHeight.isFinite && targetHeight > 0) {
+      return (null, (targetHeight * ratio).round().clamp(64, 1600));
+    }
+    return (null, null);
   }
 
   Widget _placeholder() {
@@ -117,11 +141,7 @@ class ImageSlot extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                     border: Border.all(color: Steel.lineHi),
                   ),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 12,
-                    color: Steel.text,
-                  ),
+                  child: Icon(Icons.close_rounded, size: 12, color: Steel.text),
                 ),
               ),
             ),

@@ -66,6 +66,7 @@ class AppState extends ChangeNotifier {
   final Repository _repo;
 
   bool loading = true;
+  bool booted = false;
   String? error;
 
   List<Recipe> recipes = <Recipe>[];
@@ -107,6 +108,26 @@ class AppState extends ChangeNotifier {
   Map<String, double> monthlyBudgets = <String, double>{};
   AppLanguage language = AppLanguage.system;
   AppThemeMode themeMode = AppThemeMode.system;
+
+  /// 统计类查询会被多个组件在一次构建里重复调用；按 key 缓存，数据变更时整体失效。
+  final Map<String, Object> _memo = <String, Object>{};
+
+  T _memoized<T extends Object>(String key, T Function() compute) {
+    final cached = _memo[key];
+    if (cached != null) return cached as T;
+    final value = compute();
+    _memo[key] = value;
+    return value;
+  }
+
+  static String _monthBucket(DateTime? month) =>
+      month == null ? 'all' : monthKey(month);
+
+  @override
+  void notifyListeners() {
+    _memo.clear();
+    super.notifyListeners();
+  }
 
   Locale get locale {
     switch (language) {
@@ -183,24 +204,36 @@ class AppState extends ChangeNotifier {
     await _repo.setPref('monthlyBudget', '$monthlyBudget');
   }
 
-  List<Meal> mealsInMonth(DateTime month) => meals.where((meal) {
-    return meal.eatenAt.year == month.year &&
-        meal.eatenAt.month == month.month;
-  }).toList();
+  List<Meal> mealsInMonth(DateTime month) => _memoized(
+    'meals:${monthKey(month)}',
+    () => meals
+        .where(
+          (meal) =>
+              meal.eatenAt.year == month.year &&
+              meal.eatenAt.month == month.month,
+        )
+        .toList(),
+  );
 
-  double spendForMonth(DateTime month) =>
-      mealsInMonth(month).fold(0, (sum, meal) => sum + meal.effectiveTotal);
+  double spendForMonth(DateTime month) => _memoized(
+    'spend:${monthKey(month)}',
+    () => mealsInMonth(month).fold(0, (sum, meal) => sum + meal.effectiveTotal),
+  );
 
-  int countForMonth(DateTime month) => mealsInMonth(month).length;
+  int countForMonth(DateTime month) =>
+      _memoized('count:${monthKey(month)}', () => mealsInMonth(month).length);
 
-  double budgetRemainingFor(DateTime month) =>
-      budgetFor(month) - spendForMonth(month);
+  double budgetRemainingFor(DateTime month) => _memoized(
+    'budget-left:${monthKey(month)}',
+    () => budgetFor(month) - spendForMonth(month),
+  );
 
-  double budgetRatioFor(DateTime month) {
-    final budget = budgetFor(month);
-    if (budget <= 0) return 0;
-    return (spendForMonth(month) / budget).clamp(0.0, 1.0);
-  }
+  double budgetRatioFor(DateTime month) =>
+      _memoized('budget-ratio:${monthKey(month)}', () {
+        final budget = budgetFor(month);
+        if (budget <= 0) return 0.0;
+        return (spendForMonth(month) / budget).clamp(0.0, 1.0);
+      });
 
   Future<void> load() async {
     loading = true;
@@ -216,16 +249,16 @@ class AppState extends ChangeNotifier {
       await _repo.pruneTrash(trashLimit);
       trash = await _repo.trashEntries();
       diceHistory = await _repo.diceHistory();
-      recentSearches = (
-        jsonDecode(await _repo.pref('recentSearches') ?? '[]') as List? ??
-        const <Object>[]
-      ).map((value) => value.toString()).toList();
+      recentSearches =
+          (jsonDecode(await _repo.pref('recentSearches') ?? '[]') as List? ??
+                  const <Object>[])
+              .map((value) => value.toString())
+              .toList();
       blockedPicks
         ..clear()
         ..addAll(
-          (jsonDecode(
-                    await _repo.pref('diceBlocked') ?? '[]',
-                  ) as List? ?? const <Object>[])
+          (jsonDecode(await _repo.pref('diceBlocked') ?? '[]') as List? ??
+                  const <Object>[])
               .map((value) => value.toString()),
         );
       avoidDays = int.tryParse(await _repo.pref('avoidDays') ?? '') ?? 0;
@@ -243,6 +276,7 @@ class AppState extends ChangeNotifier {
       error = e.toString();
     }
     loading = false;
+    booted = true;
     notifyListeners();
   }
 
@@ -292,7 +326,9 @@ class AppState extends ChangeNotifier {
             .toList()
           ..sort((a, b) {
             final byRating = b.rating.compareTo(a.rating);
-            return byRating != 0 ? byRating : b.updatedAt.compareTo(a.updatedAt);
+            return byRating != 0
+                ? byRating
+                : b.updatedAt.compareTo(a.updatedAt);
           });
     return list.take(limit).toList();
   }
@@ -339,19 +375,24 @@ class AppState extends ChangeNotifier {
   }
 
   /// 菜谱标签，菜谱页用来筛选。
-  List<String> get allRecipeTags =>
-      _rank(recipes.expand((recipe) => recipe.tags));
+  List<String> get allRecipeTags => _memoized(
+    'tags:recipes',
+    () => _rank(recipes.expand((recipe) => recipe.tags)),
+  );
 
   /// 店铺标签（含分类与品牌继承），店铺页用来筛选。
   List<String> get allShopTags =>
-      _rank(shops.expand(tagsOfShop));
+      _memoized('tags:shops', () => _rank(shops.expand(tagsOfShop)));
 
   /// 全应用出现过的标签：菜谱 + 店铺 + 品牌，按使用次数排序，随机器用这个。
-  List<String> get allTags => _rank([
-    for (final recipe in recipes) ...recipe.tags,
-    for (final shop in shops) ...tagsOfShop(shop),
-    for (final brand in brands) ...brand.tags,
-  ]);
+  List<String> get allTags => _memoized(
+    'tags:all',
+    () => _rank([
+      for (final recipe in recipes) ...recipe.tags,
+      for (final shop in shops) ...tagsOfShop(shop),
+      for (final brand in brands) ...brand.tags,
+    ]),
+  );
 
   List<String> _rank(Iterable<String> values) {
     final counts = <String, int>{};
@@ -371,15 +412,14 @@ class AppState extends ChangeNotifier {
     return [for (final key in keys) names[key]!];
   }
 
-  List<String> get allCategories {
+  List<String> get allCategories => _memoized('categories', () {
     final set = <String>{};
     for (final shop in shops) {
       final category = categoryOf(shop);
       if (category.isNotEmpty) set.add(category);
     }
-    final list = set.toList()..sort();
-    return list;
-  }
+    return set.toList()..sort();
+  });
 
   // -- 菜谱 ----------------------------------------------------------------
 
@@ -604,7 +644,9 @@ class AppState extends ChangeNotifier {
         quantity: amount.quantity,
         unit: amount.unit,
       );
-      final index = next.indexWhere((current) => _sameShoppingItem(current, item));
+      final index = next.indexWhere(
+        (current) => _sameShoppingItem(current, item),
+      );
       if (index >= 0) {
         next[index] = _mergeShoppingItem(next[index], item);
       } else {
@@ -620,7 +662,9 @@ class AppState extends ChangeNotifier {
   /// 手动添加时也按名称、来源与分类合并。
   Future<void> addShoppingItem(ShoppingItem item) async {
     final next = [...shoppingList.items];
-    final index = next.indexWhere((current) => _sameShoppingItem(current, item));
+    final index = next.indexWhere(
+      (current) => _sameShoppingItem(current, item),
+    );
     if (index >= 0) {
       next[index] = _mergeShoppingItem(next[index], item);
     } else {
@@ -635,15 +679,24 @@ class AppState extends ChangeNotifier {
       a.category.trim().toLowerCase() == b.category.trim().toLowerCase() &&
       a.unit.trim().toLowerCase() == b.unit.trim().toLowerCase();
 
-  static ShoppingItem _mergeShoppingItem(ShoppingItem old, ShoppingItem incoming) {
+  static ShoppingItem _mergeShoppingItem(
+    ShoppingItem old,
+    ShoppingItem incoming,
+  ) {
     final quantity = old.quantity + incoming.quantity;
-    final notes = [old.note, incoming.note]
-        .where((value) => value.trim().isNotEmpty)
-        .toList();
+    final notes = [
+      old.note,
+      incoming.note,
+    ].where((value) => value.trim().isNotEmpty).toList();
     return ShoppingItem(
       id: old.id,
       name: old.name,
-      amount: quantity > 0 ? '' : [old.amount, incoming.amount].where((e) => e.trim().isNotEmpty).join(' + '),
+      amount: quantity > 0
+          ? ''
+          : [
+              old.amount,
+              incoming.amount,
+            ].where((e) => e.trim().isNotEmpty).join(' + '),
       note: notes.toSet().join(' · '),
       recipe: old.recipe,
       checked: old.checked && incoming.checked,
@@ -676,7 +729,9 @@ class AppState extends ChangeNotifier {
       case 'recipe':
         final raw = payload['recipe'];
         if (raw is Map) {
-          await _repo.saveRecipe(Recipe.fromJson(Map<String, dynamic>.from(raw)));
+          await _repo.saveRecipe(
+            Recipe.fromJson(Map<String, dynamic>.from(raw)),
+          );
         }
       case 'brand':
         final raw = payload['brand'];
@@ -802,10 +857,10 @@ class AppState extends ChangeNotifier {
 
   // -- 重复数据 -------------------------------------------------------------
 
-  static String _nameKey(String value) => value
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r'[\s·・,，.。()（）\-_/\\]+'), '');
+  static String _nameKey(String value) => value.trim().toLowerCase().replaceAll(
+    RegExp(r'[\s·・,，.。()（）\-_/\\]+'),
+    '',
+  );
 
   static int _editDistance(String a, String b) {
     final previous = List<int>.generate(b.length + 1, (index) => index);
@@ -839,7 +894,7 @@ class AppState extends ChangeNotifier {
 
   static bool _looksSame(String a, String b) => _similarity(a, b) >= 0.82;
 
-  List<DuplicateGroup> duplicateGroups() {
+  List<DuplicateGroup> duplicateGroups() => _memoized('duplicates', () {
     List<DuplicateGroup> build<T>({
       required String kind,
       required List<T> items,
@@ -867,7 +922,8 @@ class AppState extends ChangeNotifier {
             label: name(group.first),
             ids: [for (final item in group) id(item)],
             scores: [
-              for (final item in group) _similarity(name(group.first), name(item)),
+              for (final item in group)
+                _similarity(name(group.first), name(item)),
             ],
           ),
       ];
@@ -893,7 +949,7 @@ class AppState extends ChangeNotifier {
         id: (item) => item.id,
       ),
     ];
-  }
+  });
 
   Future<void> _saveMergeSnapshot(
     String label,
@@ -922,7 +978,9 @@ class AppState extends ChangeNotifier {
           item.toJson(),
       ],
       'meals': [
-        for (final item in meals.where((meal) => allShopIds.contains(meal.shopId)))
+        for (final item in meals.where(
+          (meal) => allShopIds.contains(meal.shopId),
+        ))
           item.toJson(),
       ],
     });
@@ -1015,7 +1073,9 @@ class AppState extends ChangeNotifier {
     final allIds = {keepId, ...removes};
     await _saveMergeSnapshot(keep.title, {
       'recipes': [
-        for (final item in recipes.where((recipe) => allIds.contains(recipe.id)))
+        for (final item in recipes.where(
+          (recipe) => allIds.contains(recipe.id),
+        ))
           item.toJson(),
       ],
       'shopping': shoppingList.toJson(),
@@ -1042,7 +1102,9 @@ class AppState extends ChangeNotifier {
         }
       }
       for (final tag in item.tags) {
-        if (!tags.any((value) => _nameKey(value) == _nameKey(tag))) tags.add(tag);
+        if (!tags.any((value) => _nameKey(value) == _nameKey(tag))) {
+          tags.add(tag);
+        }
       }
       if (!price.configured) price = item.price;
       if (item.rating > rating) rating = item.rating;
@@ -1130,7 +1192,9 @@ class AppState extends ChangeNotifier {
         }
       }
       for (final tag in item.tags) {
-        if (!tags.any((value) => _nameKey(value) == _nameKey(tag))) tags.add(tag);
+        if (!tags.any((value) => _nameKey(value) == _nameKey(tag))) {
+          tags.add(tag);
+        }
       }
     }
     final merged = Brand(
@@ -1302,8 +1366,7 @@ class AppState extends ChangeNotifier {
     if (overwrite) await _repo.clearDiceHistory();
     for (final json in rows('diceHistory')) {
       final item = DiceHistoryEntry.fromJson(json);
-      if (overwrite ||
-          !diceHistory.any((current) => current.id == item.id)) {
+      if (overwrite || !diceHistory.any((current) => current.id == item.id)) {
         await _repo.saveDiceHistory(item);
       }
     }
@@ -1364,63 +1427,77 @@ class AppState extends ChangeNotifier {
   int get deliveryShopCount => shops.where((item) => item.delivery).length;
   int get dineInShopCount => shops.where((item) => item.dineIn).length;
 
-  double get mealSpend => meals.fold(0, (sum, item) => sum + item.effectiveTotal);
+  double get mealSpend => _memoized(
+    'meal-spend',
+    () => meals.fold(0, (sum, item) => sum + item.effectiveTotal),
+  );
 
-  double get mealSpendThisMonth {
-    final now = DateTime.now();
-    return meals
-        .where(
-          (item) =>
-              item.eatenAt.year == now.year && item.eatenAt.month == now.month,
-        )
-        .fold(0, (sum, item) => sum + item.effectiveTotal);
-  }
+  double get mealSpendThisMonth =>
+      _memoized('meal-spend-month:${monthKey(DateTime.now())}', () {
+        final now = DateTime.now();
+        return meals
+            .where(
+              (item) =>
+                  item.eatenAt.year == now.year &&
+                  item.eatenAt.month == now.month,
+            )
+            .fold(0, (sum, item) => sum + item.effectiveTotal);
+      });
 
-  int get mealCountThisMonth {
-    final now = DateTime.now();
-    return meals
-        .where(
-          (item) =>
-              item.eatenAt.year == now.year && item.eatenAt.month == now.month,
-        )
-        .length;
-  }
+  int get mealCountThisMonth =>
+      _memoized('meal-count-month:${monthKey(DateTime.now())}', () {
+        final now = DateTime.now();
+        return meals
+            .where(
+              (item) =>
+                  item.eatenAt.year == now.year &&
+                  item.eatenAt.month == now.month,
+            )
+            .length;
+      });
 
   double get averageMealRating => averageMealRatingFor(null);
 
-  double averageMealRatingFor(DateTime? month) {
-    final source = month == null ? meals : mealsInMonth(month);
-    final rated = source.where((item) => item.rating > 0).toList();
-    if (rated.isEmpty) return 0;
-    return rated.fold<double>(0, (sum, item) => sum + item.rating) /
-        rated.length;
-  }
+  double averageMealRatingFor(DateTime? month) =>
+      _memoized('rating:${_monthBucket(month)}', () {
+        final source = month == null ? meals : mealsInMonth(month);
+        final rated = source.where((item) => item.rating > 0).toList();
+        if (rated.isEmpty) return 0.0;
+        return rated.fold<double>(0, (sum, item) => sum + item.rating) /
+            rated.length;
+      });
 
-  int get totalSteps => recipes.fold(0, (sum, item) => sum + item.steps.length);
+  int get totalSteps => _memoized(
+    'total-steps',
+    () => recipes.fold(0, (sum, item) => sum + item.steps.length),
+  );
 
-  double get averagePeople {
-    if (meals.isEmpty) return 0;
+  double get averagePeople => _memoized('average-people', () {
+    if (meals.isEmpty) return 0.0;
     return meals.fold<int>(0, (sum, item) => sum + item.people) / meals.length;
-  }
+  });
 
   static bool _inMonth(Meal meal, DateTime month) =>
       meal.eatenAt.year == month.year && meal.eatenAt.month == month.month;
 
-  Map<MealSlot, int> slotCounts({DateTime? month}) => {
-    for (final slot in MealSlot.values)
-      slot: meals
-          .where(
-            (item) =>
-                item.slot == slot && (month == null || _inMonth(item, month)),
-          )
-          .length,
-  };
+  Map<MealSlot, int> slotCounts({DateTime? month}) => _memoized(
+    'slots:${_monthBucket(month)}',
+    () => {
+      for (final slot in MealSlot.values)
+        slot: meals
+            .where(
+              (item) =>
+                  item.slot == slot && (month == null || _inMonth(item, month)),
+            )
+            .length,
+    },
+  );
 
   /// 最近几个月每月的顿数与花销，从早到晚。
   List<({String label, double total, int count})> monthlyStats(
     int months, {
     DateTime? end,
-  }) {
+  }) => _memoized('monthly:$months:${_monthBucket(end ?? DateTime.now())}', () {
     final anchor = end ?? DateTime.now();
     return [
       for (var i = months - 1; i >= 0; i--)
@@ -1437,13 +1514,13 @@ class AppState extends ChangeNotifier {
           );
         }(),
     ];
-  }
+  });
 
   /// 按店铺汇总花销，店被删掉的记录用当时记下的店名。
   List<({String name, double total, int count})> shopSpending({
     int limit = 8,
     DateTime? month,
-  }) {
+  }) => _memoized('shops-spend:$limit:${_monthBucket(month)}', () {
     final totals = <String, double>{};
     final names = <String, String>{};
     final counts = <String, int>{};
@@ -1460,23 +1537,26 @@ class AppState extends ChangeNotifier {
       for (final key in keys.take(limit))
         (name: names[key]!, total: totals[key]!, count: counts[key]!),
     ];
-  }
+  });
 
-  Map<MealChannel, int> channelCounts({DateTime? month}) => {
-    for (final channel in MealChannel.values)
-      channel: meals
-          .where(
-            (item) =>
-                item.channel == channel &&
-                (month == null || _inMonth(item, month)),
-          )
-          .length,
-  };
+  Map<MealChannel, int> channelCounts({DateTime? month}) => _memoized(
+    'channels:${_monthBucket(month)}',
+    () => {
+      for (final channel in MealChannel.values)
+        channel: meals
+            .where(
+              (item) =>
+                  item.channel == channel &&
+                  (month == null || _inMonth(item, month)),
+            )
+            .length,
+    },
+  );
 
   /// 用餐标签对应的总花销，按金额从高到低。
   List<({String tag, double total, int count})> mealTagSpending({
     DateTime? month,
-  }) {
+  }) => _memoized('tag-spend:${_monthBucket(month)}', () {
     final totals = <String, double>{};
     final counts = <String, int>{};
     for (final meal in meals) {
@@ -1493,10 +1573,10 @@ class AppState extends ChangeNotifier {
       for (final tag in tags)
         (tag: tag, total: totals[tag]!, count: counts[tag]!),
     ];
-  }
+  });
 
   /// 图片文件名 → 引用它的位置说明。
-  Map<String, List<String>> imageReferences() {
+  Map<String, List<String>> imageReferences() => _memoized('image-refs', () {
     final refs = <String, List<String>>{};
     void add(Object? name, String where) {
       final file = name?.toString().trim() ?? '';
@@ -1558,7 +1638,7 @@ class AppState extends ChangeNotifier {
       scan(entry.payload, '回收站：${entry.label}');
     }
     return refs;
-  }
+  });
 
   /// 所有仍被记录引用的图片文件名，包括回收站里可恢复的记录。
   Set<String> referencedImageNames() => imageReferences().keys.toSet();
@@ -1567,13 +1647,13 @@ class AppState extends ChangeNotifier {
       ImageStore.deleteFiles(names);
 
   List<String> get allMealTags =>
-      _rank(meals.expand((meal) => meal.tags));
+      _memoized('tags:meals', () => _rank(meals.expand((meal) => meal.tags)));
 
   /// 一家店历史上点得最多的菜，供店铺详情和随机凑单使用。
   List<({String name, int count})> favoriteDishesForShop(
     Shop shop, {
     int limit = 4,
-  }) {
+  }) => _memoized('favorite-dishes:${shop.id}:$limit', () {
     final counts = <String, int>{};
     for (final meal in mealsForShop(shop.id)) {
       for (final item in meal.items) {
@@ -1587,89 +1667,96 @@ class AppState extends ChangeNotifier {
         return byCount != 0 ? byCount : a.compareTo(b);
       });
     return [
-      for (final name in names.take(limit))
-        (name: name, count: counts[name]!),
+      for (final name in names.take(limit)) (name: name, count: counts[name]!),
     ];
-  }
+  });
 
   /// 全应用范围内按菜名聚合的常点菜。
-  List<({
-    String name,
-    int count,
-    double total,
-    DateTime lastAt,
-    List<String> shops,
-  })> dishRanking({int limit = 8, DateTime? month}) {
-    final counts = <String, int>{};
-    final totals = <String, double>{};
-    final last = <String, DateTime>{};
-    final shops = <String, Set<String>>{};
-    for (final meal in meals) {
-      if (month != null && !_inMonth(meal, month)) continue;
-      for (final item in meal.items) {
-        final name = item.name.trim();
-        if (name.isEmpty) continue;
-        counts[name] = (counts[name] ?? 0) + item.qty;
-        totals[name] = (totals[name] ?? 0) + item.subtotal;
-        shops.putIfAbsent(name, () => <String>{});
-        if (meal.shopName.trim().isNotEmpty) {
-          shops[name]!.add(meal.shopName.trim());
+  List<
+    ({
+      String name,
+      int count,
+      double total,
+      DateTime lastAt,
+      List<String> shops,
+    })
+  >
+  dishRanking({int limit = 8, DateTime? month}) =>
+      _memoized('dish-ranking:$limit:${_monthBucket(month)}', () {
+        final counts = <String, int>{};
+        final totals = <String, double>{};
+        final last = <String, DateTime>{};
+        final shops = <String, Set<String>>{};
+        for (final meal in meals) {
+          if (month != null && !_inMonth(meal, month)) continue;
+          for (final item in meal.items) {
+            final name = item.name.trim();
+            if (name.isEmpty) continue;
+            counts[name] = (counts[name] ?? 0) + item.qty;
+            totals[name] = (totals[name] ?? 0) + item.subtotal;
+            shops.putIfAbsent(name, () => <String>{});
+            if (meal.shopName.trim().isNotEmpty) {
+              shops[name]!.add(meal.shopName.trim());
+            }
+            final previous = last[name];
+            if (previous == null || meal.eatenAt.isAfter(previous)) {
+              last[name] = meal.eatenAt;
+            }
+          }
         }
-        final previous = last[name];
-        if (previous == null || meal.eatenAt.isAfter(previous)) {
-          last[name] = meal.eatenAt;
-        }
-      }
-    }
-    final names = counts.keys.toList()
-      ..sort((a, b) {
-        final byCount = counts[b]!.compareTo(counts[a]!);
-        return byCount != 0 ? byCount : totals[b]!.compareTo(totals[a]!);
+        final names = counts.keys.toList()
+          ..sort((a, b) {
+            final byCount = counts[b]!.compareTo(counts[a]!);
+            return byCount != 0 ? byCount : totals[b]!.compareTo(totals[a]!);
+          });
+        return [
+          for (final name in names.take(limit))
+            (
+              name: name,
+              count: counts[name]!,
+              total: totals[name]!,
+              lastAt: last[name] ?? DateTime.now(),
+              shops: shops[name]?.toList() ?? const <String>[],
+            ),
+        ];
       });
-    return [
-      for (final name in names.take(limit))
-        (
-          name: name,
-          count: counts[name]!,
-          total: totals[name]!,
-          lastAt: last[name] ?? DateTime.now(),
-          shops: shops[name]?.toList() ?? const <String>[],
-        ),
-    ];
-  }
 
   /// 全应用范围内按累计小花销排序的菜品。
   List<({String name, int count, double total})> dishSpending({
     int limit = 8,
     DateTime? month,
-  }) {
+  }) => _memoized('dish-spending:$limit:${_monthBucket(month)}', () {
     final list = [
       for (final item in dishRanking(limit: 1000, month: month))
         (name: item.name, count: item.count, total: item.total),
     ]..sort((a, b) => b.total.compareTo(a.total));
     return list.take(limit).toList();
-  }
+  });
 
-  Set<String> recentShopIds(Duration within) {
-    final cutoff = DateTime.now().subtract(within);
-    return {
-      for (final meal in meals)
-        if (meal.eatenAt.isAfter(cutoff) && meal.shopId.isNotEmpty)
-          meal.shopId,
-    };
-  }
+  Set<String> recentShopIds(Duration within) =>
+      _memoized('recent-shops:${within.inMinutes}', () {
+        final cutoff = DateTime.now().subtract(within);
+        return {
+          for (final meal in meals)
+            if (meal.eatenAt.isAfter(cutoff) && meal.shopId.isNotEmpty)
+              meal.shopId,
+        };
+      });
 
-  Set<String> recentDishNames(Duration within) {
-    final cutoff = DateTime.now().subtract(within);
-    final names = <String>{};
-    for (final meal in meals) {
-      if (!meal.eatenAt.isAfter(cutoff)) continue;
-      for (final item in meal.items) {
-        if (item.name.trim().isNotEmpty) names.add(item.name.toLowerCase());
-      }
-    }
-    return names;
-  }
+  Set<String> recentDishNames(Duration within) =>
+      _memoized('recent-dishes:${within.inMinutes}', () {
+        final cutoff = DateTime.now().subtract(within);
+        final names = <String>{};
+        for (final meal in meals) {
+          if (!meal.eatenAt.isAfter(cutoff)) continue;
+          for (final item in meal.items) {
+            if (item.name.trim().isNotEmpty) {
+              names.add(item.name.toLowerCase());
+            }
+          }
+        }
+        return names;
+      });
 
   Map<String, dynamic> exportMap() => {
     'app': 'mealtal',

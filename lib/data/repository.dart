@@ -14,7 +14,9 @@ class Repository {
     final text = raw as String?;
     if (text == null || text.isEmpty) return <String, dynamic>{};
     final decoded = jsonDecode(text);
-    return decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
+    return decoded is Map
+        ? Map<String, dynamic>.from(decoded)
+        : <String, dynamic>{};
   }
 
   // -- 菜谱 ----------------------------------------------------------------
@@ -121,9 +123,7 @@ class Repository {
 
   Future<List<TrashEntry>> trashEntries() async {
     final rows = await _db.query('trash', orderBy: 'deleted_at DESC');
-    return [
-      for (final row in rows) TrashEntry.fromJson(_decode(row['data'])),
-    ];
+    return [for (final row in rows) TrashEntry.fromJson(_decode(row['data']))];
   }
 
   Future<void> saveTrash(TrashEntry entry) async {
@@ -151,9 +151,12 @@ class Repository {
       orderBy: 'deleted_at DESC',
     );
     final ids = rows.skip(limit).map((row) => row['id']).toList();
-    for (final id in ids) {
-      await _db.delete('trash', where: 'id = ?', whereArgs: [id]);
-    }
+    if (ids.isEmpty) return;
+    await _db.transaction((txn) async {
+      for (final id in ids) {
+        await txn.delete('trash', where: 'id = ?', whereArgs: [id]);
+      }
+    });
   }
 
   Future<List<DiceHistoryEntry>> diceHistory({int limit = 20}) async {
@@ -196,16 +199,18 @@ class Repository {
   // -- 全局 ----------------------------------------------------------------
 
   Future<void> clearAll() async {
-    for (final table in [
-      'recipes',
-      'brands',
-      'shops',
-      'meals',
-      'shopping',
-      'trash',
-      'dice_history',
-    ]) {
-      await _db.delete(table);
-    }
+    await _db.transaction((txn) async {
+      for (final table in [
+        'recipes',
+        'brands',
+        'shops',
+        'meals',
+        'shopping',
+        'trash',
+        'dice_history',
+      ]) {
+        await txn.delete(table);
+      }
+    });
   }
 }
