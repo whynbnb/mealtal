@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'state/app_state.dart';
 import 'theme/steel_theme.dart';
+import 'util/format.dart';
 import 'ui/shell.dart';
 
 class MealtalApp extends StatefulWidget {
@@ -41,6 +42,7 @@ class _MealtalAppState extends State<MealtalApp>
         (app.themeMode == AppThemeMode.system &&
             platform == Brightness.light);
     Steel.apply(light: light);
+    formatEnglish = app.isEnglish;
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: const Color(0x00000000),

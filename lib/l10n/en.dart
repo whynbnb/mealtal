@@ -406,6 +406,10 @@ const Map<String, String> enStrings = {
   '清理只删除没有引用位置的图片，菜谱、店铺或用餐里的图片会保留。':'Cleanup only removes images without references. Recipe, shop and meal photos stay.',
   '还没有图片':'No photos yet',
   '没有匹配的命令。': 'No matching command.',
+  '道': 'dishes',
+  '家': 'shops',
+  '顿': 'meals',
+  '元': 'CNY',
 };
 
 const Map<String, String> enPhrases = {
@@ -617,4 +621,18 @@ const Map<String, String> enPhrases = {
   '清理孤儿图片？': 'Clean orphan images?',
   '清理': 'Clean',
   '回收站里可恢复的记录已经排除。': 'Images referenced by restorable trash entries are excluded.',
+  '道': 'dishes',
+  '连锁品牌可以统一维护共享菜单和默认价，各门店只覆盖自己不同的价格或加几道特有菜。': 'Chain brands keep one shared menu and default prices; each shop only overrides its differences and can add its own dishes.',
+  '1月': 'Jan',
+  '2月': 'Feb',
+  '3月': 'Mar',
+  '4月': 'Apr',
+  '5月': 'May',
+  '6月': 'Jun',
+  '7月': 'Jul',
+  '8月': 'Aug',
+  '9月': 'Sep',
+  '10月': 'Oct',
+  '11月': 'Nov',
+  '12月': 'Dec',
 };

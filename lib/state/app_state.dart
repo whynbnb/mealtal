@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/en.dart';
+import '../l10n/en_templates.dart';
 
 import '../data/image_store.dart';
 import '../data/models.dart';
@@ -122,8 +123,12 @@ class AppState extends ChangeNotifier {
 
   bool get isEnglish => locale.languageCode == 'en';
 
-  /// 中文原文在英文模式下查字典；没收录的文案保留中文。
-  String tr(String text) => isEnglish ? (enStrings[text] ?? text) : text;
+  /// 中文原文在英文模式下查字典和模板；没收录的文案保留中文。
+  String tr(String text) {
+    if (!isEnglish) return text;
+    final phrase = text.length > 1 ? enPhrases[text] : null;
+    return enStrings[text] ?? phrase ?? enTemplate(text) ?? text;
+  }
 
   static String monthKey(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}';
