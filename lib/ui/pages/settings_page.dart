@@ -190,6 +190,15 @@ class SettingsPage extends StatelessWidget {
     if (!ok || !context.mounted) return;
     await context.read<AppState>().clearAll();
     await ImageStore.clearAll();
+    // 导入前自动留的兜底备份也算本机数据，清空时一并删掉。
+    final autoBackup = File(p.join(AppDb.root, 'data', 'auto-backup.json'));
+    if (autoBackup.existsSync()) {
+      try {
+        await autoBackup.delete();
+      } on FileSystemException {
+        // 删不掉就保留，至少记录和图片已经清空。
+      }
+    }
     if (!context.mounted) return;
     toast(context, '已清空全部数据');
   }

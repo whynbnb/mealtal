@@ -73,10 +73,22 @@ class _MediaCleanupPageState extends State<MediaCleanupPage> {
                 dense: true,
                 onTap: orphans.isEmpty
                     ? null
-                    : () => _delete(
-                      context,
-                      [for (final file in orphans) p.basename(file.path)],
-                    ),
+                    : () async {
+                        final ok = await confirmAction(
+                          context,
+                          title: '清理孤儿图片？',
+                          message:
+                              '会永久删除 ${orphans.length} 张没有记录引用的图片，'
+                              '回收站里可恢复的记录已经排除。',
+                          confirmLabel: '清理',
+                          danger: true,
+                        );
+                        if (!ok || !context.mounted) return;
+                        await _delete(
+                          context,
+                          [for (final file in orphans) p.basename(file.path)],
+                        );
+                      },
               ),
             ],
           ),

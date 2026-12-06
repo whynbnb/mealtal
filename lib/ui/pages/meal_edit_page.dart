@@ -48,6 +48,8 @@ class _MealEditPageState extends State<MealEditPage> {
 
   final Map<String, int> _qty = <String, int>{};
   final List<_CustomLine> _custom = <_CustomLine>[];
+  /// 编辑旧记录时锁定当时的菜价，改备注或数量不会按新菜单价重算历史金额。
+  final Map<String, double> _lockedPrices = <String, double>{};
 
   Shop? _shop;
   MealChannel _channel = MealChannel.delivery;
@@ -113,6 +115,7 @@ class _MealEditPageState extends State<MealEditPage> {
           }
           if (matched != null) {
             _qty[matched.dishId] = item.qty;
+            if (meal != null) _lockedPrices[matched.dishId] = item.price;
           } else {
             _custom.add(_CustomLine.fromItem(item));
           }
@@ -153,7 +156,8 @@ class _MealEditPageState extends State<MealEditPage> {
     final shop = _shop;
     if (shop != null) {
       for (final entry in context.read<AppState>().menuForShop(shop)) {
-        sum += entry.price * (_qty[entry.dishId] ?? 0);
+        sum += (_lockedPrices[entry.dishId] ?? entry.price) *
+            (_qty[entry.dishId] ?? 0);
       }
     }
     for (final line in _custom) {
@@ -256,7 +260,7 @@ class _MealEditPageState extends State<MealEditPage> {
           MealItem(
             dishId: entry.dishId,
             name: entry.name,
-            price: entry.price,
+            price: _lockedPrices[entry.dishId] ?? entry.price,
             qty: _qty[entry.dishId]!,
           ),
       for (final line in _custom)

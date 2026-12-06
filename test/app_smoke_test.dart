@@ -440,6 +440,10 @@ void main() {
         await tester.tap(find.byType(RecipeCard).first);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '菜谱详情在 320 宽下溢出');
+        await tester.tap(find.text('做菜'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '烹饪模式在 320 宽下溢出');
+        await _back(tester);
         await _back(tester);
       }
     }

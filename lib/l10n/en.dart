@@ -614,4 +614,7 @@ const Map<String, String> enPhrases = {
   '全部': 'All',
   '购物': 'Shopping',
   '材料': 'Ingredients',
+  '清理孤儿图片？': 'Clean orphan images?',
+  '清理': 'Clean',
+  '回收站里可恢复的记录已经排除。': 'Images referenced by restorable trash entries are excluded.',
 };
