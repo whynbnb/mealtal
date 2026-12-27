@@ -228,19 +228,27 @@ class _CalendarPageState extends State<CalendarPage> {
                                     ),
                                     Spacer(),
                                     if (meals.isNotEmpty) ...[
-                                      AppText(
-                                        '${meals.length} 顿',
-                                        style: T.tiny.copyWith(
-                                          color: Steel.steel,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: AppText(
+                                          '${meals.length} 顿',
+                                          style: T.tiny.copyWith(
+                                            color: Steel.steel,
+                                          ),
+                                          maxLines: 1,
                                         ),
                                       ),
-                                      AppText(
-                                        fmtMoneyShort(spend),
-                                        style: T.tiny.copyWith(
-                                          color: Steel.gold,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: AppText(
+                                          fmtMoneyShort(spend),
+                                          style: T.tiny.copyWith(
+                                            color: Steel.gold,
+                                          ),
+                                          maxLines: 1,
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ],
                                   ],
