@@ -637,6 +637,11 @@ class SettingsPage extends StatelessWidget {
                     '菜谱按步骤拆解，材料和步骤都能配图；品牌共享菜单，各店按需覆盖价格；外卖与堂食都记在同一本账里。',
                     style: T.small,
                   ),
+                  SizedBox(height: 10),
+                  AppText(
+                    '本软件以 GPL-3.0-or-later 许可证开源，可自由使用、修改与再分发。',
+                    style: T.small,
+                  ),
                   SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -648,6 +653,7 @@ class SettingsPage extends StatelessWidget {
                       TagBadge(text: 'iOS'),
                       TagBadge(text: 'Linux'),
                       TagBadge(text: 'OFFLINE'),
+                      TagBadge(text: 'GPL-3.0-or-later'),
                     ],
                   ),
                 ],

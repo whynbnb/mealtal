@@ -238,6 +238,14 @@ flutter build linux --release        # Linux
 
 迁移设备时，把这两个目录一起拷走即可。也可以在设置页「导出全部数据」拿到 JSON。
 
+## 开源许可
+
+本项目以 **GNU General Public License v3.0 或更高版本（GPL-3.0-or-later）** 开源，完整条款见 [LICENSE](LICENSE)。
+
+你可以自由使用、研究、修改和再分发本软件；再分发修改版本时需遵守 GPL 条款，以相同许可证提供对应源代码，并保留版权与许可声明。
+
+源码仓库：<https://github.com/whynbnb/mealtal>
+
 ## 测试
 
 ```bash

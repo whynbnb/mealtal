@@ -665,4 +665,5 @@ const Map<String, String> enPhrases = {
   '11月': 'Nov',
   '12月': 'Dec',
   '正在读取本机数据…': 'Loading local data…',
+  '本软件以 GPL-3.0-or-later 许可证开源，可自由使用、修改与再分发。': 'This software is open source under GPL-3.0-or-later: free to use, modify, and redistribute.',
 };
