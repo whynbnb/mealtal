@@ -1,6 +1,10 @@
+<p><img src="assets/icon/icon.png" alt="Mealtal icon" width="96" height="96" /></p>
+
 # Mealtal · 钢与铁
 
 English | [简体中文](README.zh-CN.md)
+
+> Vibe Coded with DeepSeek V4.1 Flash 1214 / OpenCode / HITL
 
 > Meal + Metal — a local-first, steel-textured food ledger.
 

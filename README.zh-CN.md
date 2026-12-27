@@ -1,6 +1,10 @@
+<p><img src="assets/icon/icon.png" alt="钢与铁图标" width="96" height="96" /></p>
+
 # 钢与铁 · Mealtal
 
 [English](README.md) | 简体中文
+
+> Vibe Coding而成（DeepSeek V4.1 Flash 1214 / OpenCode / HITL）
 
 > Meal + Metal。给吃饭这件事做一本钢铁质感的本地账本。
 
